@@ -1,6 +1,7 @@
-// Window Manager (WM) for NovaOS — drag, 8-way resize, snap, minimize, maximize, touch & mobile support
+// Window Manager (WM) for NovaOS 2.5 — drag, 8-way resize, Snap Layouts (halves & quarters),
+// touch & mobile auto-maximize, Windows 11 & macOS window chrome support
 
-import { h, iconEl } from './utils.js';
+import { h, iconEl, appIconEl } from './utils.js';
 
 export class WindowManager {
   constructor(layerEl, snapPreviewEl, getSettings) {
@@ -40,7 +41,7 @@ export class WindowManager {
     return this.getAll().find((w) => w.appId === appId) || null;
   }
 
-  open({ appId, title, icon, width = 760, height = 520, minWidth = 300, minHeight = 240, singleton = false, content, onClose }) {
+  open({ appId, title, icon, width = 820, height = 560, minWidth = 300, minHeight = 240, singleton = false, content, onClose }) {
     if (singleton) {
       const existing = this.findByApp(appId);
       if (existing) {
@@ -52,7 +53,7 @@ export class WindowManager {
 
     const pid = this.pidCounter++;
     const vw = this.layerEl.clientWidth || window.innerWidth;
-    const vh = this.layerEl.clientHeight || (window.innerHeight - 52);
+    const vh = this.layerEl.clientHeight || (window.innerHeight - 56);
     const isMobile = vw < 740;
     const settings = this.getSettings();
 
@@ -66,13 +67,31 @@ export class WindowManager {
 
     const titleSpan = h('span', { class: 'win-title-text' }, title);
     const btnMin = h('button', {
-      type: 'button', class: 'win-ctrl', title: 'Thu nhỏ', 'aria-label': 'Thu nhỏ',
+      type: 'button', class: 'win-ctrl win-ctrl-min', title: 'Thu nhỏ', 'aria-label': 'Thu nhỏ',
       onClick: (e) => { e.stopPropagation(); this.minimize(pid); }
     }, iconEl('minus', 14));
-    const btnMax = h('button', {
-      type: 'button', class: 'win-ctrl', title: 'Phóng to / Khôi phục', 'aria-label': 'Phóng to',
-      onClick: (e) => { e.stopPropagation(); this.toggleMaximize(pid); }
-    }, iconEl('square', 13));
+
+    const snapMenu = h('div', { class: 'snap-layout-menu', role: 'menu', 'aria-label': 'Bố cục chia cửa sổ' },
+      h('div', { class: 'snap-group', title: 'Chia đôi Trái / Phải' },
+        h('button', { type: 'button', class: 'snap-zone', title: 'Nửa trái', onClick: (e) => { e.stopPropagation(); this.snap(pid, 'left'); } }),
+        h('button', { type: 'button', class: 'snap-zone', title: 'Nửa phải', onClick: (e) => { e.stopPropagation(); this.snap(pid, 'right'); } })
+      ),
+      h('div', { class: 'snap-group snap-quad', title: 'Chia tư màn hình' },
+        h('button', { type: 'button', class: 'snap-zone', title: 'Góc trên trái', onClick: (e) => { e.stopPropagation(); this.snap(pid, 'tl'); } }),
+        h('button', { type: 'button', class: 'snap-zone', title: 'Góc trên phải', onClick: (e) => { e.stopPropagation(); this.snap(pid, 'tr'); } }),
+        h('button', { type: 'button', class: 'snap-zone', title: 'Góc dưới trái', onClick: (e) => { e.stopPropagation(); this.snap(pid, 'bl'); } }),
+        h('button', { type: 'button', class: 'snap-zone', title: 'Góc dưới phải', onClick: (e) => { e.stopPropagation(); this.snap(pid, 'br'); } })
+      )
+    );
+
+    const btnMaxWrap = h('div', { class: 'win-ctrl-max-wrap' },
+      h('button', {
+        type: 'button', class: 'win-ctrl win-ctrl-max', title: 'Phóng to / Rê chuột để chia bố cục', 'aria-label': 'Phóng to',
+        onClick: (e) => { e.stopPropagation(); this.toggleMaximize(pid); }
+      }, iconEl('square', 13)),
+      snapMenu
+    );
+
     const btnClose = h('button', {
       type: 'button', class: 'win-ctrl win-ctrl-close', title: 'Đóng', 'aria-label': 'Đóng cửa sổ',
       onClick: (e) => { e.stopPropagation(); this.close(pid); }
@@ -80,23 +99,22 @@ export class WindowManager {
 
     const titlebar = h('div', { class: 'win-titlebar' },
       h('div', { class: 'win-title-left' },
-        h('span', { class: 'win-app-icon' }, iconEl(icon || 'file', 16)),
+        h('span', { class: 'win-app-icon' }, appIconEl(appId, 18)),
         titleSpan
       ),
-      h('div', { class: 'win-controls' }, btnMin, btnMax, btnClose)
+      h('div', { class: 'win-controls' }, btnMin, btnMaxWrap, btnClose)
     );
 
     const bodyEl = h('div', { class: 'win-body' });
     if (content instanceof Node) bodyEl.appendChild(content);
 
     const winEl = h('section', {
-      class: 'os-window',
+      class: 'os-window is-opening',
       role: 'dialog',
       'aria-label': title,
       dataset: { pid: String(pid), app: appId }
     }, titlebar, bodyEl);
 
-    // 8-way resize handles
     const dirs = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
     for (const dir of dirs) {
       const handle = h('div', { class: `win-resize win-resize-${dir}`, dataset: { dir } });
@@ -123,7 +141,7 @@ export class WindowManager {
       minimized: false,
       snapped: null,
       openedAt: Date.now(),
-      memMb: Math.round(28 + Math.random() * 64),
+      memMb: Math.round(32 + Math.random() * 72),
       onClose: onClose || null
     };
 
@@ -136,6 +154,7 @@ export class WindowManager {
     this.windows.set(pid, state);
     this.layerEl.appendChild(winEl);
     this._applyRect(state);
+    requestAnimationFrame(() => winEl.classList.remove('is-opening'));
 
     if (isMobile && settings.autoMaxMobile !== false) {
       this.toggleMaximize(pid, true);
@@ -197,7 +216,7 @@ export class WindowManager {
     const win = this.getByPid(pid);
     if (!win) return;
     const vw = this.layerEl.clientWidth || window.innerWidth;
-    const vh = this.layerEl.clientHeight || (window.innerHeight - 52);
+    const vh = this.layerEl.clientHeight || (window.innerHeight - 56);
     const shouldMax = forceMax !== null ? forceMax : !win.maximized;
 
     if (shouldMax) {
@@ -206,21 +225,17 @@ export class WindowManager {
       }
       win.maximized = true;
       win.snapped = null;
-      win.x = 0;
-      win.y = 0;
-      win.w = vw;
-      win.h = vh;
+      win.x = 0; win.y = 0; win.w = vw; win.h = vh;
     } else {
       win.maximized = false;
       win.snapped = null;
       const r = win.prevRect || {
-        x: Math.max(12, Math.round((vw - Math.min(760, vw - 24)) / 2)),
-        y: Math.max(12, Math.round((vh - Math.min(520, vh - 24)) / 2)),
-        w: Math.min(760, vw - 24),
-        h: Math.min(520, vh - 24)
+        x: Math.max(12, Math.round((vw - Math.min(820, vw - 24)) / 2)),
+        y: Math.max(12, Math.round((vh - Math.min(560, vh - 24)) / 2)),
+        w: Math.min(820, vw - 24),
+        h: Math.min(560, vh - 24)
       };
-      win.x = r.x;
-      win.y = r.y;
+      win.x = r.x; win.y = r.y;
       win.w = Math.min(r.w, vw - 16);
       win.h = Math.min(r.h, vh - 16);
     }
@@ -228,27 +243,28 @@ export class WindowManager {
     this._emit();
   }
 
-  snap(pid, side) {
+  snap(pid, mode) {
     const win = this.getByPid(pid);
     if (!win) return;
     const vw = this.layerEl.clientWidth || window.innerWidth;
-    const vh = this.layerEl.clientHeight || (window.innerHeight - 52);
+    const vh = this.layerEl.clientHeight || (window.innerHeight - 56);
     if (!win.maximized && !win.snapped) {
       win.prevRect = { x: win.x, y: win.y, w: win.w, h: win.h };
     }
     win.maximized = false;
-    win.snapped = side;
-    win.y = 0;
-    win.h = vh;
-    if (side === 'left') {
-      win.x = 0;
-      win.w = Math.floor(vw / 2);
-    } else if (side === 'right') {
-      win.x = Math.floor(vw / 2);
-      win.w = vw - Math.floor(vw / 2);
-    }
+    win.snapped = mode;
+    const hw = Math.floor(vw / 2);
+    const hh = Math.floor(vh / 2);
+
+    if (mode === 'left') { win.x = 0; win.y = 0; win.w = hw; win.h = vh; }
+    else if (mode === 'right') { win.x = hw; win.y = 0; win.w = vw - hw; win.h = vh; }
+    else if (mode === 'tl') { win.x = 0; win.y = 0; win.w = hw; win.h = hh; }
+    else if (mode === 'tr') { win.x = hw; win.y = 0; win.w = vw - hw; win.h = hh; }
+    else if (mode === 'bl') { win.x = 0; win.y = hh; win.w = hw; win.h = vh - hh; }
+    else if (mode === 'br') { win.x = hw; win.y = hh; win.w = vw - hw; win.h = vh - hh; }
+
     this._applyRect(win);
-    this._emit();
+    this.focus(pid);
   }
 
   minimizeAll() {
@@ -273,7 +289,7 @@ export class WindowManager {
     const win = this.getByPid(pid);
     if (!win) return false;
     if (typeof win.onClose === 'function') {
-      try { win.onClose(); } catch { /* ignore cleanup error */ }
+      try { win.onClose(); } catch { /* ignore */ }
     }
     win.el.remove();
     this.windows.delete(pid);
@@ -289,28 +305,25 @@ export class WindowManager {
   }
 
   closeAll() {
-    for (const pid of Array.from(this.windows.keys())) {
-      this.close(pid);
-    }
+    for (const pid of Array.from(this.windows.keys())) this.close(pid);
   }
 
   _clampAll() {
     const vw = this.layerEl.clientWidth || window.innerWidth;
-    const vh = this.layerEl.clientHeight || (window.innerHeight - 52);
+    const vh = this.layerEl.clientHeight || (window.innerHeight - 56);
     for (const win of this.windows.values()) {
       if (win.maximized) {
         win.x = 0; win.y = 0; win.w = vw; win.h = vh;
-      } else if (win.snapped === 'left') {
-        win.x = 0; win.y = 0; win.w = Math.floor(vw / 2); win.h = vh;
-      } else if (win.snapped === 'right') {
-        win.x = Math.floor(vw / 2); win.y = 0; win.w = vw - Math.floor(vw / 2); win.h = vh;
+        this._applyRect(win);
+      } else if (win.snapped) {
+        this.snap(win.pid, win.snapped);
       } else {
         win.w = Math.min(win.w, Math.max(win.minWidth, vw - 16));
         win.h = Math.min(win.h, Math.max(win.minHeight, vh - 16));
         win.x = Math.max(-win.w + 90, Math.min(vw - 90, win.x));
         win.y = Math.max(0, Math.min(vh - 42, win.y));
+        this._applyRect(win);
       }
-      this._applyRect(win);
     }
   }
 
@@ -340,7 +353,7 @@ export class WindowManager {
         if (win.maximized || win.snapped) {
           const vw = this.layerEl.clientWidth || window.innerWidth;
           const ratio = Math.max(0.15, Math.min(0.85, e.clientX / vw));
-          const r = win.prevRect || { w: Math.min(760, vw - 24), h: 500 };
+          const r = win.prevRect || { w: Math.min(820, vw - 24), h: 520 };
           win.maximized = false;
           win.snapped = null;
           win.w = Math.min(r.w, vw - 20);
@@ -350,14 +363,14 @@ export class WindowManager {
         }
 
         const vw = this.layerEl.clientWidth || window.innerWidth;
-        const vh = this.layerEl.clientHeight || (window.innerHeight - 52);
+        const vh = this.layerEl.clientHeight || (window.innerHeight - 56);
         win.x = Math.max(-win.w + 80, Math.min(vw - 80, origX + (e.clientX - startX)));
         win.y = Math.max(0, Math.min(vh - 40, origY + (e.clientY - startY)));
         this._applyRect(win);
 
-        // Edge snap hints on wider viewports
         if (vw >= 740) {
-          if (e.clientY <= 10) snapTarget = 'max';
+          const topOff = this.layerEl.getBoundingClientRect().top;
+          if (e.clientY - topOff <= 10) snapTarget = 'max';
           else if (e.clientX <= 14) snapTarget = 'left';
           else if (e.clientX >= vw - 14) snapTarget = 'right';
           else snapTarget = null;
@@ -382,10 +395,7 @@ export class WindowManager {
 
   _showSnapPreview(target, vw = 0, vh = 0) {
     if (!this.snapPreviewEl) return;
-    if (!target) {
-      this.snapPreviewEl.classList.add('hidden');
-      return;
-    }
+    if (!target) { this.snapPreviewEl.classList.add('hidden'); return; }
     this.snapPreviewEl.classList.remove('hidden');
     if (target === 'max') {
       this.snapPreviewEl.style.transform = 'translate3d(6px, 6px, 0)';
@@ -418,8 +428,7 @@ export class WindowManager {
       const onMove = (e) => {
         const dx = e.clientX - startX;
         const dy = e.clientY - startY;
-        const vh = this.layerEl.clientHeight || (window.innerHeight - 52);
-
+        const vh = this.layerEl.clientHeight || (window.innerHeight - 56);
         if (dir.includes('e')) win.w = Math.max(win.minWidth, init.w + dx);
         if (dir.includes('s')) win.h = Math.max(win.minHeight, Math.min(vh - init.y, init.h + dy));
         if (dir.includes('w')) {

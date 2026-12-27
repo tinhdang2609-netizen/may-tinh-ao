@@ -392,6 +392,40 @@ export class ShellSession {
           return { output: lines.join('\n') || '(đã chạy xong)' };
         }
 
+        case 'theme': {
+          const val = (args[0] || '').toLowerCase();
+          if (val !== 'dark' && val !== 'light') return { error: 'Cú pháp: theme dark | light' };
+          this.os?.updateSettings?.({ theme: val });
+          return { output: `Đã chuyển sang giao diện ${val === 'dark' ? 'Tối' : 'Sáng'}.` };
+        }
+
+        case 'layout': {
+          const val = (args[0] || '').toLowerCase();
+          if (val !== 'win11' && val !== 'macos') return { error: 'Cú pháp: layout win11 | macos' };
+          this.os?.updateSettings?.({ layout: val });
+          return { output: `Đã chuyển phong cách desktop sang ${val === 'macos' ? 'macOS Dock + Thanh Menu' : 'Windows 11 Glass'}.` };
+        }
+
+        case 'widgets': {
+          const val = (args[0] || '').toLowerCase();
+          if (val !== 'on' && val !== 'off') return { error: 'Cú pháp: widgets on | off' };
+          this.os?.updateSettings?.({ showWidgets: val === 'on' });
+          return { output: `Đã ${val === 'on' ? 'bật' : 'tắt'} Desktop Widgets.` };
+        }
+
+        case 'apps': {
+          return {
+            output: 'Các ứng dụng có thể mở (gõ: openapp <mã>):\n  explorer, browser, word, sheet, editor, terminal, music, paint, camera, viewer, notes, calendar, weather, calculator, tools, arcade, taskmgr, settings'
+          };
+        }
+
+        case 'openapp': {
+          const id = (args[0] || '').toLowerCase();
+          if (!id) return { error: 'Cú pháp: openapp <mã_ứng_dụng> (gõ "apps" để xem danh sách)' };
+          if (this.os?.openApp?.(id)) return { output: `Đã mở ứng dụng "${id}".` };
+          return { error: `Không tìm thấy ứng dụng "${id}".` };
+        }
+
         case 'neofetch': {
           const cfg = this.os?.getSettings?.() || {};
           const st = this.vfs.getUsageStats();
@@ -401,8 +435,9 @@ export class ShellSession {
             output: [
               '   _  __               ____  ____   ' + `  ${cfg.username || 'Người dùng'}@${cfg.hostname || 'novaos-pc'}`,
               '  / |/ /__  _  _____ _/ __ \\/ __/   ' + '  --------------------------',
-              ' /    / _ \\| |/ / _ `/ /_/ /\\ \\     ' + '  OS      : NovaOS 2.0 WebPC',
-              '/_/|_/\\___/|___/\\_,_/\\____/___/     ' + `  Màn hình: ${resStr}`,
+              ' /    / _ \\| |/ / _ `/ /_/ /\\ \\     ' + '  OS      : NovaOS 2.5 WebPC (18 ứng dụng)',
+              '/_/|_/\\___/|___/\\_,_/\\____/___/     ' + `  Bố cục  : ${cfg.layout === 'macos' ? 'macOS Dock' : 'Windows 11 Glass'}`,
+              '                                    ' + `  Màn hình: ${resStr}`,
               '                                    ' + `  Tiến trình: ${procs} cửa sổ đang mở`,
               '                                    ' + `  Lưu trữ : ${formatBytes(st.totalBytes)} (${st.files} tệp)`,
               '                                    ' + `  Giao diện: ${cfg.theme === 'light' ? 'Sáng' : 'Tối'} (${cfg.accent || 'amber'})`

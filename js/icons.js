@@ -1,0 +1,399 @@
+// Rich Full-Color OS App Icons, High-Res Vector Wallpapers, and Crisp UI Stroke Icons
+
+import { escHtml } from './utils.js';
+
+// ============================================================================
+// 6 HIGH-RESOLUTION VECTOR WALLPAPERS (CRISP AT ANY RESOLUTION, ZERO EXTERNAL CDN)
+// ============================================================================
+function svgUrl(svg) {
+  return `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.replace(/\s+/g, ' ').trim())}")`;
+}
+
+export const WALLPAPERS = [
+  {
+    id: 'bloom',
+    label: 'Nova Bloom (Win11)',
+    bg: svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <radialGradient id="b0" cx="50%" cy="48%" r="72%">
+          <stop offset="0%" stop-color="#172b58"/>
+          <stop offset="52%" stop-color="#0b152c"/>
+          <stop offset="100%" stop-color="#050914"/>
+        </radialGradient>
+        <linearGradient id="p1" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#60a5fa"/>
+          <stop offset="55%" stop-color="#2563eb"/>
+          <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.7"/>
+        </linearGradient>
+        <linearGradient id="p2" x1="100%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#38bdf8"/>
+          <stop offset="50%" stop-color="#0284c7"/>
+          <stop offset="100%" stop-color="#1e3a8a" stop-opacity="0.8"/>
+        </linearGradient>
+        <linearGradient id="p3" x1="0%" y1="100%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#93c5fd" stop-opacity="0.9"/>
+          <stop offset="60%" stop-color="#3b82f6" stop-opacity="0.75"/>
+          <stop offset="100%" stop-color="#0f172a" stop-opacity="0.2"/>
+        </linearGradient>
+        <filter id="blur1" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="24"/></filter>
+      </defs>
+      <rect width="1920" height="1080" fill="url(#b0)"/>
+      <ellipse cx="980" cy="540" rx="540" ry="340" fill="#2563eb" opacity="0.22" filter="url(#blur1)"/>
+      <path d="M520 690 C540 360 880 240 1230 340 C1380 385 1470 540 1350 690 C1200 880 790 890 520 690 Z" fill="url(#p2)" opacity="0.72"/>
+      <path d="M620 740 C690 420 1020 310 1340 430 C1450 475 1480 650 1300 770 C1080 915 740 875 620 740 Z" fill="url(#p1)" opacity="0.82"/>
+      <path d="M740 720 C790 470 1070 390 1290 510 C1370 555 1340 695 1170 765 C980 845 775 815 740 720 Z" fill="url(#p3)" opacity="0.88"/>
+      <path d="M590 540 C750 380 1070 340 1310 470 C1120 435 840 485 690 660 C620 620 570 570 590 540 Z" fill="#e0f2fe" opacity="0.28"/>
+    </svg>`)
+  },
+  {
+    id: 'sonoma',
+    label: 'Hoàng hôn Đỉnh núi (macOS)',
+    bg: svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="sky" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#0b132b"/>
+          <stop offset="38%" stop-color="#1c2541"/>
+          <stop offset="72%" stop-color="#7c2d12"/>
+          <stop offset="100%" stop-color="#f59e0b"/>
+        </linearGradient>
+        <radialGradient id="glow" cx="68%" cy="54%" r="38%">
+          <stop offset="0%" stop-color="#fde68a" stop-opacity="0.9"/>
+          <stop offset="45%" stop-color="#fb923c" stop-opacity="0.35"/>
+          <stop offset="100%" stop-color="#fb923c" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <rect width="1920" height="1080" fill="url(#sky)"/>
+      <rect width="1920" height="1080" fill="url(#glow)"/>
+      <circle cx="1310" cy="560" r="95" fill="#fef3c7" opacity="0.88"/>
+      <path d="M0 700 L290 500 L560 640 L920 410 L1270 610 L1610 440 L1920 600 L1920 1080 L0 1080 Z" fill="#1e293b" opacity="0.82"/>
+      <path d="M0 780 L380 590 L760 740 L1140 530 L1520 710 L1920 570 L1920 1080 L0 1080 Z" fill="#0f172a" opacity="0.92"/>
+      <path d="M0 890 L460 730 L960 850 L1460 690 L1920 820 L1920 1080 L0 1080 Z" fill="#070b14"/>
+    </svg>`)
+  },
+  {
+    id: 'aurora',
+    label: 'Cực quang Bắc Cực',
+    bg: svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#020617"/>
+          <stop offset="65%" stop-color="#06202a"/>
+          <stop offset="100%" stop-color="#0b1324"/>
+        </linearGradient>
+        <linearGradient id="aur1" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#34d399" stop-opacity="0"/>
+          <stop offset="40%" stop-color="#10b981" stop-opacity="0.72"/>
+          <stop offset="75%" stop-color="#38bdf8" stop-opacity="0.58"/>
+          <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0"/>
+        </linearGradient>
+        <filter id="ab" x="-10%" y="-20%" width="120%" height="140%"><feGaussianBlur stdDeviation="28"/></filter>
+      </defs>
+      <rect width="1920" height="1080" fill="url(#bg)"/>
+      <path d="M-100 420 C360 120 780 580 1260 220 C1560 40 1780 260 2020 180 L2020 560 C1660 660 1280 420 860 660 C460 840 160 640 -100 720 Z" fill="url(#aur1)" filter="url(#ab)"/>
+      <path d="M0 840 L340 700 L640 810 L1080 650 L1520 790 L1920 680 L1920 1080 L0 1080 Z" fill="#040914"/>
+      <circle cx="320" cy="180" r="2" fill="#e2e8f0" opacity="0.8"/><circle cx="710" cy="120" r="1.5" fill="#e2e8f0" opacity="0.6"/>
+      <circle cx="1180" cy="160" r="2" fill="#e2e8f0" opacity="0.7"/><circle cx="1590" cy="110" r="2.2" fill="#e2e8f0" opacity="0.8"/>
+      <circle cx="1440" cy="240" r="1.5" fill="#e2e8f0" opacity="0.5"/><circle cx="520" cy="270" r="1.6" fill="#e2e8f0" opacity="0.6"/>
+    </svg>`)
+  },
+  {
+    id: 'liquid',
+    label: 'Sóng Lụa Hổ Phách',
+    bg: svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="lbg" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#0c0a09"/>
+          <stop offset="50%" stop-color="#1c1917"/>
+          <stop offset="100%" stop-color="#090d16"/>
+        </linearGradient>
+        <linearGradient id="w1" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.15"/>
+          <stop offset="50%" stop-color="#fbbf24" stop-opacity="0.78"/>
+          <stop offset="100%" stop-color="#ea580c" stop-opacity="0.22"/>
+        </linearGradient>
+        <linearGradient id="w2" x1="100%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#fef08a" stop-opacity="0.6"/>
+          <stop offset="55%" stop-color="#d97706" stop-opacity="0.5"/>
+          <stop offset="100%" stop-color="#0c0a09" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <rect width="1920" height="1080" fill="url(#lbg)"/>
+      <path d="M-80 760 C380 420 820 880 1340 440 C1600 220 1820 340 2000 260 L2000 1080 L-80 1080 Z" fill="url(#w1)"/>
+      <path d="M-80 900 C460 580 920 960 1440 580 C1680 400 1860 520 2000 460 L2000 1080 L-80 1080 Z" fill="url(#w2)"/>
+    </svg>`)
+  },
+  {
+    id: 'minimal',
+    label: 'Studio Sáng Hiện Đại',
+    bg: svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="sbg" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#f8fafc"/>
+          <stop offset="50%" stop-color="#e0f2fe"/>
+          <stop offset="100%" stop-color="#fef3c7"/>
+        </linearGradient>
+        <linearGradient id="sw" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.45"/>
+          <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.35"/>
+        </linearGradient>
+      </defs>
+      <rect width="1920" height="1080" fill="url(#sbg)"/>
+      <circle cx="1460" cy="280" r="420" fill="#bae6fd" opacity="0.55"/>
+      <circle cx="420" cy="820" r="460" fill="#fde68a" opacity="0.55"/>
+      <path d="M0 720 C500 500 1120 900 1920 560 L1920 1080 L0 1080 Z" fill="url(#sw)"/>
+    </svg>`)
+  },
+  {
+    id: 'obsidian',
+    label: 'Lưới Đêm Carbon',
+    bg: svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <radialGradient id="ob" cx="50%" cy="35%" r="68%">
+          <stop offset="0%" stop-color="#1e293b"/>
+          <stop offset="65%" stop-color="#0f172a"/>
+          <stop offset="100%" stop-color="#020617"/>
+        </radialGradient>
+        <pattern id="g" width="60" height="60" patternUnits="userSpaceOnUse">
+          <path d="M 60 0 L 0 0 0 60" fill="none" stroke="#94a3b8" stroke-opacity="0.08" stroke-width="1"/>
+        </pattern>
+      </defs>
+      <rect width="1920" height="1080" fill="url(#ob)"/>
+      <rect width="1920" height="1080" fill="url(#g)"/>
+      <circle cx="960" cy="480" r="360" fill="#0ea5e9" opacity="0.09"/>
+    </svg>`)
+  }
+];
+
+// ============================================================================
+// 18 BESPOKE MULTI-COLOR OS APPLICATION ICONS
+// ============================================================================
+const APP_ICON_SVGS = {
+  explorer: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M5 13a4 4 0 0 1 4-4h10.5l4 4H39a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V13Z" fill="#d97706"/>
+    <rect x="8" y="15" width="32" height="10" rx="2" fill="#fef3c7"/>
+    <path d="M4 19.5A3.5 3.5 0 0 1 7.5 16h33a3.5 3.5 0 0 1 3.5 3.5V37a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V19.5Z" fill="#f59e0b"/>
+    <path d="M4 22h40v2H4z" fill="#fbbf24" opacity="0.65"/>
+  </svg>`,
+
+  browser: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="24" cy="24" r="20" fill="#1d4ed8"/>
+    <path d="M24 4a20 20 0 0 1 17.3 10H24a10 10 0 0 0-8.6 5L8.2 10.6A19.9 19.9 0 0 1 24 4Z" fill="#38bdf8"/>
+    <path d="M41.3 14A20 20 0 0 1 26 43.9l-6-10.4A10 10 0 0 0 34 24c0-3.7-2-7-5-8.7L41.3 14Z" fill="#34d399"/>
+    <circle cx="24" cy="24" r="8.5" fill="#f8fafc"/>
+    <circle cx="24" cy="24" r="5.5" fill="#2563eb"/>
+  </svg>`,
+
+  terminal: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="4" y="7" width="40" height="34" rx="7" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+    <rect x="4" y="7" width="40" height="9" rx="7" fill="#1e293b"/>
+    <circle cx="11" cy="11.5" r="2" fill="#f43f5e"/>
+    <circle cx="17" cy="11.5" r="2" fill="#f59e0b"/>
+    <circle cx="23" cy="11.5" r="2" fill="#10b981"/>
+    <path d="M12 24l7 5-7 5" stroke="#34d399" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M23 34h12" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round"/>
+  </svg>`,
+
+  editor: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="5" y="5" width="38" height="38" rx="9" fill="#0284c7"/>
+    <path d="M19 16L11 24l8 8" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M29 16l8 8-8 8" stroke="#bae6fd" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M26 13l-4 22" stroke="#fde047" stroke-width="3" stroke-linecap="round"/>
+  </svg>`,
+
+  word: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="11" y="5" width="30" height="38" rx="5" fill="#eff6ff"/>
+    <path d="M19 15h16M19 22h16M19 29h12M19 35h9" stroke="#93c5fd" stroke-width="2.6" stroke-linecap="round"/>
+    <rect x="5" y="12" width="22" height="24" rx="5" fill="#2563eb"/>
+    <path d="M10.5 18l2.5 12 3-8 3 8 2.5-12" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`,
+
+  sheet: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="11" y="5" width="30" height="38" rx="5" fill="#ecfdf5"/>
+    <path d="M22 14h14M22 21h14M22 28h14M22 35h14M29 11v27" stroke="#6ee7b7" stroke-width="2.4" stroke-linecap="round"/>
+    <rect x="5" y="12" width="22" height="24" rx="5" fill="#059669"/>
+    <path d="M12 19l8 10M20 19l-8 10" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
+  </svg>`,
+
+  notes: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="7" y="5" width="34" height="38" rx="6" fill="#fde047"/>
+    <path d="M7 11a6 6 0 0 1 6-6h22a6 6 0 0 1 6 6v4H7v-4Z" fill="#eab308"/>
+    <path d="M14 23h20M14 30h14M14 36h10" stroke="#713f12" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M31 43v-8a2 2 0 0 1 2-2h8l-10 10Z" fill="#ca8a04"/>
+  </svg>`,
+
+  calendar: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="6" y="8" width="36" height="34" rx="7" fill="#f8fafc"/>
+    <path d="M6 15a7 7 0 0 1 7-7h22a7 7 0 0 1 7 7v4H6v-4Z" fill="#ef4444"/>
+    <path d="M16 5v6M32 5v6" stroke="#cbd5e1" stroke-width="3.2" stroke-linecap="round"/>
+    <text x="24" y="35" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="16" font-weight="800">28</text>
+  </svg>`,
+
+  music: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="5" y="5" width="38" height="38" rx="11" fill="#ec4899"/>
+    <circle cx="24" cy="24" r="14" fill="#9d174d" opacity="0.45"/>
+    <path d="M20 31V17l13-3v14" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="17" cy="31" r="4" fill="#ffffff"/>
+    <circle cx="30" cy="28" r="4" fill="#fde047"/>
+  </svg>`,
+
+  camera: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M16 11l3-4h10l3 4h6a5 5 0 0 1 5 5v20a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5V16a5 5 0 0 1 5-5h6Z" fill="#334155"/>
+    <circle cx="24" cy="26" r="10" fill="#0f172a" stroke="#94a3b8" stroke-width="2.5"/>
+    <circle cx="24" cy="26" r="6" fill="#0ea5e9"/>
+    <circle cx="22" cy="24" r="2" fill="#e0f2fe"/>
+    <circle cx="36" cy="17" r="2.2" fill="#f43f5e"/>
+  </svg>`,
+
+  paint: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M24 6C14 6 6 14 6 24s8 18 18 18h4a5 5 0 0 0 0-10h-2a4 4 0 0 1 0-8h8a8 8 0 0 0 8-8c0-5.5-8-10-18-10Z" fill="#f8fafc"/>
+    <circle cx="16" cy="20" r="3.5" fill="#ef4444"/>
+    <circle cx="22" cy="14" r="3.5" fill="#f59e0b"/>
+    <circle cx="31" cy="14" r="3.5" fill="#10b981"/>
+    <circle cx="15" cy="29" r="3.5" fill="#3b82f6"/>
+  </svg>`,
+
+  viewer: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="5" y="7" width="38" height="34" rx="7" fill="#7c3aed"/>
+    <circle cx="16" cy="17" r="4" fill="#fde047"/>
+    <path d="M7 36l11-12 7 7 7-9 9 14H7Z" fill="#c4b5fd"/>
+    <path d="M18 36l10-11 11 11H18Z" fill="#ddd6fe"/>
+  </svg>`,
+
+  weather: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="5" y="5" width="38" height="38" rx="11" fill="#0284c7"/>
+    <circle cx="30" cy="18" r="7.5" fill="#fbbf24"/>
+    <path d="M16 34h17a6 6 0 0 0 .8-11.9A8.5 8.5 0 0 0 17.5 20a6.5 6.5 0 0 0-1.5 14Z" fill="#f8fafc"/>
+  </svg>`,
+
+  calculator: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="8" y="4" width="32" height="40" rx="7" fill="#1e293b"/>
+    <rect x="13" y="9" width="22" height="9" rx="3" fill="#0f766e"/>
+    <circle cx="16" cy="25" r="2.8" fill="#cbd5e1"/><circle cx="24" cy="25" r="2.8" fill="#cbd5e1"/><circle cx="32" cy="25" r="2.8" fill="#f59e0b"/>
+    <circle cx="16" cy="33" r="2.8" fill="#cbd5e1"/><circle cx="24" cy="33" r="2.8" fill="#cbd5e1"/><rect x="29" y="30" width="6" height="9" rx="3" fill="#f59e0b"/>
+  </svg>`,
+
+  arcade: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="5" y="12" width="38" height="24" rx="12" fill="#4f46e5"/>
+    <path d="M15 20v8M11 24h8" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="31" cy="21" r="2.4" fill="#34d399"/>
+    <circle cx="36" cy="24" r="2.4" fill="#fbbf24"/>
+    <circle cx="31" cy="27" r="2.4" fill="#f43f5e"/>
+  </svg>`,
+
+  tools: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="5" y="5" width="38" height="38" rx="10" fill="#0f766e"/>
+    <path d="M15 33l16-16M27 13a6 6 0 0 1 8 8l-2 2-6-6 2-2M19 25l4 4-8 8a2.8 2.8 0 0 1-4-4l8-8Z" stroke="#ccfbf1" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`,
+
+  taskmgr: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="5" y="7" width="38" height="34" rx="7" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+    <path d="M9 28h7l4-12 6 20 5-14 4 6h4" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`,
+
+  settings: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="5" y="5" width="38" height="38" rx="10" fill="#475569"/>
+    <circle cx="24" cy="24" r="10" stroke="#e2e8f0" stroke-width="4.5" stroke-dasharray="5 3.8"/>
+    <circle cx="24" cy="24" r="5" fill="#f8fafc"/>
+  </svg>`,
+
+  trash: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M10 14h28l-3 26a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4l-3-26Z" fill="#64748b"/>
+    <path d="M8 12h32" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/>
+    <path d="M18 12V9a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3" stroke="#94a3b8" stroke-width="3"/>
+    <path d="M19 20v16M24 20v16M29 20v16" stroke="#e2e8f0" stroke-width="2.5" stroke-linecap="round"/>
+  </svg>`
+};
+
+export function appIconEl(appId, size = 34) {
+  const wrap = document.createElement('span');
+  wrap.className = 'app-color-icon';
+  wrap.style.width = `${size}px`;
+  wrap.style.height = `${size}px`;
+  wrap.innerHTML = APP_ICON_SVGS[appId] || APP_ICON_SVGS.explorer;
+  return wrap;
+}
+
+// ============================================================================
+// UI CHROME STROKE ICONS
+// ============================================================================
+const STROKE_PATHS = {
+  os: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><circle cx="12" cy="10" r="2"/>',
+  grid: '<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  layers: '<path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/>',
+  file: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6Z"/><path d="M14 3v6h6"/>',
+  fileCode: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6Z"/><path d="M14 3v6h6"/><path d="m10 13-2 2 2 2M14 13l2 2-2 2"/>',
+  terminal: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"/>',
+  calculator: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h4M8 15h2M12 15h2M16 15v3M8 18h2M12 18h2"/>',
+  palette: '<path d="M12 3a9 9 0 0 0 0 18h1.5a2.5 2.5 0 0 0 0-5H12a2 2 0 0 1 0-4h4.5A4.5 4.5 0 0 0 12 3Z"/><circle cx="7.5" cy="10.5" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="15.5" cy="8.5" r="1"/>',
+  note: '<path d="M15 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8l6-6V5a2 2 0 0 0-2-2h-3Z"/><path d="M14 21v-6h6M8 9h8M8 13h5"/>',
+  activity: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
+  image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-6 6-2-2-5 5"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  refresh: '<path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>',
+  power: '<path d="M12 3v9"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/>',
+  wifi: '<path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="19.5" r="1"/>',
+  wifiOff: '<path d="M2 2l20 20M8.53 16.11a6 6 0 0 1 6.95 0M5 12.55a11 11 0 0 1 5.17-2.39M14.2 10.2A11 11 0 0 1 19 12.55"/><circle cx="12" cy="19.5" r="1"/>',
+  volume: '<path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
+  volumeMute: '<path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m22 9-6 6M16 9l6 6"/>',
+  bell: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>',
+  moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/>',
+  maximize: '<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>',
+  minus: '<path d="M5 12h14"/>',
+  square: '<rect x="5" y="5" width="14" height="14" rx="1.5"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  chevLeft: '<path d="m15 18-6-6 6-6"/>',
+  chevRight: '<path d="m9 18 6-6-6-6"/>',
+  arrowUp: '<path d="m12 19V5M5 12l7-7 7 7"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+  play: '<polygon points="6 4 20 12 6 20 6 4"/>',
+  pause: '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>',
+  save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/>',
+  home: '<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2V10Z"/>',
+  external: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/>',
+  undo: '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>',
+  redo: '<path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/>',
+  rotateCw: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+  zoomIn: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/>',
+  zoomOut: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M8 11h6"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  edit: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5Z"/>',
+  restore: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
+  music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+  mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8"/>',
+  calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  cloud: '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
+  table: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
+  doc: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/>',
+  gamepad: '<rect x="2" y="6" width="20" height="12" rx="6"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/>',
+  wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+  printer: '<path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+  layout: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>',
+  widget: '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="12" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="17" width="8" height="4" rx="1"/>',
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>'
+};
+
+export function svgStroke(name, size = 18, extraClass = '') {
+  const path = STROKE_PATHS[name] || STROKE_PATHS.file;
+  const cls = extraClass ? ` class="icon ${escHtml(extraClass)}"` : ' class="icon"';
+  return `<svg${cls} width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+}
+
+export function strokeIconEl(name, size = 18, extraClass = '') {
+  const wrap = document.createElement('span');
+  wrap.className = 'icon-wrap';
+  wrap.innerHTML = svgStroke(name, size, extraClass);
+  return wrap.firstElementChild;
+}
+
+export const APP_ICON_KEYS = Object.keys(APP_ICON_SVGS);
+export const STROKE_ICON_KEYS = Object.keys(STROKE_PATHS);

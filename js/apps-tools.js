@@ -1,18 +1,11 @@
 // Utility & System Apps: Calculator, Paint Studio, Notes & Tasks, Task Manager, Image Viewer, Settings
 
 import {
-  h, iconEl, evalMath, formatBytes, formatDateTime, isImageFile, sha256Hex
+  h, iconEl, evalMath, formatBytes, formatDateTime, isImageFile, sha256Hex, WALLPAPERS
 } from './utils.js';
 import { normalizePath, splitPath } from './vfs.js';
 
-export const WALLPAPERS = [
-  { id: 'aurora', label: 'Cực quang Đêm', preview: 'radial-gradient(circle at 20% 20%, #0ea5e9, transparent 50%), radial-gradient(circle at 80% 75%, #f59e0b, transparent 48%), #090d16' },
-  { id: 'amber', label: 'Hoàng hôn Hổ phách', preview: 'radial-gradient(circle at 75% 25%, #f59e0b, transparent 52%), radial-gradient(circle at 20% 80%, #b45309, transparent 55%), #0c0a09' },
-  { id: 'emerald', label: 'Rừng Sâu', preview: 'radial-gradient(circle at 30% 25%, #10b981, transparent 52%), radial-gradient(circle at 80% 80%, #0f766e, transparent 50%), #051310' },
-  { id: 'slate', label: 'Thép Tối Giản', preview: 'linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #020617 100%)' },
-  { id: 'dawn', label: 'Bình minh Nhẹ', preview: 'radial-gradient(circle at 25% 20%, #fb7185, transparent 55%), radial-gradient(circle at 80% 75%, #38bdf8, transparent 55%), #111827' },
-  { id: 'sand', label: 'Giấy Sáng', preview: 'radial-gradient(circle at 20% 25%, #fde68a, transparent 52%), radial-gradient(circle at 80% 80%, #bae6fd, transparent 55%), #f1f5f9' }
-];
+export { WALLPAPERS };
 
 // ============================================================================
 // 5. SCIENTIFIC CALCULATOR
@@ -855,7 +848,23 @@ export function openSettings(os) {
 
     if (activeTab === 'appearance') {
       const picFiles = os.vfs.ls('/Pictures').filter((f) => f.type === 'file' && isImageFile(f.name));
+      const widgetCb = h('input', {
+        type: 'checkbox', checked: cfg.showWidgets !== false,
+        onChange: () => os.updateSettings({ showWidgets: widgetCb.checked })
+      });
       contentEl.append(
+        h('h3', { class: 'settings-heading' }, 'Phong cách hệ điều hành'),
+        h('div', { class: 'settings-row' },
+          h('button', {
+            type: 'button', class: `btn ${cfg.layout !== 'macos' ? 'btn-primary' : 'btn-ghost'}`,
+            onClick: () => { os.updateSettings({ layout: 'win11' }); renderBody(); }
+          }, iconEl('layout', 15), 'Windows 11 Glass'),
+          h('button', {
+            type: 'button', class: `btn ${cfg.layout === 'macos' ? 'btn-primary' : 'btn-ghost'}`,
+            onClick: () => { os.updateSettings({ layout: 'macos' }); renderBody(); }
+          }, iconEl('os', 15), 'macOS Dock + Thanh Menu')
+        ),
+        h('label', { class: 'settings-toggle' }, widgetCb, h('span', null, 'Hiển thị Desktop Widgets (Đồng hồ, Thời tiết, Ghi chú nhanh)')),
         h('h3', { class: 'settings-heading' }, 'Chế độ hiển thị'),
         h('div', { class: 'settings-row' },
           h('button', {
@@ -882,7 +891,7 @@ export function openSettings(os) {
             class: `wp-card ${!cfg.customWallpaper && cfg.wallpaper === wp.id ? 'active' : ''}`,
             onClick: () => { os.updateSettings({ wallpaper: wp.id, customWallpaper: '' }); renderBody(); }
           },
-            h('span', { class: 'wp-thumb', style: { background: wp.preview } }),
+            h('span', { class: 'wp-thumb', style: { backgroundImage: wp.bg, backgroundSize: 'cover', backgroundPosition: 'center' } }),
             h('span', { class: 'wp-name' }, wp.label)
           ))
         ),

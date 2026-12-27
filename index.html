@@ -1,26 +1,41 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark" data-accent="amber">
+<html lang="vi" data-theme="dark" data-accent="sky" data-layout="win11">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#090d16">
-  <meta name="description" content="NovaOS — Máy tính ảo chạy trực tiếp trên trình duyệt với hệ thống tệp, Terminal, trình soạn thảo mã, trình duyệt, vẽ tranh, máy tính khoa học và đa nhiệm cửa sổ như máy tính thật.">
-  <title>NovaOS — Máy Tính Ảo</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Crect x='10' y='12' width='44' height='30' rx='5' fill='none' stroke='%23f59e0b' stroke-width='4'/%3E%3Cpath d='M22 50h20M32 42v8' stroke='%23f59e0b' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='27' r='5' fill='%2338bdf8'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#070d1d">
+  <meta name="description" content="NovaOS 2.5 — Máy tính ảo chân thực như PC thật với 18 ứng dụng (Word, Sheet, Code Studio, Terminal, Trình duyệt, Nhạc, Camera, Thời tiết, Kho trò chơi), giao diện Windows 11 & macOS Dock.">
+  <title>NovaOS 2.5 — Máy Tính Ảo</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b152c'/%3E%3Cpath d='M16 42C18 22 34 15 48 22C54 25 56 35 48 42C39 50 24 50 16 42Z' fill='%2338bdf8'/%3E%3Cpath d='M22 44C26 28 39 22 50 29C53 31 52 40 44 45C36 49 26 48 22 44Z' fill='%2360a5fa' opacity='0.88'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/os.css">
 </head>
 <body>
-  <!-- Brightness dimmer overlay -->
   <div id="brightness-overlay" aria-hidden="true"></div>
+
+  <!-- macOS Top Menu Bar (shown when layout=macos) -->
+  <header id="macos-menubar" class="macos-menubar" aria-label="Thanh menu hệ thống">
+    <div class="mb-left">
+      <button type="button" class="mb-btn mb-brand" id="mb-start" title="Menu NovaOS">NovaOS</button>
+      <strong class="mb-active-app" id="mb-active-app">Màn hình chính</strong>
+      <button type="button" class="mb-btn mb-hide-sm" id="mb-new-explorer">Tệp</button>
+      <button type="button" class="mb-btn mb-hide-sm" id="mb-new-terminal">Terminal</button>
+      <button type="button" class="mb-btn mb-hide-sm" id="mb-switch-layout">Đổi sang Win11</button>
+    </div>
+    <div class="mb-right">
+      <button type="button" class="mb-btn" id="mb-spotlight" title="Spotlight (Ctrl+K)" aria-label="Tìm kiếm Spotlight"></button>
+      <button type="button" class="mb-btn" id="mb-quick" title="Trung tâm điều khiển" aria-label="Trung tâm điều khiển"></button>
+      <button type="button" class="mb-btn" id="mb-clock"><span id="mb-clock-text">00:00</span></button>
+    </div>
+  </header>
 
   <!-- Power / Boot / Shutdown screen -->
   <div id="power-screen" class="power-screen hidden" role="dialog" aria-modal="true" aria-label="Trạng thái nguồn">
     <div class="power-card">
       <div class="power-logo" id="power-logo"></div>
-      <h1 class="power-title" id="power-title">NovaOS</h1>
+      <h1 class="power-title" id="power-title">NovaOS 2.5</h1>
       <p class="power-status" id="power-status">Đang khởi động hệ điều hành...</p>
       <div class="power-spinner" id="power-spinner"></div>
       <button type="button" class="btn btn-primary hidden" id="btn-power-on">Bật máy tính</button>
@@ -29,7 +44,7 @@
 
   <!-- Lock Screen -->
   <div id="lock-screen" class="lock-screen hidden" role="dialog" aria-modal="true" aria-label="Màn hình khóa">
-    <div class="lock-bg"></div>
+    <div class="lock-bg" id="lock-bg"></div>
     <div class="lock-content">
       <div class="lock-time" id="lock-time">00:00</div>
       <div class="lock-date" id="lock-date">Chủ Nhật, 28 tháng 12</div>
@@ -39,19 +54,63 @@
         <form id="lock-form" class="lock-form" autocomplete="off">
           <input type="password" id="lock-pin-input" class="input hidden" inputmode="numeric" maxlength="12" placeholder="Nhập mã PIN mở khóa..." aria-label="Mã PIN mở khóa">
           <div class="lock-error hidden" id="lock-error" role="alert"></div>
-          <button type="submit" class="btn btn-primary lock-btn" id="btn-unlock">Mở khóa</button>
+          <button type="submit" class="btn btn-primary lock-btn" id="btn-unlock">Đăng nhập</button>
         </form>
       </div>
     </div>
   </div>
 
   <!-- Main OS Desktop -->
-  <main id="desktop" class="desktop" data-wallpaper="aurora" aria-label="Màn hình máy tính ảo">
+  <main id="desktop" class="desktop" aria-label="Màn hình máy tính ảo">
     <div id="desktop-wallpaper" class="desktop-wallpaper" aria-hidden="true"></div>
+    <div id="desktop-marquee" class="desktop-marquee hidden" aria-hidden="true"></div>
     <div id="desktop-icons" class="desktop-icons" role="grid" aria-label="Biểu tượng màn hình chính"></div>
+
+    <!-- Live Desktop Widgets -->
+    <aside id="desktop-widgets" class="desktop-widgets" aria-label="Tiện ích màn hình chính">
+      <div class="widget-card widget-clock" id="widget-clock-card">
+        <div class="w-clock-time" id="w-clock-time">00:00</div>
+        <div class="w-clock-date" id="w-clock-date">Chủ Nhật, 28/12</div>
+        <div class="w-clock-greet" id="w-clock-greet">Chào mừng trở lại</div>
+      </div>
+
+      <button type="button" class="widget-card widget-weather" id="widget-weather-card" title="Mở ứng dụng Thời tiết">
+        <div class="w-weather-top">
+          <span class="w-weather-city" id="w-weather-city">Hà Nội</span>
+          <span class="w-weather-temp" id="w-weather-temp">--°C</span>
+        </div>
+        <div class="w-weather-desc" id="w-weather-desc">Đang cập nhật thời tiết...</div>
+      </button>
+
+      <button type="button" class="widget-card widget-sys" id="widget-sys-card" title="Mở Trình quản lý tác vụ">
+        <div class="w-sys-head"><span>Hiệu năng hệ thống</span><span id="w-sys-procs">0 cửa sổ</span></div>
+        <div class="w-sys-bars">
+          <div class="w-sys-row"><span>CPU</span><div class="progress-track"><div class="progress-fill" id="w-cpu-bar" style="width:14%"></div></div><span class="mono" id="w-cpu-val">14%</span></div>
+          <div class="w-sys-row"><span>Ổ đĩa</span><div class="progress-track"><div class="progress-fill" id="w-disk-bar" style="width:4%"></div></div><span class="mono" id="w-disk-val">4%</span></div>
+        </div>
+      </button>
+
+      <div class="widget-card widget-sticky">
+        <div class="w-sticky-head"><span>Ghi chú dán nhanh</span></div>
+        <textarea id="w-sticky-text" class="w-sticky-text" placeholder="Ghi nhanh ý tưởng, việc cần làm..."></textarea>
+      </div>
+    </aside>
+
     <div id="windows-layer" class="windows-layer" aria-label="Khu vực cửa sổ ứng dụng"></div>
     <div id="snap-preview" class="snap-preview hidden" aria-hidden="true"></div>
   </main>
+
+  <!-- Spotlight Global Search Modal (Ctrl+K) -->
+  <div id="spotlight-backdrop" class="spotlight-backdrop hidden" role="dialog" aria-modal="true" aria-label="Tìm kiếm Spotlight">
+    <div class="spotlight-box">
+      <div class="spotlight-input-row">
+        <span id="spotlight-icon"></span>
+        <input type="search" id="spotlight-input" class="spotlight-input" placeholder="Tìm 18 ứng dụng, tệp trên máy, hoặc gõ phép tính (vd: 150000 * 12)..." autocomplete="off">
+        <kbd class="spotlight-kbd">ESC</kbd>
+      </div>
+      <div id="spotlight-results" class="spotlight-results"></div>
+    </div>
+  </div>
 
   <!-- Task View / Multitasking Overview -->
   <div id="task-view" class="task-view hidden" role="dialog" aria-modal="true" aria-label="Quản lý cửa sổ đang mở">
@@ -71,7 +130,8 @@
       <span class="start-search-icon" id="start-search-icon"></span>
       <input type="search" id="start-search" class="start-search" placeholder="Tìm ứng dụng, tệp, cài đặt..." autocomplete="off">
     </div>
-    <div class="start-section-title" id="start-apps-heading">Ứng dụng đã ghim</div>
+    <div class="start-cat-tabs" id="start-cat-tabs"></div>
+    <div class="start-section-title" id="start-apps-heading">Tất cả 18 ứng dụng</div>
     <div id="start-apps-grid" class="start-apps-grid"></div>
     <div id="start-files-section" class="hidden">
       <div class="start-section-title">Tệp khớp tìm kiếm</div>
@@ -100,9 +160,17 @@
         <span class="qs-tile-icon" id="qs-wifi-icon"></span>
         <span class="qs-tile-label" id="qs-wifi-label">Mạng trực tuyến</span>
       </button>
-      <button type="button" class="qs-tile" id="qs-theme">
+      <button type="button" class="qs-tile active" id="qs-theme">
         <span class="qs-tile-icon" id="qs-theme-icon"></span>
         <span class="qs-tile-label" id="qs-theme-label">Giao diện tối</span>
+      </button>
+      <button type="button" class="qs-tile" id="qs-layout">
+        <span class="qs-tile-icon" id="qs-layout-icon"></span>
+        <span class="qs-tile-label" id="qs-layout-label">Kiểu Windows 11</span>
+      </button>
+      <button type="button" class="qs-tile active" id="qs-widgets">
+        <span class="qs-tile-icon" id="qs-widgets-icon"></span>
+        <span class="qs-tile-label">Widgets nền</span>
       </button>
       <button type="button" class="qs-tile" id="qs-fullscreen">
         <span class="qs-tile-icon" id="qs-fs-icon"></span>
@@ -110,7 +178,7 @@
       </button>
       <button type="button" class="qs-tile active" id="qs-sound">
         <span class="qs-tile-icon" id="qs-sound-icon"></span>
-        <span class="qs-tile-label">Âm thanh hệ thống</span>
+        <span class="qs-tile-label">Âm thanh OS</span>
       </button>
     </div>
     <div class="qs-sliders">
@@ -146,6 +214,9 @@
       <span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span>
     </div>
     <div id="cal-days" class="cal-days"></div>
+    <div style="margin-top:10px;text-align:right;">
+      <button type="button" class="btn btn-ghost btn-sm" id="btn-open-full-cal">Mở Lịch đầy đủ</button>
+    </div>
   </aside>
 
   <!-- Notification Center -->
@@ -157,10 +228,9 @@
     <div id="notif-list" class="notif-list"></div>
   </aside>
 
-  <!-- Context Menu -->
   <div id="context-menu" class="context-menu hidden" role="menu"></div>
 
-  <!-- Custom Modal Dialog (Prompt / Confirm / Alert) -->
+  <!-- Custom Modal Dialog -->
   <div id="dialog-backdrop" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
     <div class="dialog-box">
       <h3 id="dialog-title" class="dialog-title">Xác nhận</h3>
@@ -173,14 +243,13 @@
     </div>
   </div>
 
-  <!-- Toasts -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <!-- Taskbar -->
+  <!-- Taskbar (Adapts cleanly between Windows 11 Glass Bar & macOS Floating Dock!) -->
   <nav id="taskbar" class="taskbar" aria-label="Thanh tác vụ">
     <div class="tb-left">
       <button type="button" class="tb-btn tb-start" id="btn-start" title="Menu Bắt đầu" aria-label="Mở Menu Bắt đầu" aria-expanded="false"></button>
-      <button type="button" class="tb-btn" id="btn-search-tb" title="Tìm kiếm nhanh (Ctrl+K)" aria-label="Tìm kiếm nhanh"></button>
+      <button type="button" class="tb-btn" id="btn-search-tb" title="Spotlight Tìm kiếm (Ctrl+K)" aria-label="Tìm kiếm Spotlight"></button>
       <button type="button" class="tb-btn" id="btn-task-view" title="Đa nhiệm / Cửa sổ đang mở" aria-label="Xem tất cả cửa sổ đang mở"></button>
     </div>
     <div class="tb-apps" id="tb-apps" role="list" aria-label="Ứng dụng trên thanh tác vụ"></div>
@@ -197,12 +266,12 @@
         <span id="tb-time">00:00</span>
         <span id="tb-date">28/12/2026</span>
       </button>
-      <button type="button" class="tb-show-desktop" id="btn-show-desktop" title="Thu gọn tất cả về màn hình chính" aria-label="Hiện màn hình chính"></button>
+      <button type="button" class="tb-show-desktop" id="btn-show-desktop" title="Hiện màn hình chính" aria-label="Hiện màn hình chính"></button>
     </div>
   </nav>
 
   <noscript>
-    <div style="padding:2rem;color:#f8fafc;background:#090d16;font-family:sans-serif;text-align:center;">
+    <div style="padding:2rem;color:#f8fafc;background:#070d1d;font-family:sans-serif;text-align:center;">
       <h1>NovaOS cần bật JavaScript</h1>
       <p>Vui lòng bật JavaScript trên trình duyệt để chạy máy tính ảo NovaOS.</p>
     </div>

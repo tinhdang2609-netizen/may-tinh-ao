@@ -1,21 +1,16 @@
-# NovaOS — Máy Tính Ảo Trên Trình Duyệt
+# NovaOS 2.5 — Máy Tính Ảo Đầy Đủ 18 Ứng Dụng
 
-Trang web máy tính ảo hoạt động như một hệ điều hành thực thụ trên cả máy tính và điện thoại, lưu trữ bền vững cục bộ bằng `localStorage` và chạy hoàn toàn phía trình duyệt (không cần máy chủ backend).
+Trang web máy tính ảo hoạt động như một hệ điều hành thực thụ trên cả máy tính và điện thoại, hỗ trợ chuyển đổi 1 chạm giữa giao diện **Windows 11 Glass** và **macOS Dock + Thanh Menu**.
 
-## Tính năng chính
-- **Màn hình nền & Đa nhiệm cửa sổ (`js/wm.js`)**: Kéo thả, thay đổi kích thước 8 hướng, chia đôi màn hình trái/phải, phóng to/thu nhỏ, quản lý đa nhiệm (Task View) và tự tối ưu toàn màn hình trên điện thoại.
-- **Hệ thống tệp ảo bền vững (`js/vfs.js`)**: Các thư mục `/Desktop`, `/Documents`, `/Downloads`, `/Pictures`, `/Projects`, `/Trash` (khôi phục & dọn thùng rác), tải tệp từ thiết bị thật lên, tải ngược về máy thật, sao lưu & khôi phục toàn bộ dữ liệu `.json`.
-- **10 ứng dụng tích hợp (`js/apps-core.js`, `js/apps-tools.js`, `js/shell.js`)**:
-  1. **Quản lý tệp** (đồng bộ trực tiếp với Màn hình chính)
-  2. **Terminal (NovaOS Shell)** hỗ trợ `ls`, `cd`, `mkdir`, `cat`, `echo`, `cp`, `mv`, `rm`, `grep`, `tree`, `ps`, `kill`, `calc`, `js`, `neofetch`, ống dẫn `|` và chuyển hướng `>` / `>>`
-  3. **Code Studio** (soạn thảo mã & văn bản, chạy JS trong hộp cát Web Worker có giới hạn thời gian, xem trước HTML & Markdown)
-  4. **Nova Browser** (đa tab, duyệt tệp `file:///...` nội bộ hoặc mở trang công khai)
-  5. **Máy tính khoa học** (bộ phân tích biểu thức an toàn, không dùng `eval`)
-  6. **Paint Studio** (vẽ chuột/cảm ứng, hình học, tô màu flood-fill, lưu vào `/Pictures`, đặt làm hình nền)
-  7. **Ghi chú & Việc cần làm** (lưu tại `/Documents/notes.json`, có checklist)
-  8. **Trình quản lý tác vụ** (theo dõi cửa sổ/PID đang chạy, biểu đồ trực tiếp, nút đóng tiến trình)
-  9. **Xem ảnh** (thu phóng, xoay, duyệt ảnh cùng thư mục, đặt làm hình nền)
-  10. **Cài đặt hệ thống** (giao diện Sáng/Tối, 5 màu nhấn, 6 hình nền + ảnh tùy chọn, khóa màn hình bằng PIN băm SHA-256, sao lưu & đặt lại)
+## Nổi bật ở phiên bản 2.5
+- **2 chế độ giao diện PC thật**: Windows 11 Acrylic Glass (có Snap Layouts chia 2 / chia 4 khi rê vào nút Phóng to) và macOS Floating Dock + Thanh Menu trên cùng + nút đèn giao thông.
+- **Thẩm mỹ hệ điều hành thật (`js/icons.js`)**: 18 biểu tượng ứng dụng SVG đa màu riêng biệt, 6 hình nền vector độ phân giải cao, Desktop Widgets trực tiếp (Đồng hồ, Thời tiết thật, Hiệu năng hệ thống, Ghi chú dán), khung chọn kéo thả Marquee và Spotlight (`Ctrl+K`) có tính toán trực tiếp.
+- **Hệ thống tệp ảo bền vững (`js/vfs.js`)**: `/Desktop`, `/Documents`, `/Downloads`, `/Pictures`, `/Music`, `/Projects`, `/Trash` (khôi phục & dọn thùng rác), ảnh thu nhỏ trong Quản lý tệp, kéo thả tệp thật từ thiết bị vào, xuất tệp về máy và sao lưu/khôi phục `.json`.
+- **18 ứng dụng hoạt động thật**:
+  - **Văn phòng**: Nova Word (`.ndoc`, in/xuất PDF), Nova Sheet (`.csv`, công thức `=SUM`, `=AVG`, `=MIN`, `=MAX`, `=COUNT`, `=IF`), Ghi chú & Checklist, Lịch & Kế hoạch.
+  - **Lập trình & Hệ thống**: Quản lý tệp, Code Studio (chạy JS trong Web Worker hộp cát, xem trước HTML/MD), Terminal (`ls`, `cd`, `cat`, `grep`, `ps`, `kill`, `layout macos`, `matrix`...), Trình quản lý tác vụ, Cài đặt.
+  - **Đa phương tiện & Internet**: Trình duyệt đa tab (`file://` + web công khai), Trình phát Nhạc + Web Audio Synthesizer & Visualizer, Camera & Ghi âm, Paint Studio, Xem ảnh.
+  - **Tiện ích & Giải trí**: Thời tiết thật (Open-Meteo) + Giờ thế giới + Bấm giờ/Hẹn giờ, Máy tính khoa học, Bộ tiện ích PC (Đổi đơn vị/tiền tệ, Tạo mật khẩu, JSON/Base64, Chọn màu), Kho Trò chơi (Dò Mìn, 2048, Rắn Săn Mồi, Cờ Caro vs AI).
 
 ## Kiểm thử cục bộ
 ```bash

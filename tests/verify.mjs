@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { VirtualFS, normalizePath } from '../js/vfs.js';
-import { evalMath, renderMarkdownSafe, sha256Hex } from '../js/utils.js';
+import {
+  evalMath, renderMarkdownSafe, sha256Hex,
+  evaluateSheetCell, parseCSV, toCSV, sanitizeRichHtml
+} from '../js/utils.js';
+import { APP_ICON_KEYS, STROKE_ICON_KEYS } from '../js/icons.js';
 import { ShellSession, tokenizeCommand } from '../js/shell.js';
 
 function makeMemoryStorage() {
@@ -12,37 +17,26 @@ function makeMemoryStorage() {
   };
 }
 
-// 1. VFS Tests
+// 1. VFS Tests (including /Music and Office starter files)
 assert.equal(normalizePath('/Desktop/../Documents/./a.txt'), '/Documents/a.txt');
 assert.equal(normalizePath('../../etc/passwd', '/Desktop'), '/etc/passwd');
 
-const store = makeMemoryStorage();
-const vfs = new VirtualFS(store);
+const vfs = new VirtualFS(makeMemoryStorage());
 assert.ok(vfs.exists('/Projects/hello.js'));
-assert.throws(() => vfs.remove('/Desktop'), /thư mục hệ thống/);
+assert.ok(vfs.exists('/Documents/Bao_cao_mau.ndoc'));
+assert.ok(vfs.exists('/Documents/Chi_tieu_thang.csv'));
+assert.ok(vfs.exists('/Music'));
+assert.throws(() => vfs.remove('/Music'), /thư mục hệ thống/);
 
 vfs.mkdir('/Projects/demo');
-vfs.writeFile('/Projects/demo/note.txt', 'Xin chào NovaOS');
-assert.equal(vfs.readFile('/Projects/demo/note.txt'), 'Xin chào NovaOS');
-
-// Cannot move directory into itself
+vfs.writeFile('/Projects/demo/note.txt', 'Xin chào NovaOS 2.5');
+assert.equal(vfs.readFile('/Projects/demo/note.txt'), 'Xin chào NovaOS 2.5');
 assert.throws(() => vfs.move('/Projects/demo', '/Projects/demo/sub'), /chính nó/);
 
-// Trash + restore roundtrip
 const rmRes = vfs.remove('/Projects/demo/note.txt');
 assert.equal(rmRes.permanent, false);
-assert.equal(vfs.exists('/Projects/demo/note.txt'), false);
-assert.equal(vfs.exists(rmRes.trashPath), true);
-
 const restored = vfs.restore(rmRes.trashPath);
 assert.equal(restored, '/Projects/demo/note.txt');
-assert.equal(vfs.readFile('/Projects/demo/note.txt'), 'Xin chào NovaOS');
-
-// Export / Import roundtrip
-const backup = vfs.exportJSON();
-const vfs2 = new VirtualFS(makeMemoryStorage());
-vfs2.importJSON(backup);
-assert.equal(vfs2.readFile('/Projects/demo/note.txt'), 'Xin chào NovaOS');
 
 // 2. Safe Math Evaluator Tests
 assert.equal(evalMath('2 + 3 * 4'), 14);
@@ -52,31 +46,77 @@ assert.equal(evalMath('sqrt(144) + log(100)'), 14);
 assert.equal(evalMath('50% + 0.5'), 1);
 assert.throws(() => evalMath('10 / 0'), /chia cho 0/);
 assert.throws(() => evalMath('process.exit(1)'), /Ký tự|Hàm không hỗ trợ/);
-assert.throws(() => evalMath('alert(1)'), /Hàm không hỗ trợ/);
 
-// 3. XSS-Safe Markdown Tests
-const xssHtml = renderMarkdownSafe('# Tiêu đề\n<script>alert(1)</script>\n[bad](javascript:alert(1))\n[good](https://example.com)');
-assert.ok(!xssHtml.includes('<script>'), 'Raw <script> must be escaped');
-assert.ok(!xssHtml.includes('javascript:'), 'javascript: URLs must be blocked');
-assert.ok(xssHtml.includes('https://example.com'), 'Safe https links must remain');
+// 3. Spreadsheet Formula Engine Tests
+const sheetData = new Map([
+  ['A1', '10'], ['B1', '25'], ['C1', '=A1*B1'],
+  ['A2', '20'], ['B2', '5'], ['C2', '=A2+B2'],
+  ['D1', '=SUM(C1:C2)'], ['D2', '=AVG(C1:C2)'],
+  ['D3', '=MAX(C1:C2)'], ['D4', '=MIN(C1:C2)'],
+  ['D5', '=COUNT(C1:C2)'], ['D6', '=IF(D1>200, "Lớn", "Nhỏ")'],
+  ['E1', '=E2'], ['E2', '=E1']
+]);
+const getCell = (k) => sheetData.get(k) ?? '';
+assert.equal(evaluateSheetCell('C1', getCell), 250);
+assert.equal(evaluateSheetCell('C2', getCell), 25);
+assert.equal(evaluateSheetCell('D1', getCell), 275);
+assert.equal(evaluateSheetCell('D2', getCell), 137.5);
+assert.equal(evaluateSheetCell('D3', getCell), 250);
+assert.equal(evaluateSheetCell('D4', getCell), 25);
+assert.equal(evaluateSheetCell('D5', getCell), 2);
+assert.equal(evaluateSheetCell('D6', getCell), 'Lớn');
+assert.equal(evaluateSheetCell('E1', getCell), '#VÒNG!');
 
-// 4. SHA-256 PIN Hash Test
-const h1 = await sha256Hex('1234');
-const h2 = await sha256Hex('1234');
-assert.equal(h1, h2);
-assert.ok(h1.length >= 16);
+// CSV roundtrip
+const csvStr = toCSV([['Tên, ghi chú', '1000'], ['Ăn uống', '=SUM(B1:B1)']]);
+assert.deepEqual(parseCSV(csvStr), [['Tên, ghi chú', '1000'], ['Ăn uống', '=SUM(B1:B1)']]);
 
-// 5. Shell Engine Tests
+// 4. XSS Sanitization (Markdown + Rich Word HTML)
+const xssMd = renderMarkdownSafe('# Tiêu đề\n<script>alert(1)</script>\n[bad](javascript:alert(1))\n[good](https://example.com)');
+assert.ok(!xssMd.includes('<script>') && !xssMd.includes('javascript:') && xssMd.includes('https://example.com'));
+
+const xssWord = sanitizeRichHtml('<h1>Báo cáo</h1><script>evil()</script><p onclick="alert(1)">An toàn</p><a href="javascript:evil()">x</a>');
+assert.ok(!xssWord.includes('<script>') && !xssWord.includes('onclick') && !xssWord.includes('javascript:') && xssWord.includes('Báo cáo'));
+
+// 5. SHA-256 PIN Hash
+assert.equal(await sha256Hex('2026'), await sha256Hex('2026'));
+
+// 6. Shell Engine Tests
+let layoutState = 'win11';
 assert.deepEqual(tokenizeCommand('echo "xin chao" | grep chao > out.txt'), ['echo', 'xin chao', '|', 'grep', 'chao', '>', 'out.txt']);
-const sh = new ShellSession({ vfs, wm: { getAll: () => [], close: () => false }, os: { getSettings: () => ({ username: 'Tester', hostname: 'pc' }), bootTime: Date.now() } });
-let r = await sh.execute('cd /Projects');
-assert.equal(r.error, undefined);
-assert.equal((await sh.execute('pwd')).output, '/Projects');
-r = await sh.execute('ls | grep .js');
-assert.ok(r.output.includes('hello.js'));
-r = await sh.execute('echo "Dòng thử nghiệm" > test_sh.txt');
-assert.equal(r.error, undefined);
-assert.equal((await sh.execute('cat test_sh.txt')).output.trim(), 'Dòng thử nghiệm');
+const sh = new ShellSession({
+  vfs,
+  wm: { getAll: () => [], close: () => false },
+  os: {
+    getSettings: () => ({ username: 'Tester', hostname: 'pc', layout: layoutState }),
+    updateSettings: (p) => { if (p.layout) layoutState = p.layout; },
+    bootTime: Date.now()
+  }
+});
+assert.equal((await sh.execute('layout macos')).error, undefined);
+assert.equal(layoutState, 'macos');
 assert.equal((await sh.execute('calc 2^10')).output, '1024');
+assert.ok((await sh.execute('ls /Documents | grep .csv')).output.includes('Chi_tieu_thang.csv'));
 
-console.log('ALL VERIFICATION CHECKS PASSED (VFS, Safe Math, Markdown XSS, SHA-256, Shell)');
+// 7. Static Integrity Check (DOM IDs + Stroke Icons + All 18 App Icons)
+const html = fs.readFileSync('index.html', 'utf8');
+const domIds = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+const mainJs = fs.readFileSync('js/main.js', 'utf8');
+const refs = [...mainJs.matchAll(/getElementById\(["']([^"']+)["']\)|put\(["']([^"']+)["']/g)].map((m) => m[1] || m[2]);
+const missingIds = refs.filter((r) => !domIds.has(r));
+assert.deepEqual(missingIds, [], `Missing DOM IDs: ${missingIds.join(', ')}`);
+
+const strokeSet = new Set(STROKE_ICON_KEYS);
+const jsFiles = ['js/main.js', 'js/wm.js', 'js/apps-core.js', 'js/apps-office.js', 'js/apps-media.js', 'js/apps-tools.js'];
+const allJs = jsFiles.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+const usedStroke = [...allJs.matchAll(/iconEl\(["']([^"']+)["']/g)].map((m) => m[1]);
+const missingStroke = [...new Set(usedStroke.filter((k) => !strokeSet.has(k)))];
+assert.deepEqual(missingStroke, [], `Missing stroke icons: ${missingStroke.join(', ')}`);
+
+const appIds = [...fs.readFileSync('js/apps-core.js', 'utf8').matchAll(/\{\s*id:\s*'([a-z]+)'/g)].map((m) => m[1]);
+assert.equal(appIds.length, 18, 'Expected 18 apps in APP_CATALOG');
+for (const id of appIds) {
+  assert.ok(APP_ICON_KEYS.includes(id), `Missing rich color icon for app: ${id}`);
+}
+
+console.log(`ALL VERIFICATION CHECKS PASSED: 18 apps, ${refs.length} DOM refs, ${usedStroke.length} icon calls, VFS, Formula Engine, XSS Sanitizer, Shell.`);

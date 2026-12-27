@@ -1,7 +1,7 @@
 // Persistent Virtual File System (VFS) for NovaOS
 
 const VFS_STORAGE_KEY = 'novaos_vfs_v1';
-const PROTECTED_ROOTS = new Set(['/', '/Desktop', '/Documents', '/Downloads', '/Pictures', '/Projects', '/Trash']);
+const PROTECTED_ROOTS = new Set(['/', '/Desktop', '/Documents', '/Downloads', '/Pictures', '/Music', '/Projects', '/Trash']);
 
 const SAMPLE_SVG_DATA = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540">
@@ -74,44 +74,74 @@ export function createDefaultTree() {
   const defaultNotes = JSON.stringify([
     {
       id: 'note-1',
-      title: 'Mẹo dùng NovaOS nhanh',
-      body: '- Nhấp chuột phải trên màn hình chính để tạo tệp/thư mục mới hoặc đổi hình nền.\n- Kéo thanh tiêu đề để di chuyển cửa sổ; kéo sát mép trái/phải để chia đôi màn hình.\n- Mở Terminal và gõ lệnh "help" hoặc "neofetch" để trải nghiệm dòng lệnh.\n- Mở Quản lý tệp để tải tệp từ máy thật lên và xuất tệp ngược về máy.',
+      title: 'Mẹo dùng NovaOS 2.5 nhanh',
+      body: '- Nhấn Ctrl+K (hoặc nút Tìm kiếm) để mở Spotlight: tìm ứng dụng, tệp hoặc gõ "= 125000 * 12" để tính ngay.\n- Đổi qua lại giữa giao diện Windows 11 và macOS Dock trong Cài đặt hoặc Cài đặt nhanh.\n- Rê chuột vào nút Phóng to cửa sổ để chọn chia đôi / chia tư màn hình (Snap Layout).\n- Kéo thả tệp từ máy thật vào Quản lý tệp hoặc màn hình chính để tải lên tức thì.',
       pinned: true,
       todos: [
-        { text: 'Thử chạy mã JavaScript trong Code Studio', done: false },
-        { text: 'Thử vẽ tranh trong Paint rồi đặt làm hình nền', done: false },
-        { text: 'Mở Terminal kiểm tra các ứng dụng đang chạy bằng lệnh ps', done: false }
+        { text: 'Mở Nova Word soạn thử tài liệu & xuất bản in PDF', done: false },
+        { text: 'Mở Nova Sheet thử bảng tính có sẵn công thức =SUM()', done: false },
+        { text: 'Bật Trình phát Nhạc hoặc chơi Dò Mìn / 2048 trong Kho Trò chơi', done: false }
       ],
       updatedAt: Date.now()
     }
+  ], null, 2);
+
+  const sampleDocHtml = `<h1>Kế hoạch làm việc — NovaOS</h1>
+<p>Chào mừng bạn đến với <b>Nova Word</b> — trình soạn thảo văn bản giàu định dạng ngay trên máy tính ảo.</p>
+<h2>1. Tính năng văn phòng đầy đủ</h2>
+<ul>
+  <li>Định dạng <b>in đậm</b>, <i>in nghiêng</i>, <u>gạch chân</u>, màu chữ, căn lề và tiêu đề.</li>
+  <li>Chèn bảng biểu, danh sách và <b>In / Xuất PDF</b> trực tiếp từ thanh công cụ.</li>
+</ul>
+<blockquote>Mẹo: Mọi tệp <code>.ndoc</code> đều lưu bền vững trong thư mục <code>/Documents</code> của bạn.</blockquote>`;
+
+  const sampleSheetCsv = [
+    'Hạng mục,Số lượng,Đơn giá,Thành tiền',
+    'Ăn uống,30,45000,=B2*C2',
+    'Xăng xe & Đi lại,12,80000,=B3*C3',
+    'Điện nước & Internet,1,950000,=B4*C4',
+    'Thể thao & Sức khỏe,1,500000,=B5*C5',
+    'Tổng cộng,=SUM(B2:B5),,=SUM(D2:D5)',
+    'Trung bình / mục,,,=AVG(D2:D5)',
+    'Lớn nhất,,,=MAX(D2:D5)'
+  ].join('\n');
+
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const sampleEvents = JSON.stringify([
+    { id: 'ev-1', date: todayKey, time: '09:00', title: 'Khám phá máy tính ảo NovaOS', category: 'work' },
+    { id: 'ev-2', date: todayKey, time: '18:00', title: 'Tập luyện & nghỉ ngơi', category: 'personal' }
   ], null, 2);
 
   return makeDir('', {
     Desktop: makeDir('Desktop', {
       'Huong_dan.txt': makeFile(
         'Huong_dan.txt',
-        `CHÀO MỪNG ĐẾN VỚI NOVAOS — MÁY TÍNH ẢO\n` +
-        `========================================\n\n` +
-        `Mọi tệp bạn tạo ở đây đều được lưu tự động trong trình duyệt.\n\n` +
-        `Những việc bạn có thể làm ngay:\n` +
-        `1. Quản lý tệp: tạo thư mục, đổi tên, sao chép, tải tệp thật lên & xuất về máy.\n` +
-        `2. Code Studio: mở /Projects/hello.js để chạy JS thật hoặc /Projects/trang_mau.html để xem web trực tiếp.\n` +
-        `3. Terminal: gõ help, ls, cd, mkdir, cat, ps, kill, calc, neofetch...\n` +
-        `4. Paint Studio: vẽ bằng chuột hoặc ngón tay, lưu về /Pictures hoặc đặt làm hình nền.\n` +
-        `5. Trình quản lý tác vụ: xem các tiến trình đang mở và đóng bất kỳ ứng dụng nào.\n`
+        `CHÀO MỪNG ĐẾN VỚI NOVAOS 2.5 — MÁY TÍNH ẢO TOÀN DIỆN\n` +
+        `===================================================\n\n` +
+        `Bộ 18 ứng dụng như máy tính thật:\n` +
+        `• Văn phòng : Nova Word (.ndoc), Nova Sheet (.csv có công thức Excel), Ghi chú, Lịch.\n` +
+        `• Lập trình : Code Studio (chạy JS hộp cát, xem trước HTML/MD), Terminal (hỗ trợ |, >, ps, kill, matrix).\n` +
+        `• Đa phương tiện : Paint Studio, Trình phát Nhạc + Visualizer, Camera & Ghi âm, Xem ảnh.\n` +
+        `• Tiện ích & Giải trí : Trình duyệt đa tab, Thời tiết thật + Bấm giờ, Máy tính khoa học, Bộ tiện ích PC, Kho trò chơi (Dò Mìn, Rắn, 2048, Cờ Caro), Quản lý tác vụ.\n`
       )
     }),
     Documents: makeDir('Documents', {
+      'Bao_cao_mau.ndoc': makeFile('Bao_cao_mau.ndoc', sampleDocHtml, 'text/html'),
+      'Chi_tieu_thang.csv': makeFile('Chi_tieu_thang.csv', sampleSheetCsv, 'text/csv'),
       'Chao_mung.md': makeFile(
         'Chao_mung.md',
-        `# Xin chào từ NovaOS\n\nĐây là tài liệu Markdown mẫu trong thư mục \`/Documents\`.\n\n## Tính năng nổi bật\n- **Hệ thống tệp bền vững**: Mọi thay đổi được lưu trực tiếp trên thiết bị của bạn.\n- **Đa nhiệm cửa sổ**: Kéo thả, thay đổi kích thước, chia đôi màn hình và chuyển đổi nhanh qua nút Đa nhiệm.\n- **Bảo mật hộp cát**: Mã HTML và JavaScript chạy trong môi trường cô lập an toàn.\n\n> Mẹo: Bấm nút **Xem trước** trên thanh công cụ Code Studio để đọc định dạng Markdown đẹp mắt.\n`,
+        `# Xin chào từ NovaOS 2.5\n\nĐây là tài liệu Markdown mẫu trong thư mục \`/Documents\`.\n\n## Điểm nâng cấp mới\n- **2 chế độ giao diện PC thật**: Chuyển 1 chạm giữa **Windows 11** và **macOS Dock + Thanh Menu**.\n- **18 ứng dụng hoạt động thật**: Văn phòng (Word, Sheet), Giải trí (Nhạc, 4 Game kinh điển), Camera/Ghi âm, Thời tiết trực tiếp và Bộ tiện ích PC.\n- **Desktop Widgets trực tiếp**: Đồng hồ, Thời tiết, Hiệu năng hệ thống và Ghi chú nhanh.\n`,
         'text/markdown'
       ),
-      'notes.json': makeFile('notes.json', defaultNotes, 'application/json')
+      'notes.json': makeFile('notes.json', defaultNotes, 'application/json'),
+      'events.json': makeFile('events.json', sampleEvents, 'application/json')
     }),
     Downloads: makeDir('Downloads', {}),
     Pictures: makeDir('Pictures', {
       'hoang_hon_novaos.svg': makeFile('hoang_hon_novaos.svg', SAMPLE_SVG_DATA, 'image/svg+xml')
+    }),
+    Music: makeDir('Music', {
+      'Huong_dan_nhac.txt': makeFile('Huong_dan_nhac.txt', 'Bạn có thể tải tệp .mp3/.wav từ thiết bị thật vào thư mục /Music này hoặc mở Trình phát Nhạc để nghe 4 bản nhạc tổng hợp có sẵn.')
     }),
     Projects: makeDir('Projects', {
       'hello.js': makeFile(
@@ -154,10 +184,16 @@ export class VirtualFS {
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && parsed.type === 'dir' && parsed.children) {
-            // Ensure standard roots always exist
             const defaults = createDefaultTree();
             for (const key of Object.keys(defaults.children)) {
               if (!parsed.children[key]) parsed.children[key] = defaults.children[key];
+            }
+            const docs = parsed.children.Documents?.children;
+            const defDocs = defaults.children.Documents.children;
+            if (docs) {
+              for (const fname of ['Bao_cao_mau.ndoc', 'Chi_tieu_thang.csv', 'events.json']) {
+                if (!docs[fname]) docs[fname] = defDocs[fname];
+              }
             }
             return parsed;
           }
