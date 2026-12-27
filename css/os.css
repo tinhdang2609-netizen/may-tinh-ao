@@ -136,54 +136,63 @@ select.input { cursor: pointer; }
 /* macOS Top Menu Bar */
 .macos-menubar {
   display: none;
-  position: fixed; top: 0; left: 0; right: 0; height: 30px; z-index: 5100;
+  position: fixed; top: 0; left: 0; right: 0; height: 28px; z-index: 5100;
   align-items: center; justify-content: space-between;
-  padding: 0 12px;
-  background: var(--surface-glass);
-  backdrop-filter: blur(24px) saturate(160%);
-  border-bottom: 1px solid var(--border);
+  padding: 0 10px;
+  background: rgba(14, 18, 30, 0.52);
+  backdrop-filter: blur(30px) saturate(185%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   font-size: 12.5px;
+  color: #f8fafc;
+}
+:root[data-theme="light"] .macos-menubar {
+  background: rgba(248, 250, 252, 0.68);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.1);
+  color: #0f172a;
 }
 :root[data-layout="macos"] .macos-menubar { display: flex; }
-.mb-left, .mb-right { display: flex; align-items: center; gap: 6px; }
+.mb-left, .mb-right { display: flex; align-items: center; gap: 3px; }
 .mb-btn {
-  border: 0; background: transparent; color: var(--text);
-  padding: 3px 8px; border-radius: 6px; cursor: pointer; font-size: 12.5px;
+  border: 0; background: transparent; color: inherit;
+  padding: 2px 8px; height: 22px; border-radius: 5px; cursor: pointer; font-size: 12.5px;
   display: inline-flex; align-items: center; gap: 5px;
 }
-.mb-btn:hover { background: var(--surface-hover); }
-.mb-brand { font-weight: 700; color: var(--accent); }
-.mb-active-app { font-weight: 600; padding: 0 6px; }
+.mb-btn:hover { background: rgba(255, 255, 255, 0.16); }
+:root[data-theme="light"] .mb-btn:hover { background: rgba(15, 23, 42, 0.08); }
+.mb-apple { padding: 2px 9px; }
+.mb-active-app { font-weight: 700; padding: 0 7px; letter-spacing: -0.1px; }
+.mb-status-item { display: inline-flex; align-items: center; gap: 4px; padding: 0 5px; font-size: 11.5px; opacity: 0.92; }
+.mb-clock { font-weight: 500; }
 
 /* Power & Lock Screens */
 .power-screen, .lock-screen {
   position: fixed; inset: 0; z-index: 9500; display: grid; place-items: center;
-  background: #050811; color: #f8fafc;
+  background: #000000; color: #f8fafc;
 }
 .lock-bg {
   position: absolute; inset: 0; background-size: cover; background-position: center;
-  filter: blur(16px) brightness(0.65); transform: scale(1.06);
+  filter: blur(10px) brightness(0.76); transform: scale(1.06);
 }
 .power-card { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; padding: 28px; }
-.power-logo { color: var(--accent); }
+.power-logo { color: #f8fafc; }
 .power-title { margin: 0; font-size: 26px; font-weight: 700; }
 .power-status { margin: 0; color: #94a3b8; }
 .power-spinner {
   width: 30px; height: 30px; border: 3px solid rgba(255,255,255,0.16);
-  border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite;
+  border-top-color: #ffffff; border-radius: 50%; animation: spin 0.8s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .lock-content {
   position: relative; z-index: 2;
-  display: flex; flex-direction: column; align-items: center; gap: 12px;
-  width: min(92vw, 350px); text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  width: min(92vw, 340px); text-align: center;
 }
-.lock-time { font-size: 70px; font-weight: 700; line-height: 1; letter-spacing: -2px; text-shadow: 0 6px 24px rgba(0,0,0,0.5); }
-.lock-date { font-size: 16px; color: #e2e8f0; margin-bottom: 16px; }
+.lock-date { font-size: 18px; font-weight: 600; color: rgba(255, 255, 255, 0.9); text-shadow: 0 2px 12px rgba(0,0,0,0.45); }
+.lock-time { font-size: 82px; font-weight: 700; line-height: 1; letter-spacing: -3px; margin-bottom: 18px; text-shadow: 0 8px 28px rgba(0,0,0,0.45); }
 .lock-user-card {
-  width: 100%; background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(255,255,255,0.2);
-  backdrop-filter: blur(22px); border-radius: 18px; padding: 22px;
+  width: 100%; background: rgba(15, 23, 42, 0.56); border: 1px solid rgba(255,255,255,0.22);
+  backdrop-filter: blur(26px); border-radius: 20px; padding: 22px;
   display: flex; flex-direction: column; align-items: center; gap: 12px;
 }
 .lock-avatar {
@@ -193,7 +202,7 @@ select.input { cursor: pointer; }
 .lock-username { font-size: 17px; font-weight: 600; }
 .lock-form { width: 100%; display: flex; flex-direction: column; gap: 10px; }
 .lock-error { color: #fca5a5; font-size: 13px; }
-.lock-btn { width: 100%; padding: 10px; }
+.lock-btn { width: 100%; padding: 10px; border-radius: 99px; }
 
 /* Desktop, Icons, Marquee & Live Widgets */
 .desktop {
@@ -204,34 +213,40 @@ select.input { cursor: pointer; }
 
 .desktop-wallpaper {
   position: absolute; inset: 0;
-  background-color: #070d1d; background-size: cover; background-position: center;
+  background-color: #0b1332; background-size: cover; background-position: center;
 }
 .desktop-marquee {
   position: absolute; z-index: 4;
-  border: 1px solid var(--accent); background: var(--accent-soft);
+  border: 1px solid rgba(255, 255, 255, 0.65); background: rgba(56, 189, 248, 0.2);
   border-radius: 4px; pointer-events: none;
 }
 
 .desktop-icons {
   position: relative; z-index: 2;
   display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start;
-  gap: 6px; padding: 14px; height: calc(100% - 14px); pointer-events: none;
+  gap: 6px; padding: 16px; height: calc(100% - 76px); pointer-events: none;
+}
+/* Real macOS places desktop icons cleanly on the right edge */
+:root[data-layout="macos"] .desktop-icons {
+  flex-wrap: wrap-reverse;
+  align-content: flex-end;
+  padding-right: 18px;
 }
 .desk-icon {
   pointer-events: auto;
-  width: 88px; padding: 8px 6px; border-radius: 11px;
+  width: 88px; padding: 8px 6px; border-radius: 12px;
   border: 1px solid transparent; background: transparent; color: #f8fafc;
   display: flex; flex-direction: column; align-items: center; gap: 6px;
-  cursor: pointer; text-shadow: 0 1px 5px rgba(0, 0, 0, 0.85);
+  cursor: pointer; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
   transition: background-color 120ms ease, transform 120ms ease, border-color 120ms ease;
 }
-.desk-icon:hover { background: rgba(255, 255, 255, 0.14); border-color: rgba(255,255,255,0.18); }
+.desk-icon:hover { background: rgba(255, 255, 255, 0.14); border-color: rgba(255,255,255,0.2); }
 .desk-icon:active { transform: scale(0.95); }
-.desk-icon.selected { background: var(--accent-soft); border-color: var(--accent); }
-.desk-icon-visual { display: grid; place-items: center; width: 46px; height: 46px; }
+.desk-icon.selected { background: rgba(56, 189, 248, 0.28); border-color: rgba(125, 211, 252, 0.8); }
+.desk-icon-visual { display: grid; place-items: center; width: 48px; height: 48px; }
 .desk-file-badge {
-  width: 42px; height: 42px; border-radius: 10px;
-  background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(255,255,255,0.2);
+  width: 44px; height: 44px; border-radius: 11px;
+  background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(255,255,255,0.22);
   display: grid; place-items: center; color: #e2e8f0;
 }
 .desk-icon-label {
@@ -242,18 +257,23 @@ select.input { cursor: pointer; }
 
 .desktop-widgets {
   position: absolute; top: 16px; right: 16px; z-index: 3; width: 268px;
-  display: flex; flex-direction: column; gap: 10px; pointer-events: none;
+  display: flex; flex-direction: column; gap: 11px; pointer-events: none;
+}
+/* macOS Sonoma style: translucent widgets on the left side of the desktop */
+:root[data-layout="macos"] .desktop-widgets {
+  left: 18px;
+  right: auto;
 }
 .widget-card {
-  pointer-events: auto; padding: 13px 15px; border-radius: 15px;
-  background: var(--surface-widget); backdrop-filter: blur(22px) saturate(160%);
-  border: 1px solid var(--border); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28), var(--specular);
+  pointer-events: auto; padding: 14px 16px; border-radius: 18px;
+  background: var(--surface-widget); backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.18); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.3), var(--specular);
   color: var(--text); text-align: left; transition: transform 140ms ease, border-color 140ms ease;
 }
 button.widget-card { cursor: pointer; width: 100%; }
 button.widget-card:hover { border-color: var(--accent); transform: translateY(-1px); }
 
-.w-clock-time { font-size: 36px; font-weight: 700; line-height: 1.05; font-family: var(--font-mono); letter-spacing: -1px; }
+.w-clock-time { font-size: 38px; font-weight: 700; line-height: 1.05; font-family: var(--font-mono); letter-spacing: -1.2px; }
 .w-clock-date { font-size: 12.5px; color: var(--text-muted); margin-top: 3px; }
 .w-clock-greet { font-size: 12.5px; color: var(--accent); font-weight: 600; margin-top: 6px; }
 .w-weather-top { display: flex; align-items: baseline; justify-content: space-between; }
@@ -265,34 +285,88 @@ button.widget-card:hover { border-color: var(--accent); transform: translateY(-1
 .w-sys-row { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--text-muted); }
 .w-sys-row > span:first-child { width: 38px; }
 .w-sys-row > span:last-child { width: 32px; text-align: right; }
-.widget-sticky { background: rgba(254, 240, 138, 0.16); border-color: rgba(250, 204, 21, 0.34); }
+.widget-sticky { background: rgba(254, 240, 138, 0.16); border-color: rgba(250, 204, 21, 0.36); }
 .w-sticky-head { font-size: 11.5px; font-weight: 600; color: #fde047; margin-bottom: 6px; }
 .w-sticky-text { width: 100%; min-height: 68px; border: 0; outline: none; resize: none; background: transparent; color: var(--text); font-size: 12.5px; line-height: 1.45; }
 
-/* Windows, Acrylic Chrome, Snap Layouts & macOS Traffic Lights */
+/* Full-Screen macOS Launchpad */
+.launchpad {
+  position: fixed; inset: 0; z-index: 7500;
+  background: rgba(8, 12, 24, 0.56);
+  backdrop-filter: blur(36px) saturate(160%);
+  display: flex; align-items: center; justify-content: center;
+  padding: 46px 24px 86px;
+}
+.lp-inner {
+  width: min(920px, 100%); height: 100%;
+  display: flex; flex-direction: column; align-items: center; gap: 26px;
+}
+.lp-search-wrap {
+  position: relative; width: min(320px, 100%);
+  display: flex; align-items: center; color: rgba(255,255,255,0.72);
+}
+.lp-search-wrap > span { position: absolute; left: 13px; display: flex; pointer-events: none; }
+.lp-search {
+  width: 100%; padding: 8px 14px 8px 38px; border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.22);
+  background: rgba(255,255,255,0.12); color: #ffffff; outline: none; font-size: 14px;
+}
+.lp-search::placeholder { color: rgba(255,255,255,0.62); }
+.lp-search:focus { border-color: var(--accent); background: rgba(255,255,255,0.18); }
+.lp-grid {
+  width: 100%; flex: 1; overflow-y: auto;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  align-content: start; gap: 18px 12px; padding: 8px;
+}
+.lp-tile {
+  border: 0; background: transparent; color: #ffffff; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 10px 6px;
+  border-radius: 14px; transition: transform 140ms ease, background-color 140ms ease;
+}
+.lp-tile:hover { transform: scale(1.08); background: rgba(255,255,255,0.1); }
+.lp-name { font-size: 13px; font-weight: 500; text-align: center; text-shadow: 0 2px 8px rgba(0,0,0,0.6); }
+.lp-hint { margin: 0; font-size: 12px; color: rgba(255,255,255,0.62); }
+
+/* About This Mac Modal */
+.about-mac-card {
+  width: min(340px, 100%); padding: 24px 22px 18px; border-radius: 18px;
+  background: var(--surface); backdrop-filter: blur(28px);
+  border: 1px solid var(--border-strong); box-shadow: var(--shadow-win);
+  display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
+}
+.about-mac-emblem { color: var(--text); margin-bottom: 4px; }
+.about-mac-title { margin: 0; font-size: 21px; font-weight: 700; }
+.about-mac-sub { margin: 0 0 8px; font-size: 12.5px; color: var(--text-muted); }
+.about-mac-specs { width: 100%; display: flex; flex-direction: column; gap: 7px; padding: 10px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.about-row { display: flex; justify-content: space-between; font-size: 12.5px; gap: 10px; }
+.about-row span { color: var(--text-muted); }
+.about-mac-actions { display: flex; gap: 8px; margin-top: 10px; }
+
+/* Windows, Acrylic Chrome, Snap Layouts & Authentic macOS Traffic Lights */
 .windows-layer { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
-:root[data-layout="macos"] .windows-layer { bottom: 72px; }
+:root[data-layout="macos"] .windows-layer { bottom: 78px; }
 .snap-preview { position: absolute; top: 0; left: 0; z-index: 9; border-radius: 13px; background: var(--accent-soft); border: 2px solid var(--accent); pointer-events: none; }
 
 .os-window {
   position: absolute; top: 0; left: 0; pointer-events: auto;
   display: flex; flex-direction: column;
-  background: var(--surface); backdrop-filter: blur(26px) saturate(165%);
+  background: var(--surface); backdrop-filter: blur(28px) saturate(175%);
   border-radius: var(--radius-win); box-shadow: var(--shadow-win);
   overflow: hidden; will-change: transform, opacity; transition: opacity 160ms ease;
 }
 .os-window.is-opening { opacity: 0; }
 .os-window.is-maximized { border-radius: 0; }
 .os-window.is-minimized { opacity: 0; pointer-events: none; visibility: hidden; }
-.os-window.is-active { box-shadow: 0 32px 84px rgba(0, 0, 0, 0.68), 0 0 0 1px var(--border-strong), var(--specular); }
+.os-window.is-active { box-shadow: 0 34px 86px rgba(0, 0, 0, 0.68), 0 0 0 1px var(--border-strong), var(--specular); }
 
 .win-titlebar {
-  height: 40px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between;
+  position: relative;
+  height: 38px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between;
   padding: 0 6px 0 12px; background: var(--surface-elev); border-bottom: 1px solid var(--border);
   cursor: grab; touch-action: none;
 }
 .win-titlebar:active { cursor: grabbing; }
-.win-title-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.win-title-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .win-app-icon { display: flex; }
 .win-title-text { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .win-controls { display: flex; align-items: center; gap: 2px; }
@@ -300,21 +374,31 @@ button.widget-card:hover { border-color: var(--accent); transform: translateY(-1
 .win-ctrl:hover { background: var(--surface-hover); }
 .win-ctrl-close:hover { background: var(--danger); color: #ffffff; }
 
-:root[data-layout="macos"] .win-titlebar { flex-direction: row-reverse; padding: 0 12px 0 10px; }
-:root[data-layout="macos"] .win-controls { flex-direction: row-reverse; gap: 7px; }
-:root[data-layout="macos"] .win-ctrl { width: 13px; height: 13px; border-radius: 50%; padding: 0; }
+/* Authentic macOS Window Header: Traffic Lights left, Centered Title */
+:root[data-layout="macos"] .win-titlebar { flex-direction: row-reverse; justify-content: flex-end; padding: 0 14px; }
+:root[data-layout="macos"] .win-title-left {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  max-width: calc(100% - 140px); pointer-events: none;
+}
+:root[data-layout="macos"] .win-controls { flex-direction: row-reverse; gap: 8px; position: relative; z-index: 2; }
+:root[data-layout="macos"] .win-ctrl { width: 12.5px; height: 12.5px; border-radius: 50%; padding: 0; box-shadow: inset 0 0 0 0.5px rgba(0,0,0,0.22); }
 :root[data-layout="macos"] .win-ctrl svg { opacity: 0; width: 8px; height: 8px; }
 :root[data-layout="macos"] .win-controls:hover .win-ctrl svg { opacity: 1; color: #090d16; }
 :root[data-layout="macos"] .win-ctrl-close { background: #ff5f57; }
 :root[data-layout="macos"] .win-ctrl-min { background: #febc2e; }
 :root[data-layout="macos"] .win-ctrl-max { background: #28c840; }
+:root[data-layout="macos"] .os-window:not(.is-active) .win-ctrl { background: rgba(148, 163, 184, 0.35); }
+:root[data-layout="macos"] .os-window:not(.is-active) .win-controls:hover .win-ctrl-close { background: #ff5f57; }
+:root[data-layout="macos"] .os-window:not(.is-active) .win-controls:hover .win-ctrl-min { background: #febc2e; }
+:root[data-layout="macos"] .os-window:not(.is-active) .win-controls:hover .win-ctrl-max { background: #28c840; }
 
 .win-ctrl-max-wrap { position: relative; display: flex; }
 .snap-layout-menu {
-  display: none; position: absolute; top: 100%; right: 0; margin-top: 4px; z-index: 90;
+  display: none; position: absolute; top: 100%; right: 0; margin-top: 6px; z-index: 90;
   padding: 8px; border-radius: 10px; background: var(--surface-solid);
   border: 1px solid var(--border-strong); box-shadow: var(--shadow-flyout); gap: 8px;
 }
+:root[data-layout="macos"] .snap-layout-menu { left: 0; right: auto; }
 .win-ctrl-max-wrap:hover .snap-layout-menu { display: flex; }
 .snap-group { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; width: 58px; height: 38px; }
 .snap-quad { grid-template-rows: 1fr 1fr; }
@@ -333,7 +417,7 @@ button.widget-card:hover { border-color: var(--accent); transform: translateY(-1
 .win-resize-se { bottom: -3px; right: -3px; width: 14px; height: 14px; cursor: nwse-resize; }
 .win-resize-sw { bottom: -3px; left: -3px; width: 12px; height: 12px; cursor: nesw-resize; }
 
-/* Taskbar & macOS Dock */
+/* Taskbar & Authentic macOS Floating Glass Dock */
 .taskbar {
   position: fixed; left: 0; right: 0; bottom: 0; height: var(--taskbar-h); z-index: 5000;
   display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 10px;
@@ -341,12 +425,57 @@ button.widget-card:hover { border-color: var(--accent); transform: translateY(-1
   border-top: 1px solid var(--border); box-shadow: var(--specular);
 }
 :root[data-layout="macos"] .taskbar {
-  left: 50%; right: auto; bottom: 10px; height: 58px; transform: translateX(-50%);
-  max-width: calc(100vw - 20px); border-radius: 18px; border: 1px solid var(--border-strong);
-  padding: 0 10px; box-shadow: 0 18px 46px rgba(0, 0, 0, 0.52), var(--specular);
+  left: 50%; right: auto; bottom: 9px; height: 64px; transform: translateX(-50%);
+  max-width: calc(100vw - 16px); border-radius: 20px;
+  background: rgba(24, 30, 48, 0.48);
+  backdrop-filter: blur(30px) saturate(195%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  padding: 0 10px;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  overflow: visible;
 }
+:root[data-theme="light"][data-layout="macos"] .taskbar {
+  background: rgba(255, 255, 255, 0.56);
+  border-color: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+:root[data-layout="macos"] .tb-left,
 :root[data-layout="macos"] .tb-tray { display: none; }
-:root[data-layout="macos"] .tb-app-btn:hover { transform: translateY(-5px) scale(1.12); }
+:root[data-layout="macos"] .tb-apps { gap: 6px; padding: 6px 2px; overflow: visible; }
+:root[data-layout="macos"] .tb-app-btn {
+  width: 48px; height: 48px; border-radius: 13px;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease;
+}
+:root[data-layout="macos"] .tb-app-btn:hover {
+  background: transparent;
+  transform: translateY(-9px) scale(1.22);
+}
+/* Floating macOS Dock Tooltip Pill */
+:root[data-layout="macos"] .tb-app-btn[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute; bottom: calc(100% + 10px); left: 50%;
+  transform: translateX(-50%) scale(0.92);
+  padding: 4px 10px; border-radius: 7px;
+  background: rgba(15, 23, 42, 0.88); color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 11.5px; font-weight: 500; white-space: nowrap;
+  opacity: 0; pointer-events: none;
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+:root[data-layout="macos"] .tb-app-btn[data-tooltip]:hover::after {
+  opacity: 1; transform: translateX(-50%) scale(0.84);
+}
+:root[data-layout="macos"] .tb-app-dot {
+  bottom: -2px; width: 4px !important; height: 4px; border-radius: 50%; background: rgba(255, 255, 255, 0.9);
+}
+:root[data-theme="light"][data-layout="macos"] .tb-app-dot { background: rgba(15, 23, 42, 0.85); }
+:root[data-layout="macos"] .tb-app-btn.active { background: transparent; box-shadow: none; }
+
+.dock-divider {
+  width: 1px; height: 34px; margin: 0 4px; flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.28);
+}
+:root[data-theme="light"] .dock-divider { background: rgba(15, 23, 42, 0.22); }
 
 .tb-left, .tb-tray { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
 .tb-apps { display: flex; align-items: center; justify-content: center; gap: 5px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 4px 0; }
@@ -786,9 +915,25 @@ button.widget-card:hover { border-color: var(--accent); transform: translateY(-1
 
 @media (max-width: 740px) {
   :root { --taskbar-h: 56px; }
+  :root[data-layout="macos"] { --menubar-h: 28px; --taskbar-h: 64px; }
+  :root[data-layout="macos"] .taskbar {
+    height: 58px; bottom: 7px; padding: 0 7px; max-width: calc(100vw - 14px);
+    overflow: hidden;
+  }
+  :root[data-layout="macos"] .tb-apps {
+    overflow-x: auto; justify-content: flex-start; gap: 4px; padding: 4px 2px;
+  }
+  :root[data-layout="macos"] .tb-app-btn { width: 42px; height: 42px; }
+  :root[data-layout="macos"] .tb-app-btn:hover { transform: none; }
+  :root[data-layout="macos"] .tb-app-btn[data-tooltip]::after { display: none; }
+  :root[data-layout="macos"] .desktop-icons {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+    align-content: start; flex-wrap: nowrap;
+  }
+  .lp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 6px; }
   .desktop-icons {
     display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
-    align-content: start; overflow-y: auto; pointer-events: auto; padding-bottom: 80px;
+    align-content: start; overflow-y: auto; pointer-events: auto; padding-bottom: 84px;
   }
   .desk-icon { width: 100%; }
   #tb-date, .tb-show-desktop, .mb-hide-sm { display: none; }

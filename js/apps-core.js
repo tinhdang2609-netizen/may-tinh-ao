@@ -8,24 +8,24 @@ import { normalizePath, splitPath } from './vfs.js';
 import { ShellSession } from './shell.js';
 
 export const APP_CATALOG = [
-  { id: 'explorer', name: 'Quản lý tệp', icon: 'folder', category: 'Hệ thống', pinned: true, desktop: true },
-  { id: 'browser', name: 'Trình duyệt', icon: 'globe', category: 'Internet', pinned: true, desktop: true },
-  { id: 'word', name: 'Nova Word', icon: 'doc', category: 'Văn phòng', pinned: true, desktop: true },
-  { id: 'sheet', name: 'Nova Sheet', icon: 'table', category: 'Văn phòng', pinned: true, desktop: true },
+  { id: 'explorer', name: 'Finder', icon: 'folder', category: 'Hệ thống', pinned: true, desktop: true },
+  { id: 'browser', name: 'Safari', icon: 'globe', category: 'Internet', pinned: true, desktop: true },
+  { id: 'word', name: 'Pages (Word)', icon: 'doc', category: 'Văn phòng', pinned: true, desktop: true },
+  { id: 'sheet', name: 'Numbers (Excel)', icon: 'table', category: 'Văn phòng', pinned: true, desktop: true },
   { id: 'editor', name: 'Code Studio', icon: 'fileCode', category: 'Lập trình', pinned: true, desktop: true },
   { id: 'terminal', name: 'Terminal', icon: 'terminal', category: 'Lập trình', pinned: true, desktop: true },
-  { id: 'music', name: 'Trình phát Nhạc', icon: 'music', category: 'Đa phương tiện', pinned: true, desktop: true },
-  { id: 'paint', name: 'Paint Studio', icon: 'palette', category: 'Đa phương tiện', pinned: false, desktop: true },
+  { id: 'music', name: 'Nhạc', icon: 'music', category: 'Đa phương tiện', pinned: true, desktop: true },
+  { id: 'paint', name: 'Paint Studio', icon: 'palette', category: 'Đa phương tiện', pinned: false, desktop: false },
   { id: 'camera', name: 'Camera & Ghi âm', icon: 'camera', category: 'Đa phương tiện', pinned: false, desktop: false },
-  { id: 'viewer', name: 'Xem ảnh', icon: 'image', category: 'Đa phương tiện', pinned: false, desktop: false },
+  { id: 'viewer', name: 'Ảnh', icon: 'image', category: 'Đa phương tiện', pinned: true, desktop: false },
   { id: 'notes', name: 'Ghi chú', icon: 'note', category: 'Văn phòng', pinned: true, desktop: true },
-  { id: 'calendar', name: 'Lịch & Kế hoạch', icon: 'calendar', category: 'Văn phòng', pinned: false, desktop: false },
-  { id: 'weather', name: 'Thời tiết & Giờ', icon: 'cloud', category: 'Tiện ích', pinned: false, desktop: false },
+  { id: 'calendar', name: 'Lịch', icon: 'calendar', category: 'Văn phòng', pinned: true, desktop: false },
+  { id: 'weather', name: 'Thời tiết', icon: 'cloud', category: 'Tiện ích', pinned: false, desktop: false },
   { id: 'calculator', name: 'Máy tính', icon: 'calculator', category: 'Tiện ích', pinned: true, desktop: false },
-  { id: 'tools', name: 'Bộ tiện ích PC', icon: 'wrench', category: 'Tiện ích', pinned: false, desktop: false },
-  { id: 'arcade', name: 'Kho Trò chơi', icon: 'gamepad', category: 'Giải trí', pinned: true, desktop: true },
-  { id: 'taskmgr', name: 'Quản lý tác vụ', icon: 'activity', category: 'Hệ thống', pinned: false, desktop: false },
-  { id: 'settings', name: 'Cài đặt', icon: 'settings', category: 'Hệ thống', pinned: true, desktop: true }
+  { id: 'tools', name: 'Tiện ích Mac', icon: 'wrench', category: 'Tiện ích', pinned: false, desktop: false },
+  { id: 'arcade', name: 'Trò chơi', icon: 'gamepad', category: 'Giải trí', pinned: true, desktop: false },
+  { id: 'taskmgr', name: 'Giám sát HĐ', icon: 'activity', category: 'Hệ thống', pinned: false, desktop: false },
+  { id: 'settings', name: 'Cài đặt', icon: 'settings', category: 'Hệ thống', pinned: true, desktop: false }
 ];
 
 // ============================================================================

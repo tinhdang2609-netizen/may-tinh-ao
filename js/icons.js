@@ -11,63 +11,91 @@ function svgUrl(svg) {
 
 export const WALLPAPERS = [
   {
-    id: 'bloom',
-    label: 'Nova Bloom (Win11)',
+    id: 'sequoia',
+    label: 'macOS Sequoia (Hoàng hôn)',
     bg: svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
       <defs>
-        <radialGradient id="b0" cx="50%" cy="48%" r="72%">
-          <stop offset="0%" stop-color="#172b58"/>
-          <stop offset="52%" stop-color="#0b152c"/>
-          <stop offset="100%" stop-color="#050914"/>
+        <linearGradient id="sqSky" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#0b1332"/>
+          <stop offset="32%" stop-color="#1e2b58"/>
+          <stop offset="58%" stop-color="#6b305c"/>
+          <stop offset="80%" stop-color="#c95b42"/>
+          <stop offset="100%" stop-color="#f59e0b"/>
+        </linearGradient>
+        <radialGradient id="sqSun" cx="62%" cy="62%" r="45%">
+          <stop offset="0%" stop-color="#fde68a" stop-opacity="0.92"/>
+          <stop offset="38%" stop-color="#fb923c" stop-opacity="0.42"/>
+          <stop offset="100%" stop-color="#fb923c" stop-opacity="0"/>
         </radialGradient>
-        <linearGradient id="p1" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#60a5fa"/>
-          <stop offset="55%" stop-color="#2563eb"/>
-          <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.7"/>
+        <linearGradient id="sqMist" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#fed7aa" stop-opacity="0.32"/>
+          <stop offset="100%" stop-color="#1e1b4b" stop-opacity="0"/>
         </linearGradient>
-        <linearGradient id="p2" x1="100%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#38bdf8"/>
-          <stop offset="50%" stop-color="#0284c7"/>
-          <stop offset="100%" stop-color="#1e3a8a" stop-opacity="0.8"/>
-        </linearGradient>
-        <linearGradient id="p3" x1="0%" y1="100%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#93c5fd" stop-opacity="0.9"/>
-          <stop offset="60%" stop-color="#3b82f6" stop-opacity="0.75"/>
-          <stop offset="100%" stop-color="#0f172a" stop-opacity="0.2"/>
-        </linearGradient>
-        <filter id="blur1" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="24"/></filter>
+        <filter id="sqB" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="18"/></filter>
       </defs>
-      <rect width="1920" height="1080" fill="url(#b0)"/>
-      <ellipse cx="980" cy="540" rx="540" ry="340" fill="#2563eb" opacity="0.22" filter="url(#blur1)"/>
-      <path d="M520 690 C540 360 880 240 1230 340 C1380 385 1470 540 1350 690 C1200 880 790 890 520 690 Z" fill="url(#p2)" opacity="0.72"/>
-      <path d="M620 740 C690 420 1020 310 1340 430 C1450 475 1480 650 1300 770 C1080 915 740 875 620 740 Z" fill="url(#p1)" opacity="0.82"/>
-      <path d="M740 720 C790 470 1070 390 1290 510 C1370 555 1340 695 1170 765 C980 845 775 815 740 720 Z" fill="url(#p3)" opacity="0.88"/>
-      <path d="M590 540 C750 380 1070 340 1310 470 C1120 435 840 485 690 660 C620 620 570 570 590 540 Z" fill="#e0f2fe" opacity="0.28"/>
+      <rect width="1920" height="1080" fill="url(#sqSky)"/>
+      <rect width="1920" height="1080" fill="url(#sqSun)"/>
+      <circle cx="290" cy="140" r="1.8" fill="#fff" opacity="0.7"/><circle cx="620" cy="95" r="1.5" fill="#fff" opacity="0.55"/>
+      <circle cx="1140" cy="120" r="2" fill="#fff" opacity="0.7"/><circle cx="1560" cy="160" r="1.6" fill="#fff" opacity="0.6"/>
+      <path d="M0 640 L260 470 L530 590 L860 390 L1180 560 L1520 420 L1920 580 L1920 1080 L0 1080 Z" fill="#2d1e42" opacity="0.72"/>
+      <ellipse cx="960" cy="690" rx="920" ry="110" fill="url(#sqMist)" filter="url(#sqB)"/>
+      <path d="M0 740 L340 570 L680 710 L1060 510 L1440 680 L1760 540 L1920 630 L1920 1080 L0 1080 Z" fill="#171730" opacity="0.92"/>
+      <path d="M0 870 L420 720 L890 840 L1380 680 L1920 810 L1920 1080 L0 1080 Z" fill="#090b18"/>
     </svg>`)
   },
   {
-    id: 'sonoma',
-    label: 'Hoàng hôn Đỉnh núi (macOS)',
+    id: 'monterey',
+    label: 'macOS Monterey (Lụa tím)',
     bg: svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
       <defs>
-        <linearGradient id="sky" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#0b132b"/>
-          <stop offset="38%" stop-color="#1c2541"/>
-          <stop offset="72%" stop-color="#7c2d12"/>
-          <stop offset="100%" stop-color="#f59e0b"/>
+        <linearGradient id="mBg" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#09061a"/>
+          <stop offset="50%" stop-color="#1e1042"/>
+          <stop offset="100%" stop-color="#0b0820"/>
         </linearGradient>
-        <radialGradient id="glow" cx="68%" cy="54%" r="38%">
-          <stop offset="0%" stop-color="#fde68a" stop-opacity="0.9"/>
-          <stop offset="45%" stop-color="#fb923c" stop-opacity="0.35"/>
-          <stop offset="100%" stop-color="#fb923c" stop-opacity="0"/>
-        </radialGradient>
+        <linearGradient id="m1" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#e879f9" stop-opacity="0.85"/>
+          <stop offset="55%" stop-color="#9333ea" stop-opacity="0.72"/>
+          <stop offset="100%" stop-color="#312e81" stop-opacity="0.4"/>
+        </linearGradient>
+        <linearGradient id="m2" x1="100%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#f472b6" stop-opacity="0.75"/>
+          <stop offset="55%" stop-color="#6366f1" stop-opacity="0.75"/>
+          <stop offset="100%" stop-color="#0f172a" stop-opacity="0.3"/>
+        </linearGradient>
+        <filter id="mBlur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="20"/></filter>
       </defs>
-      <rect width="1920" height="1080" fill="url(#sky)"/>
-      <rect width="1920" height="1080" fill="url(#glow)"/>
-      <circle cx="1310" cy="560" r="95" fill="#fef3c7" opacity="0.88"/>
-      <path d="M0 700 L290 500 L560 640 L920 410 L1270 610 L1610 440 L1920 600 L1920 1080 L0 1080 Z" fill="#1e293b" opacity="0.82"/>
-      <path d="M0 780 L380 590 L760 740 L1140 530 L1520 710 L1920 570 L1920 1080 L0 1080 Z" fill="#0f172a" opacity="0.92"/>
-      <path d="M0 890 L460 730 L960 850 L1460 690 L1920 820 L1920 1080 L0 1080 Z" fill="#070b14"/>
+      <rect width="1920" height="1080" fill="url(#mBg)"/>
+      <path d="M-120 760 C340 280 780 860 1280 340 C1580 40 1820 260 2060 160 L2060 1080 L-120 1080 Z" fill="url(#m1)" filter="url(#mBlur)"/>
+      <path d="M-100 880 C440 440 940 940 1440 460 C1720 210 1860 360 2040 310 L2040 1080 L-100 1080 Z" fill="url(#m2)"/>
+      <path d="M-80 980 C520 680 1020 1010 1620 620 C1780 510 1900 570 2020 540 L2020 1080 L-80 1080 Z" fill="#0d0724" opacity="0.88"/>
+    </svg>`)
+  },
+  {
+    id: 'ventura',
+    label: 'macOS Ventura (Sóng Xanh Vàng)',
+    bg: svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <radialGradient id="vBg" cx="50%" cy="45%" r="72%">
+          <stop offset="0%" stop-color="#0d3b66"/>
+          <stop offset="60%" stop-color="#071b36"/>
+          <stop offset="100%" stop-color="#040b18"/>
+        </radialGradient>
+        <linearGradient id="vOrb1" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#fbbf24"/>
+          <stop offset="55%" stop-color="#f97316"/>
+          <stop offset="100%" stop-color="#be123c" stop-opacity="0.85"/>
+        </linearGradient>
+        <linearGradient id="vOrb2" x1="100%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.95"/>
+          <stop offset="55%" stop-color="#0284c7" stop-opacity="0.85"/>
+          <stop offset="100%" stop-color="#1e3a8a" stop-opacity="0.4"/>
+        </linearGradient>
+      </defs>
+      <rect width="1920" height="1080" fill="url(#vBg)"/>
+      <path d="M360 720 C420 260 980 120 1420 360 C1620 470 1610 740 1330 850 C960 990 420 930 360 720 Z" fill="url(#vOrb2)"/>
+      <path d="M560 760 C650 380 1120 280 1460 490 C1580 565 1540 760 1280 860 C960 980 610 910 560 760 Z" fill="url(#vOrb1)" opacity="0.88"/>
+      <path d="M680 620 C840 420 1180 390 1410 540 C1210 490 920 540 760 730 C690 695 655 655 680 620 Z" fill="#fef3c7" opacity="0.45"/>
     </svg>`)
   },
   {
@@ -76,90 +104,47 @@ export const WALLPAPERS = [
     bg: svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
       <defs>
         <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#020617"/>
-          <stop offset="65%" stop-color="#06202a"/>
-          <stop offset="100%" stop-color="#0b1324"/>
+          <stop offset="0%" stop-color="#020617"/><stop offset="65%" stop-color="#06202a"/><stop offset="100%" stop-color="#0b1324"/>
         </linearGradient>
         <linearGradient id="aur1" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#34d399" stop-opacity="0"/>
-          <stop offset="40%" stop-color="#10b981" stop-opacity="0.72"/>
-          <stop offset="75%" stop-color="#38bdf8" stop-opacity="0.58"/>
-          <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0"/>
+          <stop offset="0%" stop-color="#34d399" stop-opacity="0"/><stop offset="40%" stop-color="#10b981" stop-opacity="0.72"/>
+          <stop offset="75%" stop-color="#38bdf8" stop-opacity="0.58"/><stop offset="100%" stop-color="#0ea5e9" stop-opacity="0"/>
         </linearGradient>
         <filter id="ab" x="-10%" y="-20%" width="120%" height="140%"><feGaussianBlur stdDeviation="28"/></filter>
       </defs>
       <rect width="1920" height="1080" fill="url(#bg)"/>
       <path d="M-100 420 C360 120 780 580 1260 220 C1560 40 1780 260 2020 180 L2020 560 C1660 660 1280 420 860 660 C460 840 160 640 -100 720 Z" fill="url(#aur1)" filter="url(#ab)"/>
       <path d="M0 840 L340 700 L640 810 L1080 650 L1520 790 L1920 680 L1920 1080 L0 1080 Z" fill="#040914"/>
-      <circle cx="320" cy="180" r="2" fill="#e2e8f0" opacity="0.8"/><circle cx="710" cy="120" r="1.5" fill="#e2e8f0" opacity="0.6"/>
-      <circle cx="1180" cy="160" r="2" fill="#e2e8f0" opacity="0.7"/><circle cx="1590" cy="110" r="2.2" fill="#e2e8f0" opacity="0.8"/>
-      <circle cx="1440" cy="240" r="1.5" fill="#e2e8f0" opacity="0.5"/><circle cx="520" cy="270" r="1.6" fill="#e2e8f0" opacity="0.6"/>
     </svg>`)
   },
   {
-    id: 'liquid',
-    label: 'Sóng Lụa Hổ Phách',
+    id: 'bloom',
+    label: 'Nova Bloom (Win11)',
     bg: svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
       <defs>
-        <linearGradient id="lbg" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#0c0a09"/>
-          <stop offset="50%" stop-color="#1c1917"/>
-          <stop offset="100%" stop-color="#090d16"/>
-        </linearGradient>
-        <linearGradient id="w1" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.15"/>
-          <stop offset="50%" stop-color="#fbbf24" stop-opacity="0.78"/>
-          <stop offset="100%" stop-color="#ea580c" stop-opacity="0.22"/>
-        </linearGradient>
-        <linearGradient id="w2" x1="100%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#fef08a" stop-opacity="0.6"/>
-          <stop offset="55%" stop-color="#d97706" stop-opacity="0.5"/>
-          <stop offset="100%" stop-color="#0c0a09" stop-opacity="0"/>
-        </linearGradient>
+        <radialGradient id="b0" cx="50%" cy="48%" r="72%">
+          <stop offset="0%" stop-color="#172b58"/><stop offset="52%" stop-color="#0b152c"/><stop offset="100%" stop-color="#050914"/>
+        </radialGradient>
+        <linearGradient id="p1" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#60a5fa"/><stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.7"/></linearGradient>
+        <linearGradient id="p2" x1="100%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#1e3a8a" stop-opacity="0.8"/></linearGradient>
       </defs>
-      <rect width="1920" height="1080" fill="url(#lbg)"/>
-      <path d="M-80 760 C380 420 820 880 1340 440 C1600 220 1820 340 2000 260 L2000 1080 L-80 1080 Z" fill="url(#w1)"/>
-      <path d="M-80 900 C460 580 920 960 1440 580 C1680 400 1860 520 2000 460 L2000 1080 L-80 1080 Z" fill="url(#w2)"/>
+      <rect width="1920" height="1080" fill="url(#b0)"/>
+      <path d="M520 690 C540 360 880 240 1230 340 C1380 385 1470 540 1350 690 C1200 880 790 890 520 690 Z" fill="url(#p2)" opacity="0.76"/>
+      <path d="M620 740 C690 420 1020 310 1340 430 C1450 475 1480 650 1300 770 C1080 915 740 875 620 740 Z" fill="url(#p1)" opacity="0.85"/>
     </svg>`)
   },
   {
     id: 'minimal',
-    label: 'Studio Sáng Hiện Đại',
+    label: 'macOS Studio Sáng',
     bg: svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
       <defs>
         <linearGradient id="sbg" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#f8fafc"/>
-          <stop offset="50%" stop-color="#e0f2fe"/>
-          <stop offset="100%" stop-color="#fef3c7"/>
-        </linearGradient>
-        <linearGradient id="sw" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.45"/>
-          <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.35"/>
+          <stop offset="0%" stop-color="#f8fafc"/><stop offset="50%" stop-color="#dbeafe"/><stop offset="100%" stop-color="#fde68a"/>
         </linearGradient>
       </defs>
       <rect width="1920" height="1080" fill="url(#sbg)"/>
-      <circle cx="1460" cy="280" r="420" fill="#bae6fd" opacity="0.55"/>
-      <circle cx="420" cy="820" r="460" fill="#fde68a" opacity="0.55"/>
-      <path d="M0 720 C500 500 1120 900 1920 560 L1920 1080 L0 1080 Z" fill="url(#sw)"/>
-    </svg>`)
-  },
-  {
-    id: 'obsidian',
-    label: 'Lưới Đêm Carbon',
-    bg: svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
-      <defs>
-        <radialGradient id="ob" cx="50%" cy="35%" r="68%">
-          <stop offset="0%" stop-color="#1e293b"/>
-          <stop offset="65%" stop-color="#0f172a"/>
-          <stop offset="100%" stop-color="#020617"/>
-        </radialGradient>
-        <pattern id="g" width="60" height="60" patternUnits="userSpaceOnUse">
-          <path d="M 60 0 L 0 0 0 60" fill="none" stroke="#94a3b8" stroke-opacity="0.08" stroke-width="1"/>
-        </pattern>
-      </defs>
-      <rect width="1920" height="1080" fill="url(#ob)"/>
-      <rect width="1920" height="1080" fill="url(#g)"/>
-      <circle cx="960" cy="480" r="360" fill="#0ea5e9" opacity="0.09"/>
+      <circle cx="1460" cy="280" r="420" fill="#bae6fd" opacity="0.58"/>
+      <circle cx="420" cy="820" r="460" fill="#fed7aa" opacity="0.55"/>
     </svg>`)
   }
 ];
@@ -169,18 +154,33 @@ export const WALLPAPERS = [
 // ============================================================================
 const APP_ICON_SVGS = {
   explorer: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M5 13a4 4 0 0 1 4-4h10.5l4 4H39a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V13Z" fill="#d97706"/>
-    <rect x="8" y="15" width="32" height="10" rx="2" fill="#fef3c7"/>
-    <path d="M4 19.5A3.5 3.5 0 0 1 7.5 16h33a3.5 3.5 0 0 1 3.5 3.5V37a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V19.5Z" fill="#f59e0b"/>
-    <path d="M4 22h40v2H4z" fill="#fbbf24" opacity="0.65"/>
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="#e0f2fe"/>
+    <path d="M4 15A11 11 0 0 1 15 4h10.5c-2.5 8-4 14.5-4 20h4.5c-.8 6-1.2 13-1 20H15A11 11 0 0 1 4 33V15Z" fill="#0284c7"/>
+    <path d="M25.5 4c-2.5 8-4 14.5-4 20h4.5c-.8 6-1.2 13-1 20" stroke="#0c4a6e" stroke-width="1.6" stroke-opacity="0.3"/>
+    <path d="M15.5 16v5M32.5 16v5" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M14 31c3.2 4.2 16.8 4.2 20 0" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round"/>
+  </svg>`,
+
+  launchpad: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="#1e293b"/>
+    <rect x="10" y="10" width="7.5" height="7.5" rx="2.2" fill="#f43f5e"/>
+    <rect x="20.25" y="10" width="7.5" height="7.5" rx="2.2" fill="#fb923c"/>
+    <rect x="30.5" y="10" width="7.5" height="7.5" rx="2.2" fill="#facc15"/>
+    <rect x="10" y="20.25" width="7.5" height="7.5" rx="2.2" fill="#4ade80"/>
+    <rect x="20.25" y="20.25" width="7.5" height="7.5" rx="2.2" fill="#38bdf8"/>
+    <rect x="30.5" y="20.25" width="7.5" height="7.5" rx="2.2" fill="#3b82f6"/>
+    <rect x="10" y="30.5" width="7.5" height="7.5" rx="2.2" fill="#a855f7"/>
+    <rect x="20.25" y="30.5" width="7.5" height="7.5" rx="2.2" fill="#ec4899"/>
+    <rect x="30.5" y="30.5" width="7.5" height="7.5" rx="2.2" fill="#cbd5e1"/>
   </svg>`,
 
   browser: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <circle cx="24" cy="24" r="20" fill="#1d4ed8"/>
-    <path d="M24 4a20 20 0 0 1 17.3 10H24a10 10 0 0 0-8.6 5L8.2 10.6A19.9 19.9 0 0 1 24 4Z" fill="#38bdf8"/>
-    <path d="M41.3 14A20 20 0 0 1 26 43.9l-6-10.4A10 10 0 0 0 34 24c0-3.7-2-7-5-8.7L41.3 14Z" fill="#34d399"/>
-    <circle cx="24" cy="24" r="8.5" fill="#f8fafc"/>
-    <circle cx="24" cy="24" r="5.5" fill="#2563eb"/>
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="#f8fafc"/>
+    <circle cx="24" cy="24" r="16.5" fill="#0ea5e9"/>
+    <circle cx="24" cy="24" r="14" stroke="#e0f2fe" stroke-width="1.2" stroke-dasharray="1.8 3.2"/>
+    <path d="M33.5 14.5 26.8 26.8 14.5 33.5 21.2 21.2 33.5 14.5Z" fill="#ffffff"/>
+    <path d="M33.5 14.5 26.8 26.8 21.2 21.2 33.5 14.5Z" fill="#ef4444"/>
+    <circle cx="24" cy="24" r="2.2" fill="#f8fafc"/>
   </svg>`,
 
   terminal: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -379,7 +379,10 @@ const STROKE_PATHS = {
   printer: '<path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
   layout: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>',
   widget: '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="12" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="17" width="8" height="4" rx="1"/>',
-  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>'
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+  controlCenter: '<rect x="3" y="5" width="18" height="6" rx="3"/><circle cx="16" cy="8" r="2" fill="currentColor"/><rect x="3" y="13" width="18" height="6" rx="3"/><circle cx="8" cy="16" r="2" fill="currentColor"/>',
+  battery: '<rect x="2" y="7" width="18" height="10" rx="2.5"/><path d="M22 10.5v3"/><rect x="5" y="10" width="11" height="4" rx="1" fill="currentColor"/>',
+  macMark: '<path d="M12 2.5c1.5 0 2.7 1.1 2.7 2.5-1.4.2-2.7-.9-2.7-2.5Z" fill="currentColor"/><path d="M16.8 8.3c-1.3-.9-2.9-.8-4.2-.2-.4.2-.8.2-1.2 0-1.3-.6-2.9-.7-4.2.2-2.2 1.5-2.7 5.2-1.2 8.2 1 2 2.4 3.5 3.8 3.5.9 0 1.3-.5 2.2-.5s1.3.5 2.2.5c1.4 0 2.8-1.5 3.8-3.5.5-1 .8-2 .9-2.8-1.6-.7-2.6-2.2-2.1-4.1.1-.5.3-.9 0-1.3Z" fill="currentColor"/>'
 };
 
 export function svgStroke(name, size = 18, extraClass = '') {
