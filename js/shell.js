@@ -392,6 +392,57 @@ export class ShellSession {
           return { output: lines.join('\n') || '(đã chạy xong)' };
         }
 
+        case 'node': {
+          if (!args[0]) return { error: 'Cú pháp: node <tệp.js>  (vd: node /Projects/hello.js)' };
+          const code = this.vfs.readFile(resolve(args[0]));
+          const res = await runSandboxedJS(code, 3000);
+          const lines = (res.logs || []).map((l) => l.text);
+          if (!res.ok) return { error: (lines.length ? lines.join('\n') + '\n' : '') + 'Lỗi: ' + res.error };
+          if (res.result !== undefined) lines.push(`=> ${res.result}`);
+          return { output: lines.join('\n') || '(đã chạy xong)' };
+        }
+
+        case 'python':
+        case 'python3': {
+          let pyCode = '';
+          if (args[0] === '-c') pyCode = args.slice(1).join(' ');
+          else if (args[0]) pyCode = this.vfs.readFile(resolve(args[0]));
+          else return { error: 'Cú pháp: python <tệp.py>  hoặc  python -c "print(2**10)"' };
+          const { runPythonWasm } = await import('./apps-pro.js');
+          const res = await runPythonWasm(pyCode);
+          const lines = (res.logs || []).map((l) => l.text);
+          if (!res.ok) return { error: (lines.length ? lines.join('\n') + '\n' : '') + 'Lỗi Python: ' + res.error };
+          if (res.result !== undefined) lines.push(String(res.result));
+          return { output: lines.join('\n') || '(đã chạy xong)' };
+        }
+
+        case 'curl': {
+          const url = args[0];
+          if (!url || !/^https?:\/\//i.test(url)) return { error: 'Cú pháp: curl https://...' };
+          const resp = await fetch(url);
+          const txt = await resp.text();
+          return { output: `HTTP ${resp.status}\n${txt.slice(0, 1400)}${txt.length > 1400 ? '\n...(đã cắt gọn)' : ''}` };
+        }
+
+        case 'say': {
+          const text = args.join(' ') || stdin;
+          if (!text) return { error: 'Cú pháp: say <nội dung máy Mac sẽ đọc to>' };
+          if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'vi-VN';
+            window.speechSynthesis.speak(u);
+            return { output: `Đang đọc: "${text}"` };
+          }
+          return { error: 'Trình duyệt không hỗ trợ đọc giọng nói SpeechSynthesis.' };
+        }
+
+        case 'pcmode': {
+          const val = (args[0] || '').toLowerCase();
+          if (val !== 'on' && val !== 'off') return { error: 'Cú pháp: pcmode on | off' };
+          this.os?.setPcDisplayMode?.(val === 'on' ? 'pc' : 'native');
+          return { output: `Chế độ màn hình MacBook PC 1280px: ${val === 'on' ? 'BẬT' : 'TẮT'}.` };
+        }
+
         case 'theme': {
           const val = (args[0] || '').toLowerCase();
           if (val !== 'dark' && val !== 'light') return { error: 'Cú pháp: theme dark | light' };
@@ -415,7 +466,7 @@ export class ShellSession {
 
         case 'apps': {
           return {
-            output: 'Các ứng dụng có thể mở (gõ: openapp <mã>):\n  explorer, browser, word, sheet, editor, terminal, music, paint, camera, viewer, notes, calendar, weather, calculator, tools, arcade, taskmgr, settings'
+            output: 'Các ứng dụng (gõ openapp <mã>):\n  explorer, browser, word, sheet, keynote, editor, terminal, linuxvm, appstore, music, paint, camera, viewer, notes, calendar, weather, calculator, tools, arcade, taskmgr, settings'
           };
         }
 
@@ -430,17 +481,16 @@ export class ShellSession {
           const cfg = this.os?.getSettings?.() || {};
           const st = this.vfs.getUsageStats();
           const procs = this.wm ? this.wm.getAll().length : 0;
-          const resStr = typeof window !== 'undefined' ? `${window.innerWidth}x${window.innerHeight}` : 'headless';
+          const sz = this.os?.scaler?.getSize?.() || { w: 1280, h: 800 };
           return {
             output: [
-              '   _  __               ____  ____   ' + `  ${cfg.username || 'Người dùng'}@${cfg.hostname || 'novaos-pc'}`,
-              '  / |/ /__  _  _____ _/ __ \\/ __/   ' + '  --------------------------',
-              ' /    / _ \\| |/ / _ `/ /_/ /\\ \\     ' + '  OS      : NovaOS 2.5 WebPC (18 ứng dụng)',
-              '/_/|_/\\___/|___/\\_,_/\\____/___/     ' + `  Bố cục  : ${cfg.layout === 'macos' ? 'macOS Dock' : 'Windows 11 Glass'}`,
-              '                                    ' + `  Màn hình: ${resStr}`,
-              '                                    ' + `  Tiến trình: ${procs} cửa sổ đang mở`,
-              '                                    ' + `  Lưu trữ : ${formatBytes(st.totalBytes)} (${st.files} tệp)`,
-              '                                    ' + `  Giao diện: ${cfg.theme === 'light' ? 'Sáng' : 'Tối'} (${cfg.accent || 'amber'})`
+              '       .:/:-.          ' + `${cfg.username || 'Người dùng'}@${cfg.hostname || 'macbook-nova'}`,
+              '     .:++++++/         ' + '------------------------------',
+              '   ./+++++++++/.       ' + 'OS       : macOS Nova 3.0 Sequoia',
+              '  .+++++++++++++.      ' + 'Chip     : Nova Silicon M4 + x86 v86 VM',
+              '  .++++++++++++/       ' + `Màn hình : ${sz.w}x${sz.h} Retina`,
+              '   ./+++++++++/        ' + `Runtime  : Python 3.12 (WASM) + Node/JS`,
+              '     .:/++/:.          ' + `Tiến trình: ${procs} cửa sổ • SSD: ${formatBytes(st.totalBytes)}`
             ].join('\n')
           };
         }

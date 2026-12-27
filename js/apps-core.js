@@ -6,26 +6,35 @@ import {
 } from './utils.js';
 import { normalizePath, splitPath } from './vfs.js';
 import { ShellSession } from './shell.js';
+import { runPythonWasm } from './apps-pro.js';
 
 export const APP_CATALOG = [
   { id: 'explorer', name: 'Finder', icon: 'folder', category: 'Hệ thống', pinned: true, desktop: true },
   { id: 'browser', name: 'Safari', icon: 'globe', category: 'Internet', pinned: true, desktop: true },
-  { id: 'word', name: 'Pages (Word)', icon: 'doc', category: 'Văn phòng', pinned: true, desktop: true },
-  { id: 'sheet', name: 'Numbers (Excel)', icon: 'table', category: 'Văn phòng', pinned: true, desktop: true },
+  { id: 'word', name: 'Pages (Word)', icon: 'doc', category: 'Văn phòng', pinned: true, desktop: false },
+  { id: 'sheet', name: 'Numbers (Excel)', icon: 'table', category: 'Văn phòng', pinned: true, desktop: false },
+  { id: 'keynote', name: 'Keynote (Slide)', icon: 'slide', category: 'Văn phòng', pinned: true, desktop: false },
   { id: 'editor', name: 'Code Studio', icon: 'fileCode', category: 'Lập trình', pinned: true, desktop: true },
   { id: 'terminal', name: 'Terminal', icon: 'terminal', category: 'Lập trình', pinned: true, desktop: true },
-  { id: 'music', name: 'Nhạc', icon: 'music', category: 'Đa phương tiện', pinned: true, desktop: true },
+  { id: 'linuxvm', name: 'Linux VM (x86)', icon: 'cpu', category: 'Hệ thống', pinned: true, desktop: true },
+  { id: 'appstore', name: 'App Store', icon: 'store', category: 'Hệ thống', pinned: true, desktop: true },
+  { id: 'music', name: 'Nhạc', icon: 'music', category: 'Đa phương tiện', pinned: true, desktop: false },
   { id: 'paint', name: 'Paint Studio', icon: 'palette', category: 'Đa phương tiện', pinned: false, desktop: false },
   { id: 'camera', name: 'Camera & Ghi âm', icon: 'camera', category: 'Đa phương tiện', pinned: false, desktop: false },
-  { id: 'viewer', name: 'Ảnh', icon: 'image', category: 'Đa phương tiện', pinned: true, desktop: false },
-  { id: 'notes', name: 'Ghi chú', icon: 'note', category: 'Văn phòng', pinned: true, desktop: true },
-  { id: 'calendar', name: 'Lịch', icon: 'calendar', category: 'Văn phòng', pinned: true, desktop: false },
+  { id: 'viewer', name: 'Ảnh', icon: 'image', category: 'Đa phương tiện', pinned: false, desktop: false },
+  { id: 'notes', name: 'Ghi chú', icon: 'note', category: 'Văn phòng', pinned: true, desktop: false },
+  { id: 'calendar', name: 'Lịch', icon: 'calendar', category: 'Văn phòng', pinned: false, desktop: false },
   { id: 'weather', name: 'Thời tiết', icon: 'cloud', category: 'Tiện ích', pinned: false, desktop: false },
-  { id: 'calculator', name: 'Máy tính', icon: 'calculator', category: 'Tiện ích', pinned: true, desktop: false },
+  { id: 'calculator', name: 'Máy tính', icon: 'calculator', category: 'Tiện ích', pinned: false, desktop: false },
   { id: 'tools', name: 'Tiện ích Mac', icon: 'wrench', category: 'Tiện ích', pinned: false, desktop: false },
   { id: 'arcade', name: 'Trò chơi', icon: 'gamepad', category: 'Giải trí', pinned: true, desktop: false },
   { id: 'taskmgr', name: 'Giám sát HĐ', icon: 'activity', category: 'Hệ thống', pinned: false, desktop: false },
-  { id: 'settings', name: 'Cài đặt', icon: 'settings', category: 'Hệ thống', pinned: true, desktop: false }
+  { id: 'settings', name: 'Cài đặt', icon: 'settings', category: 'Hệ thống', pinned: true, desktop: false },
+  // Optional Mac App Store installable apps
+  { id: 'pomodoro', name: 'Pomodoro', icon: 'activity', category: 'Năng suất', pinned: false, desktop: false, storeOnly: true },
+  { id: 'kanban', name: 'Kanban Dự án', icon: 'layers', category: 'Văn phòng', pinned: false, desktop: false, storeOnly: true },
+  { id: 'typing', name: 'Luyện gõ 10 ngón', icon: 'edit', category: 'Học tập', pinned: false, desktop: false, storeOnly: true },
+  { id: 'diff', name: 'So sánh Mã', icon: 'fileCode', category: 'Lập trình', pinned: false, desktop: false, storeOnly: true }
 ];
 
 // ============================================================================
@@ -591,12 +600,20 @@ export function openEditor(os, opts = {}) {
     }
   }
 
-  async function runCode() {
+  async function runCode(forceLang = null) {
     const ext = getExt(currentPath || '');
-    if (ext === 'html' || ext === 'htm') { previewMode = true; previewPane.classList.remove('hidden'); renderPreview(); return; }
+    if (!forceLang && (ext === 'html' || ext === 'htm')) { previewMode = true; previewPane.classList.remove('hidden'); renderPreview(); return; }
+    const isPy = forceLang === 'py' || (!forceLang && ext === 'py');
+
     consoleOut.classList.remove('hidden');
-    consoleOut.innerHTML = '<div class="console-head">Đang chạy JavaScript trong hộp cát an toàn...</div>';
-    const res = await runSandboxedJS(textarea.value, 3000);
+    const headMsg = h('div', { class: 'console-head' }, isPy ? 'Đang khởi chạy Python 3.12 WebAssembly...' : 'Đang chạy JavaScript trong hộp cát an toàn...');
+    consoleOut.innerHTML = '';
+    consoleOut.appendChild(headMsg);
+
+    const res = isPy
+      ? await runPythonWasm(textarea.value, (status) => { headMsg.textContent = status; })
+      : await runSandboxedJS(textarea.value, 3000);
+
     consoleOut.innerHTML = '';
     const body = h('div', { class: 'console-body' });
     for (const log of (res.logs || [])) body.appendChild(h('div', { class: `console-line console-${log.level}` }, log.text));
@@ -605,7 +622,7 @@ export function openEditor(os, opts = {}) {
     if (!body.childNodes.length) body.appendChild(h('div', { class: 'console-line' }, '(Không có dữ liệu in ra)'));
     consoleOut.append(
       h('div', { class: 'console-head' },
-        h('span', null, res.ok ? `Hoàn tất (${res.durationMs}ms)` : `Lỗi (${res.durationMs}ms)`),
+        h('span', null, `${isPy ? 'Python 3.12' : 'JavaScript'} — ${res.ok ? 'Hoàn tất' : 'Lỗi'} (${res.durationMs}ms)`),
         h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => consoleOut.classList.add('hidden') }, 'Đóng')
       ),
       body
@@ -627,9 +644,19 @@ export function openEditor(os, opts = {}) {
 
   const toolbar = h('div', { class: 'app-toolbar' },
     h('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: () => saveFile(false) }, iconEl('save', 14), 'Lưu'),
-    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => saveFile(true) }, 'Lưu thành'),
     h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: openFromVfs }, 'Mở tệp'),
-    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: runCode }, iconEl('play', 14), 'Chạy mã'),
+    h('button', {
+      type: 'button', class: 'btn btn-ghost btn-sm',
+      onClick: () => {
+        if (os.vfs.exists('/Projects/hello.py')) {
+          currentPath = '/Projects/hello.py';
+          textarea.value = os.vfs.readFile(currentPath);
+          dirty = false; updateTitle(); updateLinesAndStats();
+        }
+      }
+    }, 'hello.py'),
+    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => runCode(null) }, iconEl('play', 14), 'Chạy mã'),
+    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => runCode('py') }, 'Chạy Python 3'),
     h('button', {
       type: 'button', class: 'btn btn-ghost btn-sm',
       onClick: () => { previewMode = !previewMode; previewPane.classList.toggle('hidden', !previewMode); if (previewMode) renderPreview(); }

@@ -23,14 +23,15 @@ assert.equal(normalizePath('../../etc/passwd', '/Desktop'), '/etc/passwd');
 
 const vfs = new VirtualFS(makeMemoryStorage());
 assert.ok(vfs.exists('/Projects/hello.js'));
+assert.ok(vfs.exists('/Projects/hello.py'));
 assert.ok(vfs.exists('/Documents/Bao_cao_mau.ndoc'));
 assert.ok(vfs.exists('/Documents/Chi_tieu_thang.csv'));
 assert.ok(vfs.exists('/Music'));
 assert.throws(() => vfs.remove('/Music'), /thư mục hệ thống/);
 
 vfs.mkdir('/Projects/demo');
-vfs.writeFile('/Projects/demo/note.txt', 'Xin chào NovaOS 2.5');
-assert.equal(vfs.readFile('/Projects/demo/note.txt'), 'Xin chào NovaOS 2.5');
+vfs.writeFile('/Projects/demo/note.txt', 'Xin chào macOS Nova 3.0');
+assert.equal(vfs.readFile('/Projects/demo/note.txt'), 'Xin chào macOS Nova 3.0');
 assert.throws(() => vfs.move('/Projects/demo', '/Projects/demo/sub'), /chính nó/);
 
 const rmRes = vfs.remove('/Projects/demo/note.txt');
@@ -82,23 +83,33 @@ assert.ok(!xssWord.includes('<script>') && !xssWord.includes('onclick') && !xssW
 assert.equal(await sha256Hex('2026'), await sha256Hex('2026'));
 
 // 6. Shell Engine Tests
-let layoutState = 'win11';
+let layoutState = 'macos';
+let pcModeState = 'pc';
 assert.deepEqual(tokenizeCommand('echo "xin chao" | grep chao > out.txt'), ['echo', 'xin chao', '|', 'grep', 'chao', '>', 'out.txt']);
 const sh = new ShellSession({
   vfs,
   wm: { getAll: () => [], close: () => false },
   os: {
-    getSettings: () => ({ username: 'Tester', hostname: 'pc', layout: layoutState }),
+    getSettings: () => ({ username: 'Tester', hostname: 'macbook-nova', layout: layoutState, pcMode: pcModeState }),
     updateSettings: (p) => { if (p.layout) layoutState = p.layout; },
+    setPcDisplayMode: (m) => { pcModeState = m; },
     bootTime: Date.now()
   }
 });
+assert.equal((await sh.execute('layout win11')).error, undefined);
+assert.equal(layoutState, 'win11');
 assert.equal((await sh.execute('layout macos')).error, undefined);
 assert.equal(layoutState, 'macos');
+assert.equal((await sh.execute('pcmode off')).error, undefined);
+assert.equal(pcModeState, 'native');
+assert.equal((await sh.execute('pcmode on')).error, undefined);
+assert.equal(pcModeState, 'pc');
 assert.equal((await sh.execute('calc 2^10')).output, '1024');
 assert.ok((await sh.execute('ls /Documents | grep .csv')).output.includes('Chi_tieu_thang.csv'));
+assert.ok((await sh.execute('neofetch')).output.includes('macOS Nova 3.0'));
 
-// 7. Static Integrity Check (DOM IDs + Stroke Icons + All 18 App Icons)
+// 7. Static Integrity Check (DOM IDs + Stroke Icons + All 25 App Icons + Linux ISO)
+assert.ok(fs.existsSync('images/linux4.iso') && fs.statSync('images/linux4.iso').size > 1_000_000, 'Expected images/linux4.iso (>1MB)');
 const html = fs.readFileSync('index.html', 'utf8');
 const domIds = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
 const mainJs = fs.readFileSync('js/main.js', 'utf8');
@@ -107,16 +118,16 @@ const missingIds = refs.filter((r) => !domIds.has(r));
 assert.deepEqual(missingIds, [], `Missing DOM IDs: ${missingIds.join(', ')}`);
 
 const strokeSet = new Set(STROKE_ICON_KEYS);
-const jsFiles = ['js/main.js', 'js/wm.js', 'js/apps-core.js', 'js/apps-office.js', 'js/apps-media.js', 'js/apps-tools.js'];
+const jsFiles = ['js/main.js', 'js/wm.js', 'js/trackpad.js', 'js/apps-core.js', 'js/apps-office.js', 'js/apps-media.js', 'js/apps-tools.js', 'js/apps-pro.js'];
 const allJs = jsFiles.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
 const usedStroke = [...allJs.matchAll(/iconEl\(["']([^"']+)["']/g)].map((m) => m[1]);
 const missingStroke = [...new Set(usedStroke.filter((k) => !strokeSet.has(k)))];
 assert.deepEqual(missingStroke, [], `Missing stroke icons: ${missingStroke.join(', ')}`);
 
 const appIds = [...fs.readFileSync('js/apps-core.js', 'utf8').matchAll(/\{\s*id:\s*'([a-z]+)'/g)].map((m) => m[1]);
-assert.equal(appIds.length, 18, 'Expected 18 apps in APP_CATALOG');
+assert.equal(appIds.length, 25, 'Expected 25 apps in APP_CATALOG');
 for (const id of appIds) {
   assert.ok(APP_ICON_KEYS.includes(id), `Missing rich color icon for app: ${id}`);
 }
 
-console.log(`ALL VERIFICATION CHECKS PASSED: 18 apps, ${refs.length} DOM refs, ${usedStroke.length} icon calls, VFS, Formula Engine, XSS Sanitizer, Shell.`);
+console.log(`ALL VERIFICATION CHECKS PASSED: 25 apps, ${refs.length} DOM refs, ${usedStroke.length} icon calls, Linux ISO, VFS, Formula Engine, XSS Sanitizer, Shell.`);

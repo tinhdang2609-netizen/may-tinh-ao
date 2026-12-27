@@ -1,16 +1,17 @@
-# NovaOS 2.5 — Máy Tính Ảo Đầy Đủ 18 Ứng Dụng
+# macOS Nova 3.0 — Máy Tính Mac PC Ảo Trên Trình Duyệt
 
-Trang web máy tính ảo hoạt động như một hệ điều hành thực thụ trên cả máy tính và điện thoại, hỗ trợ chuyển đổi 1 chạm giữa giao diện **Windows 11 Glass** và **macOS Dock + Thanh Menu**.
+Trang web máy tính Mac PC ảo chân thực hoạt động ngay trên điện thoại lẫn máy tính với chế độ màn hình **MacBook Pro 1280×800**, con trỏ chuột macOS + **Trackpad ảo**, máy ảo **Linux x86 WebAssembly thật**, **Python 3.12**, **Mac App Store** cài/gỡ ứng dụng và **25 ứng dụng** đầy đủ.
 
-## Nổi bật ở phiên bản 2.5
-- **2 chế độ giao diện PC thật**: Windows 11 Acrylic Glass (có Snap Layouts chia 2 / chia 4 khi rê vào nút Phóng to) và macOS Floating Dock + Thanh Menu trên cùng + nút đèn giao thông.
-- **Thẩm mỹ hệ điều hành thật (`js/icons.js`)**: 18 biểu tượng ứng dụng SVG đa màu riêng biệt, 6 hình nền vector độ phân giải cao, Desktop Widgets trực tiếp (Đồng hồ, Thời tiết thật, Hiệu năng hệ thống, Ghi chú dán), khung chọn kéo thả Marquee và Spotlight (`Ctrl+K`) có tính toán trực tiếp.
-- **Hệ thống tệp ảo bền vững (`js/vfs.js`)**: `/Desktop`, `/Documents`, `/Downloads`, `/Pictures`, `/Music`, `/Projects`, `/Trash` (khôi phục & dọn thùng rác), ảnh thu nhỏ trong Quản lý tệp, kéo thả tệp thật từ thiết bị vào, xuất tệp về máy và sao lưu/khôi phục `.json`.
-- **18 ứng dụng hoạt động thật**:
-  - **Văn phòng**: Nova Word (`.ndoc`, in/xuất PDF), Nova Sheet (`.csv`, công thức `=SUM`, `=AVG`, `=MIN`, `=MAX`, `=COUNT`, `=IF`), Ghi chú & Checklist, Lịch & Kế hoạch.
-  - **Lập trình & Hệ thống**: Quản lý tệp, Code Studio (chạy JS trong Web Worker hộp cát, xem trước HTML/MD), Terminal (`ls`, `cd`, `cat`, `grep`, `ps`, `kill`, `layout macos`, `matrix`...), Trình quản lý tác vụ, Cài đặt.
-  - **Đa phương tiện & Internet**: Trình duyệt đa tab (`file://` + web công khai), Trình phát Nhạc + Web Audio Synthesizer & Visualizer, Camera & Ghi âm, Paint Studio, Xem ảnh.
-  - **Tiện ích & Giải trí**: Thời tiết thật (Open-Meteo) + Giờ thế giới + Bấm giờ/Hẹn giờ, Máy tính khoa học, Bộ tiện ích PC (Đổi đơn vị/tiền tệ, Tạo mật khẩu, JSON/Base64, Chọn màu), Kho Trò chơi (Dò Mìn, 2048, Rắn Săn Mồi, Cờ Caro vs AI).
+## Nổi bật ở phiên bản 3.0
+- **Chế độ màn hình MacBook PC thật trên điện thoại (`js/trackpad.js`)**: Thu phóng không gian làm việc MacBook `1280×800` trọn vẹn (Menu Bar đầy đủ, Widgets bên trái, biểu tượng Desktop kéo thả tự do bên phải, mở nhiều cửa sổ nổi xếp chồng, Dock kính nổi phía dưới) kèm thanh điều khiển nhanh (`Chuột Trackpad`, `PC 1280px / Tự động`, `Phóng to`, `Toàn màn hình`).
+- **Chuột macOS & Trackpad ảo**: Con trỏ mũi tên macOS di chuyển mượt theo bàn rê cảm ứng, hỗ trợ chạm click, đúp chuột, chuột phải (`contextmenu`), nút **Giữ kéo** để kéo cửa sổ / biểu tượng Desktop và cuộn trang.
+- **Máy ảo Linux x86 WebAssembly thật (`v86` + `images/linux4.iso`)**: Boot nhân Linux thật + BusyBox cùng nguồn (không lỗi CORS) hoặc nạp file `.iso` x86 tùy chọn ngay trong cửa sổ macOS.
+- **Python 3.12 WebAssembly thật (`Pyodide`) & Terminal nâng cấp**: Chạy trực tiếp Python 3.12 (`/Projects/hello.py`) trong **Code Studio** và **Terminal** (`python`, `node`, `curl`, `say`, `pcmode on|off`, `layout macos|win11`, `neofetch`, `matrix`).
+- **25 ứng dụng hoàn chỉnh (21 tích hợp + 4 cài thêm trên Mac App Store)**:
+  - **Văn phòng**: Pages (soạn thảo & in PDF), Numbers (bảng tính `=SUM`, `=AVG`, `=MIN`, `=MAX`, `=COUNT`, `=IF`), **Keynote** (soạn slide 5 chủ đề + trình chiếu toàn màn hình), Ghi chú & Checklist, Lịch.
+  - **Lập trình & Hệ thống**: Finder (quản lý tệp ảo bền vững `/Desktop`, `/Documents`, `/Downloads`, `/Pictures`, `/Music`, `/Projects`, `/Trash`), **Linux VM x86**, Code Studio (JS Worker + Python 3.12 + HTML/MD), Terminal, **Mac App Store**, Giám sát hoạt động, Cài đặt hệ thống.
+  - **Đa phương tiện & Tiện ích**: Safari, Nhạc & Visualizer, Camera & Ghi âm, Paint Studio, Xem ảnh, Thời tiết thật (Open-Meteo), Máy tính khoa học, Bộ tiện ích PC, Kho Trò chơi (Dò Mìn, 2048, Rắn Săn Mồi, Caro AI).
+  - **Ứng dụng cài thêm trong Mac App Store**: Pomodoro Tập trung, Kanban Dự án, Luyện gõ 10 ngón (WPM), So sánh Mã & Văn bản (Diff).
 
 ## Kiểm thử cục bộ
 ```bash

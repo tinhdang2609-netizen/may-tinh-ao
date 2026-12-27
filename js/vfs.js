@@ -144,10 +144,21 @@ export function createDefaultTree() {
       'Huong_dan_nhac.txt': makeFile('Huong_dan_nhac.txt', 'Bạn có thể tải tệp .mp3/.wav từ thiết bị thật vào thư mục /Music này hoặc mở Trình phát Nhạc để nghe 4 bản nhạc tổng hợp có sẵn.')
     }),
     Projects: makeDir('Projects', {
+      'hello.py': makeFile(
+        'hello.py',
+        `# Bấm "Chạy mã" trong Code Studio hoặc gõ "python /Projects/hello.py" ở Terminal!\n` +
+        `import math, sys\n\n` +
+        `print("Xin chào từ Python thật trên macOS Nova!")\n` +
+        `print("Phiên bản:", sys.version.split()[0])\n` +
+        `nums = [x**2 for x in range(1, 8)]\n` +
+        `print("Bình phương 1..7:", nums)\n` +
+        `print("Căn bậc hai của 2026 =", round(math.sqrt(2026), 4))\n`,
+        'text/x-python'
+      ),
       'hello.js': makeFile(
         'hello.js',
         `// Bấm nút "Chạy mã" ở thanh công cụ phía trên để thực thi trong Sandbox!\n` +
-        `const ten = "NovaOS";\n` +
+        `const ten = "macOS Nova";\n` +
         `const ngay = new Date().toLocaleDateString("vi-VN");\n` +
         `console.log("Xin chào từ " + ten + " ngày " + ngay);\n\n` +
         `const so = [2, 4, 6, 8, 10];\n` +
@@ -158,7 +169,7 @@ export function createDefaultTree() {
       ),
       'trang_mau.html': makeFile(
         'trang_mau.html',
-        `<!DOCTYPE html>\n<html lang="vi">\n<head>\n  <meta charset="UTF-8">\n  <style>\n    body { margin: 0; font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; display: grid; place-items: center; min-height: 100vh; }\n    .card { background: #1e293b; border: 1px solid #334155; padding: 28px; border-radius: 16px; text-align: center; max-width: 360px; }\n    h1 { margin: 0 0 8px; color: #fbbf24; font-size: 22px; }\n    p { color: #cbd5e1; line-height: 1.6; }\n    button { margin-top: 12px; background: #f59e0b; color: #0f172a; border: 0; padding: 10px 18px; border-radius: 10px; font-weight: 700; cursor: pointer; }\n  </style>\n</head>\n<body>\n  <div class="card">\n    <h1>Trang Web Nội Bộ</h1>\n    <p>Tệp này nằm tại <strong>/Projects/trang_mau.html</strong> trong máy tính ảo của bạn.</p>\n    <button onclick="document.getElementById('out').textContent = 'Đã bấm lúc ' + new Date().toLocaleTimeString('vi-VN')">Thử tương tác</button>\n    <p id="out"></p>\n  </div>\n</body>\n</html>`,
+        `<!DOCTYPE html>\n<html lang="vi">\n<head>\n  <meta charset="UTF-8">\n  <style>\n    body { margin: 0; font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; display: grid; place-items: center; min-height: 100vh; }\n    .card { background: #1e293b; border: 1px solid #334155; padding: 28px; border-radius: 16px; text-align: center; max-width: 360px; }\n    h1 { margin: 0 0 8px; color: #38bdf8; font-size: 22px; }\n    p { color: #cbd5e1; line-height: 1.6; }\n    button { margin-top: 12px; background: #0a84ff; color: #ffffff; border: 0; padding: 10px 18px; border-radius: 10px; font-weight: 700; cursor: pointer; }\n  </style>\n</head>\n<body>\n  <div class="card">\n    <h1>Trang Web Nội Bộ</h1>\n    <p>Tệp này nằm tại <strong>/Projects/trang_mau.html</strong> trong máy Mac ảo của bạn.</p>\n    <button onclick="document.getElementById('out').textContent = 'Đã bấm lúc ' + new Date().toLocaleTimeString('vi-VN')">Thử tương tác</button>\n    <p id="out"></p>\n  </div>\n</body>\n</html>`,
         'text/html'
       )
     }),
@@ -195,6 +206,9 @@ export class VirtualFS {
                 if (!docs[fname]) docs[fname] = defDocs[fname];
               }
             }
+            const projs = parsed.children.Projects?.children;
+            const defProjs = defaults.children.Projects.children;
+            if (projs && !projs['hello.py']) projs['hello.py'] = defProjs['hello.py'];
             return parsed;
           }
         }

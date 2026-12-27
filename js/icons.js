@@ -296,6 +296,55 @@ const APP_ICON_SVGS = {
     <circle cx="24" cy="24" r="5" fill="#f8fafc"/>
   </svg>`,
 
+  keynote: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="#0284c7"/>
+    <rect x="11" y="11" width="26" height="16" rx="3" fill="#f8fafc"/>
+    <path d="M16 21l4-4 4 3 6-6" stroke="#0284c7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M24 27v9M17 36h14" stroke="#bae6fd" stroke-width="3" stroke-linecap="round"/>
+  </svg>`,
+
+  linuxvm: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="#111827"/>
+    <ellipse cx="24" cy="27" rx="11" ry="12" fill="#f8fafc"/>
+    <path d="M14 23c0-7 4.2-13 10-13s10 6 10 13c0 2-1 4-2 5-1-5-3.5-8-8-8s-7 3-8 8c-1-1-2-3-2-5Z" fill="#0f172a"/>
+    <circle cx="20.5" cy="17.5" r="2" fill="#ffffff"/><circle cx="27.5" cy="17.5" r="2" fill="#ffffff"/>
+    <circle cx="20.8" cy="17.5" r="1" fill="#0f172a"/><circle cx="27.2" cy="17.5" r="1" fill="#0f172a"/>
+    <path d="M20 21.5h8l-4 3.5-4-3.5Z" fill="#f59e0b"/>
+    <ellipse cx="18" cy="38" rx="4" ry="2" fill="#f59e0b"/><ellipse cx="30" cy="38" rx="4" ry="2" fill="#f59e0b"/>
+  </svg>`,
+
+  appstore: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="#0a84ff"/>
+    <path d="M24 12 14 33M24 12l10 21M12 27.5h24" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round"/>
+  </svg>`,
+
+  pomodoro: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="#e11d48"/>
+    <circle cx="24" cy="26" r="11" fill="#fff1f2"/>
+    <path d="M24 26v-6M24 26l4 3" stroke="#e11d48" stroke-width="3" stroke-linecap="round"/>
+    <path d="M20 11h8M24 11v4" stroke="#fecdd3" stroke-width="2.8" stroke-linecap="round"/>
+  </svg>`,
+
+  kanban: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="#4f46e5"/>
+    <rect x="10" y="11" width="8" height="24" rx="2.5" fill="#e0e7ff"/>
+    <rect x="20" y="11" width="8" height="17" rx="2.5" fill="#a5b4fc"/>
+    <rect x="30" y="11" width="8" height="21" rx="2.5" fill="#34d399"/>
+  </svg>`,
+
+  typing: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="#0891b2"/>
+    <rect x="9" y="15" width="30" height="18" rx="4" fill="#ecfeff"/>
+    <path d="M13 21h4M20 21h4M27 21h8M15 27h18" stroke="#0891b2" stroke-width="2.8" stroke-linecap="round"/>
+  </svg>`,
+
+  diff: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="#334155"/>
+    <rect x="9" y="11" width="13" height="26" rx="3" fill="#fecaca"/>
+    <rect x="26" y="11" width="13" height="26" rx="3" fill="#bbf7d0"/>
+    <path d="M13 18h5M13 24h5M30 18h5M30 24h5M32.5 21.5v5" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
+  </svg>`,
+
   trash: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
     <path d="M10 14h28l-3 26a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4l-3-26Z" fill="#64748b"/>
     <path d="M8 12h32" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/>
@@ -382,7 +431,11 @@ const STROKE_PATHS = {
   info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
   controlCenter: '<rect x="3" y="5" width="18" height="6" rx="3"/><circle cx="16" cy="8" r="2" fill="currentColor"/><rect x="3" y="13" width="18" height="6" rx="3"/><circle cx="8" cy="16" r="2" fill="currentColor"/>',
   battery: '<rect x="2" y="7" width="18" height="10" rx="2.5"/><path d="M22 10.5v3"/><rect x="5" y="10" width="11" height="4" rx="1" fill="currentColor"/>',
-  macMark: '<path d="M12 2.5c1.5 0 2.7 1.1 2.7 2.5-1.4.2-2.7-.9-2.7-2.5Z" fill="currentColor"/><path d="M16.8 8.3c-1.3-.9-2.9-.8-4.2-.2-.4.2-.8.2-1.2 0-1.3-.6-2.9-.7-4.2.2-2.2 1.5-2.7 5.2-1.2 8.2 1 2 2.4 3.5 3.8 3.5.9 0 1.3-.5 2.2-.5s1.3.5 2.2.5c1.4 0 2.8-1.5 3.8-3.5.5-1 .8-2 .9-2.8-1.6-.7-2.6-2.2-2.1-4.1.1-.5.3-.9 0-1.3Z" fill="currentColor"/>'
+  macMark: '<path d="M12 2.5c1.5 0 2.7 1.1 2.7 2.5-1.4.2-2.7-.9-2.7-2.5Z" fill="currentColor"/><path d="M16.8 8.3c-1.3-.9-2.9-.8-4.2-.2-.4.2-.8.2-1.2 0-1.3-.6-2.9-.7-4.2.2-2.2 1.5-2.7 5.2-1.2 8.2 1 2 2.4 3.5 3.8 3.5.9 0 1.3-.5 2.2-.5s1.3.5 2.2.5c1.4 0 2.8-1.5 3.8-3.5.5-1 .8-2 .9-2.8-1.6-.7-2.6-2.2-2.1-4.1.1-.5.3-.9 0-1.3Z" fill="currentColor"/>',
+  cursor: '<path d="M5 3l14 9-6.5 1.8L9.5 21 5 3Z"/>',
+  store: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/>',
+  slide: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M8 21h8"/>',
+  cpu: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>'
 };
 
 export function svgStroke(name, size = 18, extraClass = '') {

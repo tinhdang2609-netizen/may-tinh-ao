@@ -4,10 +4,11 @@
 import { h, iconEl, appIconEl } from './utils.js';
 
 export class WindowManager {
-  constructor(layerEl, snapPreviewEl, getSettings) {
+  constructor(layerEl, snapPreviewEl, getSettings, scaler = null) {
     this.layerEl = layerEl;
     this.snapPreviewEl = snapPreviewEl;
     this.getSettings = getSettings;
+    this.scaler = scaler;
     this.windows = new Map();
     this.zCounter = 100;
     this.pidCounter = 1001;
@@ -16,6 +17,15 @@ export class WindowManager {
     this.listeners = new Set();
 
     window.addEventListener('resize', () => this._clampAll());
+  }
+
+  _toStage(clientX, clientY) {
+    if (this.scaler) return this.scaler.toStage(clientX, clientY);
+    return { x: clientX, y: clientY };
+  }
+
+  _scaleFactor() {
+    return this.scaler?.isScaledPC() ? (this.scaler.scale || 1) : 1;
   }
 
   subscribe(fn) {
@@ -52,9 +62,9 @@ export class WindowManager {
     }
 
     const pid = this.pidCounter++;
-    const vw = this.layerEl.clientWidth || window.innerWidth;
-    const vh = this.layerEl.clientHeight || (window.innerHeight - 56);
-    const isMobile = vw < 740;
+    const vw = this.layerEl.clientWidth || (this.scaler ? this.scaler.getSize().w : window.innerWidth);
+    const vh = this.layerEl.clientHeight || (this.scaler ? this.scaler.getSize().h - 90 : window.innerHeight - 56);
+    const isMobile = !this.scaler?.isScaledPC() && vw < 740;
     const settings = this.getSettings();
 
     const w = Math.min(width, Math.max(280, vw - 24));
@@ -335,61 +345,61 @@ export class WindowManager {
       if (!win) return;
 
       this.focus(pid);
-      const startX = ev.clientX;
-      const startY = ev.clientY;
+      const startPt = this._toStage(ev.clientX, ev.clientY);
       let origX = win.x;
       let origY = win.y;
       let moved = false;
       let snapTarget = null;
 
-      titlebar.setPointerCapture(ev.pointerId);
+      try { titlebar.setPointerCapture(ev.pointerId); } catch { /* synthetic trackpad pointer */ }
 
       const onMove = (e) => {
-        const dx = e.clientX - startX;
-        const dy = e.clientY - startY;
+        const curPt = this._toStage(e.clientX, e.clientY);
+        const dx = curPt.x - startPt.x;
+        const dy = curPt.y - startPt.y;
         if (!moved && Math.hypot(dx, dy) < 4) return;
         moved = true;
 
+        const vw = this.layerEl.clientWidth || window.innerWidth;
+        const vh = this.layerEl.clientHeight || (window.innerHeight - 56);
+
         if (win.maximized || win.snapped) {
-          const vw = this.layerEl.clientWidth || window.innerWidth;
-          const ratio = Math.max(0.15, Math.min(0.85, e.clientX / vw));
+          const ratio = Math.max(0.15, Math.min(0.85, curPt.x / vw));
           const r = win.prevRect || { w: Math.min(820, vw - 24), h: 520 };
           win.maximized = false;
           win.snapped = null;
           win.w = Math.min(r.w, vw - 20);
           win.h = r.h;
-          origX = e.clientX - win.w * ratio;
-          origY = e.clientY - 18;
+          origX = curPt.x - win.w * ratio;
+          origY = curPt.y - 18;
         }
 
-        const vw = this.layerEl.clientWidth || window.innerWidth;
-        const vh = this.layerEl.clientHeight || (window.innerHeight - 56);
-        win.x = Math.max(-win.w + 80, Math.min(vw - 80, origX + (e.clientX - startX)));
-        win.y = Math.max(0, Math.min(vh - 40, origY + (e.clientY - startY)));
+        win.x = Math.max(-win.w + 80, Math.min(vw - 80, origX + dx));
+        win.y = Math.max(0, Math.min(vh - 40, origY + dy));
         this._applyRect(win);
 
         if (vw >= 740) {
-          const topOff = this.layerEl.getBoundingClientRect().top;
-          if (e.clientY - topOff <= 10) snapTarget = 'max';
-          else if (e.clientX <= 14) snapTarget = 'left';
-          else if (e.clientX >= vw - 14) snapTarget = 'right';
+          const layerTop = this.scaler?.isScaledPC() ? 28 : this.layerEl.getBoundingClientRect().top;
+          if (curPt.y - layerTop <= 10) snapTarget = 'max';
+          else if (curPt.x <= 14) snapTarget = 'left';
+          else if (curPt.x >= vw - 14) snapTarget = 'right';
           else snapTarget = null;
           this._showSnapPreview(snapTarget, vw, vh);
         }
       };
 
       const onUp = () => {
-        titlebar.removeEventListener('pointermove', onMove);
-        titlebar.removeEventListener('pointerup', onUp);
-        titlebar.removeEventListener('pointercancel', onUp);
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
         this._showSnapPreview(null);
         if (snapTarget === 'max') this.toggleMaximize(pid, true);
         else if (snapTarget === 'left' || snapTarget === 'right') this.snap(pid, snapTarget);
       };
 
-      titlebar.addEventListener('pointermove', onMove);
-      titlebar.addEventListener('pointerup', onUp);
-      titlebar.addEventListener('pointercancel', onUp);
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
     });
   }
 
@@ -420,14 +430,14 @@ export class WindowManager {
       if (!win || win.maximized) return;
       this.focus(pid);
 
-      const startX = ev.clientX;
-      const startY = ev.clientY;
+      const startPt = this._toStage(ev.clientX, ev.clientY);
       const init = { x: win.x, y: win.y, w: win.w, h: win.h };
-      handle.setPointerCapture(ev.pointerId);
+      try { handle.setPointerCapture(ev.pointerId); } catch { /* synthetic pointer */ }
 
       const onMove = (e) => {
-        const dx = e.clientX - startX;
-        const dy = e.clientY - startY;
+        const curPt = this._toStage(e.clientX, e.clientY);
+        const dx = curPt.x - startPt.x;
+        const dy = curPt.y - startPt.y;
         const vh = this.layerEl.clientHeight || (window.innerHeight - 56);
         if (dir.includes('e')) win.w = Math.max(win.minWidth, init.w + dx);
         if (dir.includes('s')) win.h = Math.max(win.minHeight, Math.min(vh - init.y, init.h + dy));
@@ -447,14 +457,14 @@ export class WindowManager {
       };
 
       const onUp = () => {
-        handle.removeEventListener('pointermove', onMove);
-        handle.removeEventListener('pointerup', onUp);
-        handle.removeEventListener('pointercancel', onUp);
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
       };
 
-      handle.addEventListener('pointermove', onMove);
-      handle.addEventListener('pointerup', onUp);
-      handle.addEventListener('pointercancel', onUp);
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
     });
   }
 }
