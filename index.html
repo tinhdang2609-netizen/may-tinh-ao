@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-accent="amber">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#090d16">
+  <meta name="description" content="NovaOS — Máy tính ảo chạy trực tiếp trên trình duyệt với hệ thống tệp, Terminal, trình soạn thảo mã, trình duyệt, vẽ tranh, máy tính khoa học và đa nhiệm cửa sổ như máy tính thật.">
+  <title>NovaOS — Máy Tính Ảo</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Crect x='10' y='12' width='44' height='30' rx='5' fill='none' stroke='%23f59e0b' stroke-width='4'/%3E%3Cpath d='M22 50h20M32 42v8' stroke='%23f59e0b' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='27' r='5' fill='%2338bdf8'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/os.css">
+</head>
+<body>
+  <!-- Brightness dimmer overlay -->
+  <div id="brightness-overlay" aria-hidden="true"></div>
+
+  <!-- Power / Boot / Shutdown screen -->
+  <div id="power-screen" class="power-screen hidden" role="dialog" aria-modal="true" aria-label="Trạng thái nguồn">
+    <div class="power-card">
+      <div class="power-logo" id="power-logo"></div>
+      <h1 class="power-title" id="power-title">NovaOS</h1>
+      <p class="power-status" id="power-status">Đang khởi động hệ điều hành...</p>
+      <div class="power-spinner" id="power-spinner"></div>
+      <button type="button" class="btn btn-primary hidden" id="btn-power-on">Bật máy tính</button>
+    </div>
+  </div>
+
+  <!-- Lock Screen -->
+  <div id="lock-screen" class="lock-screen hidden" role="dialog" aria-modal="true" aria-label="Màn hình khóa">
+    <div class="lock-bg"></div>
+    <div class="lock-content">
+      <div class="lock-time" id="lock-time">00:00</div>
+      <div class="lock-date" id="lock-date">Chủ Nhật, 28 tháng 12</div>
+      <div class="lock-user-card">
+        <div class="lock-avatar" id="lock-avatar">N</div>
+        <div class="lock-username" id="lock-username">Người dùng</div>
+        <form id="lock-form" class="lock-form" autocomplete="off">
+          <input type="password" id="lock-pin-input" class="input hidden" inputmode="numeric" maxlength="12" placeholder="Nhập mã PIN mở khóa..." aria-label="Mã PIN mở khóa">
+          <div class="lock-error hidden" id="lock-error" role="alert"></div>
+          <button type="submit" class="btn btn-primary lock-btn" id="btn-unlock">Mở khóa</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main OS Desktop -->
+  <main id="desktop" class="desktop" data-wallpaper="aurora" aria-label="Màn hình máy tính ảo">
+    <div id="desktop-wallpaper" class="desktop-wallpaper" aria-hidden="true"></div>
+    <div id="desktop-icons" class="desktop-icons" role="grid" aria-label="Biểu tượng màn hình chính"></div>
+    <div id="windows-layer" class="windows-layer" aria-label="Khu vực cửa sổ ứng dụng"></div>
+    <div id="snap-preview" class="snap-preview hidden" aria-hidden="true"></div>
+  </main>
+
+  <!-- Task View / Multitasking Overview -->
+  <div id="task-view" class="task-view hidden" role="dialog" aria-modal="true" aria-label="Quản lý cửa sổ đang mở">
+    <div class="task-view-header">
+      <h2>Cửa sổ đang mở</h2>
+      <div class="task-view-actions">
+        <button type="button" class="btn btn-ghost" id="btn-close-all-windows">Đóng tất cả</button>
+        <button type="button" class="btn btn-primary" id="btn-close-task-view">Quay lại</button>
+      </div>
+    </div>
+    <div id="task-view-grid" class="task-view-grid"></div>
+  </div>
+
+  <!-- Start Menu -->
+  <aside id="start-menu" class="flyout start-menu hidden" role="dialog" aria-label="Menu Bắt đầu">
+    <div class="start-search-wrap">
+      <span class="start-search-icon" id="start-search-icon"></span>
+      <input type="search" id="start-search" class="start-search" placeholder="Tìm ứng dụng, tệp, cài đặt..." autocomplete="off">
+    </div>
+    <div class="start-section-title" id="start-apps-heading">Ứng dụng đã ghim</div>
+    <div id="start-apps-grid" class="start-apps-grid"></div>
+    <div id="start-files-section" class="hidden">
+      <div class="start-section-title">Tệp khớp tìm kiếm</div>
+      <div id="start-files-list" class="start-files-list"></div>
+    </div>
+    <div class="start-footer">
+      <button type="button" class="start-user-btn" id="start-user-btn" title="Mở Cài đặt tài khoản">
+        <span class="user-avatar-sm" id="start-user-avatar">N</span>
+        <span class="start-user-meta">
+          <strong id="start-user-name">Người dùng</strong>
+          <small id="start-host-name">novaos-pc</small>
+        </span>
+      </button>
+      <div class="start-power-actions">
+        <button type="button" class="icon-btn" id="btn-start-lock" title="Khóa màn hình" aria-label="Khóa màn hình"></button>
+        <button type="button" class="icon-btn" id="btn-start-restart" title="Khởi động lại" aria-label="Khởi động lại"></button>
+        <button type="button" class="icon-btn danger" id="btn-start-shutdown" title="Tắt máy" aria-label="Tắt máy"></button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Quick Settings Flyout -->
+  <aside id="quick-settings" class="flyout quick-settings hidden" role="dialog" aria-label="Cài đặt nhanh">
+    <div class="qs-tiles">
+      <button type="button" class="qs-tile active" id="qs-wifi">
+        <span class="qs-tile-icon" id="qs-wifi-icon"></span>
+        <span class="qs-tile-label" id="qs-wifi-label">Mạng trực tuyến</span>
+      </button>
+      <button type="button" class="qs-tile" id="qs-theme">
+        <span class="qs-tile-icon" id="qs-theme-icon"></span>
+        <span class="qs-tile-label" id="qs-theme-label">Giao diện tối</span>
+      </button>
+      <button type="button" class="qs-tile" id="qs-fullscreen">
+        <span class="qs-tile-icon" id="qs-fs-icon"></span>
+        <span class="qs-tile-label">Toàn màn hình</span>
+      </button>
+      <button type="button" class="qs-tile active" id="qs-sound">
+        <span class="qs-tile-icon" id="qs-sound-icon"></span>
+        <span class="qs-tile-label">Âm thanh hệ thống</span>
+      </button>
+    </div>
+    <div class="qs-sliders">
+      <label class="qs-slider-row">
+        <span class="qs-slider-icon" id="qs-bright-icon"></span>
+        <input type="range" id="qs-brightness" min="35" max="100" value="100" aria-label="Độ sáng màn hình">
+        <span class="qs-slider-val" id="qs-bright-val">100%</span>
+      </label>
+      <label class="qs-slider-row">
+        <span class="qs-slider-icon" id="qs-vol-icon"></span>
+        <input type="range" id="qs-volume" min="0" max="100" value="65" aria-label="Âm lượng hệ thống">
+        <span class="qs-slider-val" id="qs-vol-val">65%</span>
+      </label>
+    </div>
+    <div class="qs-footer">
+      <span id="qs-battery-info" class="qs-meta">Pin ảo: 100%</span>
+      <button type="button" class="btn btn-ghost btn-sm" id="qs-open-settings">Tất cả cài đặt</button>
+    </div>
+  </aside>
+
+  <!-- Calendar & Clock Popup -->
+  <aside id="calendar-popup" class="flyout calendar-popup hidden" role="dialog" aria-label="Lịch và đồng hồ">
+    <div class="cal-clock">
+      <div class="cal-time" id="cal-time">00:00:00</div>
+      <div class="cal-full-date" id="cal-full-date"></div>
+    </div>
+    <div class="cal-header">
+      <button type="button" class="icon-btn" id="cal-prev" aria-label="Tháng trước"></button>
+      <strong id="cal-month-label">Tháng 12, 2026</strong>
+      <button type="button" class="icon-btn" id="cal-next" aria-label="Tháng sau"></button>
+    </div>
+    <div class="cal-weekdays">
+      <span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span>
+    </div>
+    <div id="cal-days" class="cal-days"></div>
+  </aside>
+
+  <!-- Notification Center -->
+  <aside id="notif-center" class="flyout notif-center hidden" role="dialog" aria-label="Trung tâm thông báo">
+    <div class="notif-header">
+      <strong>Thông báo</strong>
+      <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-notifs">Xóa tất cả</button>
+    </div>
+    <div id="notif-list" class="notif-list"></div>
+  </aside>
+
+  <!-- Context Menu -->
+  <div id="context-menu" class="context-menu hidden" role="menu"></div>
+
+  <!-- Custom Modal Dialog (Prompt / Confirm / Alert) -->
+  <div id="dialog-backdrop" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+    <div class="dialog-box">
+      <h3 id="dialog-title" class="dialog-title">Xác nhận</h3>
+      <p id="dialog-message" class="dialog-message"></p>
+      <input type="text" id="dialog-input" class="input hidden" autocomplete="off">
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="dialog-cancel">Hủy</button>
+        <button type="button" class="btn btn-primary" id="dialog-ok">Đồng ý</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Taskbar -->
+  <nav id="taskbar" class="taskbar" aria-label="Thanh tác vụ">
+    <div class="tb-left">
+      <button type="button" class="tb-btn tb-start" id="btn-start" title="Menu Bắt đầu" aria-label="Mở Menu Bắt đầu" aria-expanded="false"></button>
+      <button type="button" class="tb-btn" id="btn-search-tb" title="Tìm kiếm nhanh (Ctrl+K)" aria-label="Tìm kiếm nhanh"></button>
+      <button type="button" class="tb-btn" id="btn-task-view" title="Đa nhiệm / Cửa sổ đang mở" aria-label="Xem tất cả cửa sổ đang mở"></button>
+    </div>
+    <div class="tb-apps" id="tb-apps" role="list" aria-label="Ứng dụng trên thanh tác vụ"></div>
+    <div class="tb-tray">
+      <button type="button" class="tb-tray-btn" id="btn-quick-settings" title="Cài đặt nhanh" aria-label="Cài đặt nhanh">
+        <span id="tray-wifi-icon"></span>
+        <span id="tray-vol-icon"></span>
+      </button>
+      <button type="button" class="tb-tray-btn tb-notif-btn" id="btn-notif-center" title="Thông báo" aria-label="Trung tâm thông báo">
+        <span id="tray-bell-icon"></span>
+        <span class="notif-badge hidden" id="notif-badge">0</span>
+      </button>
+      <button type="button" class="tb-clock-btn" id="btn-clock" title="Xem lịch" aria-label="Đồng hồ và lịch">
+        <span id="tb-time">00:00</span>
+        <span id="tb-date">28/12/2026</span>
+      </button>
+      <button type="button" class="tb-show-desktop" id="btn-show-desktop" title="Thu gọn tất cả về màn hình chính" aria-label="Hiện màn hình chính"></button>
+    </div>
+  </nav>
+
+  <noscript>
+    <div style="padding:2rem;color:#f8fafc;background:#090d16;font-family:sans-serif;text-align:center;">
+      <h1>NovaOS cần bật JavaScript</h1>
+      <p>Vui lòng bật JavaScript trên trình duyệt để chạy máy tính ảo NovaOS.</p>
+    </div>
+  </noscript>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

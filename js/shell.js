@@ -1,0 +1,420 @@
+// Virtual Shell / Command Engine for NovaOS Terminal (supports quotes, pipes, and > / >> redirection)
+
+import { normalizePath } from './vfs.js';
+import { evalMath, formatBytes, formatDateTime, runSandboxedJS } from './utils.js';
+
+export function tokenizeCommand(input) {
+  const tokens = [];
+  let cur = '';
+  let quote = null;
+  const s = String(input || '').trim();
+
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (quote) {
+      if (ch === '\\' && quote === '"' && i + 1 < s.length) {
+        cur += s[++i];
+      } else if (ch === quote) {
+        quote = null;
+      } else {
+        cur += ch;
+      }
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (/\s/.test(ch)) {
+      if (cur) { tokens.push(cur); cur = ''; }
+    } else if (ch === '|' || ch === '>') {
+      if (cur) { tokens.push(cur); cur = ''; }
+      if (ch === '>' && s[i + 1] === '>') {
+        tokens.push('>>');
+        i++;
+      } else {
+        tokens.push(ch);
+      }
+    } else {
+      cur += ch;
+    }
+  }
+  if (quote) throw new Error(`Thiếu dấu ngoặc đóng ${quote}`);
+  if (cur) tokens.push(cur);
+  return tokens;
+}
+
+export class ShellSession {
+  constructor({ vfs, wm, os, onClose }) {
+    this.vfs = vfs;
+    this.wm = wm;
+    this.os = os;
+    this.onClose = onClose;
+    this.cwd = '/Desktop';
+    this.history = [];
+  }
+
+  getPrompt() {
+    const user = (this.os?.getSettings?.().username || 'user').toLowerCase().replace(/\s+/g, '') || 'user';
+    const host = this.os?.getSettings?.().hostname || 'novaos-pc';
+    return `${user}@${host}:${this.cwd}$`;
+  }
+
+  complete(partial) {
+    const parts = String(partial || '').split(/\s+/);
+    const cmds = [
+      'help', 'ls', 'cd', 'pwd', 'cat', 'echo', 'mkdir', 'touch', 'rm', 'cp', 'mv',
+      'find', 'grep', 'head', 'tail', 'wc', 'tree', 'whoami', 'hostname', 'uname',
+      'date', 'uptime', 'df', 'neofetch', 'ps', 'kill', 'open', 'edit', 'calc', 'js',
+      'history', 'clear', 'exit'
+    ];
+    if (parts.length <= 1) {
+      const m = cmds.filter((c) => c.startsWith(parts[0] || ''));
+      return m.length === 1 ? m[0] + ' ' : m;
+    }
+    const last = parts[parts.length - 1];
+    const slash = last.lastIndexOf('/');
+    const dirRaw = slash >= 0 ? (last.slice(0, slash) || '/') : '.';
+    const prefix = slash >= 0 ? last.slice(slash + 1) : last;
+    try {
+      const dirAbs = normalizePath(dirRaw, this.cwd);
+      const entries = this.vfs.ls(dirAbs).filter((e) => e.name.toLowerCase().startsWith(prefix.toLowerCase()));
+      if (entries.length === 1) {
+        const suffix = entries[0].type === 'dir' ? '/' : '';
+        const replaced = (slash >= 0 ? last.slice(0, slash + 1) : '') + entries[0].name + suffix;
+        parts[parts.length - 1] = replaced;
+        return parts.join(' ');
+      }
+      return entries.map((e) => e.name + (e.type === 'dir' ? '/' : ''));
+    } catch {
+      return [];
+    }
+  }
+
+  async execute(rawLine) {
+    const line = String(rawLine || '').trim();
+    if (!line) return { output: '', clear: false };
+    this.history.push(line);
+
+    let tokens;
+    try {
+      tokens = tokenizeCommand(line);
+    } catch (err) {
+      return { error: err.message };
+    }
+
+    // Parse optional output redirection at the end (> or >>)
+    let redirectMode = null;
+    let redirectTarget = null;
+    const redirIdx = tokens.findIndex((t) => t === '>' || t === '>>');
+    if (redirIdx !== -1) {
+      redirectMode = tokens[redirIdx];
+      redirectTarget = tokens[redirIdx + 1];
+      if (!redirectTarget) return { error: 'Thiếu đường dẫn tệp sau toán tử chuyển hướng' };
+      tokens = tokens.slice(0, redirIdx);
+    }
+
+    // Split by pipe |
+    const segments = [];
+    let current = [];
+    for (const tok of tokens) {
+      if (tok === '|') {
+        if (current.length) segments.push(current);
+        current = [];
+      } else {
+        current.push(tok);
+      }
+    }
+    if (current.length) segments.push(current);
+    if (!segments.length) return { output: '' };
+
+    let stdin = '';
+    for (const seg of segments) {
+      const res = await this._runSingle(seg[0], seg.slice(1), stdin);
+      if (res.clear) return { output: '', clear: true };
+      if (res.error) return { error: res.error };
+      stdin = res.output ?? '';
+    }
+
+    if (redirectMode && redirectTarget) {
+      try {
+        const abs = normalizePath(redirectTarget, this.cwd);
+        const existing = redirectMode === '>>' && this.vfs.exists(abs) ? this.vfs.readFile(abs) : '';
+        const prefix = existing && !existing.endsWith('\n') ? '\n' : '';
+        this.vfs.writeFile(abs, existing + prefix + stdin + '\n');
+        return { output: '' };
+      } catch (err) {
+        return { error: err.message };
+      }
+    }
+
+    return { output: stdin };
+  }
+
+  async _runSingle(cmd, args, stdin) {
+    const resolve = (p) => normalizePath(p || '.', this.cwd);
+
+    try {
+      switch (cmd) {
+        case 'help':
+          return {
+            output: [
+              'Các lệnh hỗ trợ trên NovaOS Shell:',
+              '  Tệp & Thư mục : ls [-l], cd, pwd, cat, echo, mkdir [-p], touch, rm [-r], cp, mv, find, tree',
+              '  Xử lý văn bản : grep <từ> [tệp], head [tệp], tail [tệp], wc [tệp]  (hỗ trợ | và > / >>)',
+              '  Hệ thống      : ps, kill <pid>, df, neofetch, whoami, hostname, uname, date, uptime',
+              '  Tiện ích      : open <tệp>, edit <tệp>, calc <biểu_thức>, js <mã_js>, history, clear, exit'
+            ].join('\n')
+          };
+
+        case 'clear':
+          return { clear: true, output: '' };
+
+        case 'exit':
+          if (typeof this.onClose === 'function') this.onClose();
+          return { output: 'Đã đóng phiên Terminal.' };
+
+        case 'pwd':
+          return { output: this.cwd };
+
+        case 'echo':
+          return { output: args.join(' ') };
+
+        case 'whoami':
+          return { output: this.os?.getSettings?.().username || 'Người dùng' };
+
+        case 'hostname':
+          return { output: this.os?.getSettings?.().hostname || 'novaos-pc' };
+
+        case 'uname':
+          return { output: 'NovaOS 2.0 WebKernel (x86_64-browser) HTML5/VFS' };
+
+        case 'date':
+          return { output: new Date().toLocaleString('vi-VN', { weekday: 'long', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }) };
+
+        case 'uptime': {
+          const secs = Math.floor((Date.now() - (this.os?.bootTime || Date.now())) / 1000);
+          const mins = Math.floor(secs / 60);
+          const hrs = Math.floor(mins / 60);
+          return { output: `Hệ thống đã chạy: ${hrs} giờ ${mins % 60} phút ${secs % 60} giây` };
+        }
+
+        case 'history':
+          return { output: this.history.map((h, i) => `${String(i + 1).padStart(3, ' ')}  ${h}`).join('\n') };
+
+        case 'cd': {
+          const target = args[0] ? resolve(args[0]) : '/Desktop';
+          const st = this.vfs.stat(target);
+          if (!st) return { error: `cd: Không tìm thấy đường dẫn: ${target}` };
+          if (st.type !== 'dir') return { error: `cd: Không phải thư mục: ${target}` };
+          this.cwd = target;
+          return { output: '' };
+        }
+
+        case 'ls': {
+          const longFmt = args.includes('-l') || args.includes('-la') || args.includes('-al');
+          const pathArg = args.find((a) => !a.startsWith('-'));
+          const target = resolve(pathArg || '.');
+          const items = this.vfs.ls(target);
+          if (!items.length) return { output: '(thư mục trống)' };
+          if (longFmt) {
+            return {
+              output: items.map((it) => {
+                const kind = it.type === 'dir' ? 'drwxr-xr-x' : '-rw-r--r--';
+                const size = (it.type === 'dir' ? `${it.size} mục` : formatBytes(it.size)).padStart(9, ' ');
+                const dt = formatDateTime(it.modifiedAt);
+                return `${kind}  ${size}  ${dt}  ${it.name}${it.type === 'dir' ? '/' : ''}`;
+              }).join('\n')
+            };
+          }
+          return { output: items.map((it) => it.type === 'dir' ? `${it.name}/` : it.name).join('   ') };
+        }
+
+        case 'cat': {
+          if (!args.length && stdin) return { output: stdin };
+          if (!args.length) return { error: 'cat: Thiếu tên tệp' };
+          const parts = args.map((p) => this.vfs.readFile(resolve(p)));
+          return { output: parts.join('\n') };
+        }
+
+        case 'mkdir': {
+          const rec = args.includes('-p');
+          const targets = args.filter((a) => !a.startsWith('-'));
+          if (!targets.length) return { error: 'mkdir: Thiếu tên thư mục' };
+          for (const t of targets) this.vfs.mkdir(resolve(t), rec);
+          return { output: '' };
+        }
+
+        case 'touch': {
+          if (!args.length) return { error: 'touch: Thiếu tên tệp' };
+          for (const t of args) {
+            const p = resolve(t);
+            if (!this.vfs.exists(p)) this.vfs.writeFile(p, '');
+          }
+          return { output: '' };
+        }
+
+        case 'rm': {
+          const perm = args.includes('-f') || args.includes('-rf') || args.includes('-fr');
+          const targets = args.filter((a) => !a.startsWith('-'));
+          if (!targets.length) return { error: 'rm: Thiếu đường dẫn cần xóa' };
+          for (const t of targets) this.vfs.remove(resolve(t), perm);
+          return { output: perm ? 'Đã xóa vĩnh viễn.' : 'Đã chuyển vào /Trash.' };
+        }
+
+        case 'cp': {
+          if (args.length < 2) return { error: 'Cú pháp: cp <nguồn> <đích>' };
+          const dest = this.vfs.copy(resolve(args[0]), resolve(args[1]));
+          return { output: `Đã sao chép tới ${dest}` };
+        }
+
+        case 'mv': {
+          if (args.length < 2) return { error: 'Cú pháp: mv <nguồn> <đích>' };
+          const dest = this.vfs.move(resolve(args[0]), resolve(args[1]));
+          return { output: `Đã di chuyển tới ${dest}` };
+        }
+
+        case 'find': {
+          const base = args.length >= 2 ? resolve(args[0]) : this.cwd;
+          const kw = args.length >= 2 ? args[1] : (args[0] || '');
+          if (!kw) return { error: 'Cú pháp: find [thư_mục] <từ_khóa>' };
+          const found = this.vfs.search(kw, base);
+          return { output: found.length ? found.map((f) => f.path).join('\n') : 'Không tìm thấy kết quả phù hợp.' };
+        }
+
+        case 'grep': {
+          const pat = args[0];
+          if (!pat) return { error: 'Cú pháp: grep <từ_khóa> [tệp]' };
+          const text = args[1] ? this.vfs.readFile(resolve(args[1])) : stdin;
+          const lower = pat.toLowerCase();
+          const matched = text.split('\n').filter((l) => l.toLowerCase().includes(lower));
+          return { output: matched.join('\n') };
+        }
+
+        case 'head':
+        case 'tail': {
+          let count = 10;
+          const filtered = [];
+          for (let i = 0; i < args.length; i++) {
+            if (args[i] === '-n' && args[i + 1]) {
+              count = Math.max(1, parseInt(args[++i], 10) || 10);
+            } else {
+              filtered.push(args[i]);
+            }
+          }
+          const text = filtered[0] ? this.vfs.readFile(resolve(filtered[0])) : stdin;
+          const lines = text.split('\n');
+          return { output: (cmd === 'head' ? lines.slice(0, count) : lines.slice(-count)).join('\n') };
+        }
+
+        case 'wc': {
+          const text = args[0] ? this.vfs.readFile(resolve(args[0])) : stdin;
+          const lines = text ? text.split('\n').length : 0;
+          const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+          const chars = text.length;
+          return { output: `Dòng: ${lines}  |  Từ: ${words}  |  Ký tự: ${chars}` };
+        }
+
+        case 'tree': {
+          const start = resolve(args[0] || '.');
+          const lines = [start];
+          const walk = (dirPath, prefix) => {
+            const items = this.vfs.ls(dirPath);
+            items.forEach((it, idx) => {
+              const last = idx === items.length - 1;
+              lines.push(`${prefix}${last ? '└── ' : '├── '}${it.name}${it.type === 'dir' ? '/' : ''}`);
+              if (it.type === 'dir') walk(it.path, prefix + (last ? '    ' : '│   '));
+            });
+          };
+          walk(start, '');
+          return { output: lines.join('\n') };
+        }
+
+        case 'df': {
+          const st = this.vfs.getUsageStats();
+          const pct = Math.min(100, ((st.totalBytes / st.quotaBytes) * 100)).toFixed(1);
+          return {
+            output: [
+              'Ổ đĩa ảo        Đã dùng     Giới hạn    Tỷ lệ   Tệp / Thư mục',
+              `/dev/vfs0       ${formatBytes(st.totalBytes).padEnd(11)} ${formatBytes(st.quotaBytes).padEnd(11)} ${String(pct + '%').padEnd(7)} ${st.files} tệp, ${st.dirs} thư mục`
+            ].join('\n')
+          };
+        }
+
+        case 'ps': {
+          const wins = this.wm ? this.wm.getAll() : [];
+          if (!wins.length) return { output: 'Không có tiến trình cửa sổ nào.' };
+          const rows = ['PID    ỨNG DỤNG        RAM      TRẠNG THÁI     TIÊU ĐỀ'];
+          for (const w of wins) {
+            const status = w.minimized ? 'Thu nhỏ' : (this.wm.activePid === w.pid ? 'Đang dùng' : 'Chạy nền');
+            rows.push(`${String(w.pid).padEnd(6)} ${w.appId.padEnd(15)} ${(w.memMb + ' MB').padEnd(8)} ${status.padEnd(14)} ${w.title}`);
+          }
+          return { output: rows.join('\n') };
+        }
+
+        case 'kill': {
+          const pid = Number(args[0]);
+          if (!pid) return { error: 'Cú pháp: kill <PID>  (dùng lệnh ps để xem PID)' };
+          if (this.wm && this.wm.close(pid)) {
+            return { output: `Đã kết thúc tiến trình PID ${pid}.` };
+          }
+          return { error: `Không tìm thấy tiến trình PID ${pid}.` };
+        }
+
+        case 'open':
+        case 'edit': {
+          if (!args[0]) return { error: `Cú pháp: ${cmd} <đường_dẫn_tệp>` };
+          const target = resolve(args[0]);
+          if (!this.vfs.exists(target)) {
+            if (cmd === 'edit') this.vfs.writeFile(target, '');
+            else return { error: `Không tìm thấy: ${target}` };
+          }
+          if (this.os?.openPath) {
+            this.os.openPath(target, cmd === 'edit' ? 'editor' : null);
+          }
+          return { output: `Đã mở ${target}` };
+        }
+
+        case 'calc': {
+          const expr = args.join(' ') || stdin;
+          const val = evalMath(expr);
+          return { output: String(val) };
+        }
+
+        case 'js': {
+          const code = args.join(' ') || stdin;
+          if (!code.trim()) return { error: 'Cú pháp: js <mã JavaScript>' };
+          const wrapped = code.includes('return ') || code.includes('console.')
+            ? code
+            : `return (${code});`;
+          const res = await runSandboxedJS(wrapped, 3000);
+          const lines = (res.logs || []).map((l) => l.text);
+          if (!res.ok) return { error: (lines.length ? lines.join('\n') + '\n' : '') + 'Lỗi: ' + res.error };
+          if (res.result !== undefined) lines.push(`=> ${res.result}`);
+          return { output: lines.join('\n') || '(đã chạy xong)' };
+        }
+
+        case 'neofetch': {
+          const cfg = this.os?.getSettings?.() || {};
+          const st = this.vfs.getUsageStats();
+          const procs = this.wm ? this.wm.getAll().length : 0;
+          const resStr = typeof window !== 'undefined' ? `${window.innerWidth}x${window.innerHeight}` : 'headless';
+          return {
+            output: [
+              '   _  __               ____  ____   ' + `  ${cfg.username || 'Người dùng'}@${cfg.hostname || 'novaos-pc'}`,
+              '  / |/ /__  _  _____ _/ __ \\/ __/   ' + '  --------------------------',
+              ' /    / _ \\| |/ / _ `/ /_/ /\\ \\     ' + '  OS      : NovaOS 2.0 WebPC',
+              '/_/|_/\\___/|___/\\_,_/\\____/___/     ' + `  Màn hình: ${resStr}`,
+              '                                    ' + `  Tiến trình: ${procs} cửa sổ đang mở`,
+              '                                    ' + `  Lưu trữ : ${formatBytes(st.totalBytes)} (${st.files} tệp)`,
+              '                                    ' + `  Giao diện: ${cfg.theme === 'light' ? 'Sáng' : 'Tối'} (${cfg.accent || 'amber'})`
+            ].join('\n')
+          };
+        }
+
+        default:
+          return { error: `Không tìm thấy lệnh "${cmd}". Gõ "help" để xem danh sách lệnh.` };
+      }
+    } catch (err) {
+      return { error: err.message || String(err) };
+    }
+  }
+}
