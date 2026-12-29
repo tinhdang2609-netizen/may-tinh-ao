@@ -13,7 +13,11 @@ import { openWord, openSheet, openCalendarApp, openToolbox } from './apps-office
 import { openMusic, openCamera, openWeather, openArcade, fetchLiveWeather, weatherCodeText } from './apps-media.js';
 import { openCalculator, openPaint, openNotes, openTaskManager, openViewer, openSettings } from './apps-tools.js';
 import { openLinuxVM, openKeynote, openAppStore, openPomodoro, openKanban, openTyping, openDiff } from './apps-pro.js';
-import { openSkillHub, routeSkillQuery } from './skills-hub.js';
+import {
+  openSkillHub, openLiveWebApp, routeSkillQuery,
+  SKILLS_AGENTS_CATALOG, LIVE_WEB_APPS, PINNED_SKILLS_KEY,
+  getPinnedSkills, togglePinnedSkill, activateSkill
+} from './skills-hub.js';
 
 const SETTINGS_KEY = 'novaos_settings_v3';
 const STICKY_KEY = 'novaos_sticky_v1';
@@ -276,10 +280,12 @@ class NovaOS {
     put('power-logo', 'macMark', 48);
     put('about-mac-emblem', 'macMark', 44);
     put('mb-apple', 'macMark', 16);
+    put('mb-skills-icon', 'sparkles', 13);
     put('mb-battery-icon', 'battery', 16);
     put('mb-wifi-icon', navigator.onLine ? 'wifi' : 'wifiOff', 14);
     put('mb-spotlight', 'search', 14);
     put('mb-quick', 'controlCenter', 15);
+    put('pc-ico-skills', 'sparkles', 13);
     put('pc-ico-cursor', 'cursor', 14);
     put('btn-start', 'grid', 20);
     put('btn-search-tb', 'search', 18);
@@ -287,6 +293,7 @@ class NovaOS {
     put('start-search-icon', 'search', 16);
     put('lp-search-icon', 'search', 17);
     put('spotlight-icon', 'search', 18);
+    put('sl-icon', 'sparkles', 18);
     put('btn-start-lock', 'lock', 16);
     put('btn-start-restart', 'refresh', 16);
     put('btn-start-shutdown', 'power', 16);
@@ -386,6 +393,8 @@ class NovaOS {
     });
     document.getElementById('widget-weather-card').addEventListener('click', () => this.openApp('weather'));
     document.getElementById('widget-sys-card').addEventListener('click', () => this.openApp('taskmgr'));
+    document.getElementById('w-skills-manage').addEventListener('click', () => this.openSkillLauncher());
+    this._renderPinnedSkillsWidget();
 
     fetchLiveWeather(21.0285, 105.8542).then((data) => {
       const cur = data?.current;
@@ -398,6 +407,33 @@ class NovaOS {
 
     this._updateSysWidget();
     setInterval(() => this._updateSysWidget(), 3500);
+  }
+
+  onPinnedSkillsChanged() {
+    this._renderPinnedSkillsWidget();
+    const sl = document.getElementById('skill-launcher');
+    if (sl && !sl.classList.contains('hidden')) {
+      this._renderSkillLauncher(document.getElementById('sl-input').value);
+    }
+  }
+
+  _renderPinnedSkillsWidget() {
+    const wrap = document.getElementById('w-skills-chips');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    const pinned = getPinnedSkills()
+      .map((id) => SKILLS_AGENTS_CATALOG.find((s) => s.id === id))
+      .filter(Boolean)
+      .slice(0, 6);
+    for (const sk of pinned) {
+      const shortName = sk.name.replace(/\s*\([^)]*\)/g, '').slice(0, 20);
+      wrap.appendChild(h('button', {
+        type: 'button',
+        class: `w-skill-chip ${sk.liveUrl ? 'is-live' : ''}`,
+        title: `${sk.name} — bấm 1 chạm để ${sk.liveUrl ? 'mở Web App' : 'kích hoạt'}`,
+        onClick: () => activateSkill(this, sk)
+      }, sk.liveUrl ? '● ' : '⚡ ', shortName));
+    }
   }
 
   _updateSysWidget() {
@@ -653,13 +689,13 @@ class NovaOS {
           type: 'button', class: 'spot-row',
           onClick: () => {
             document.getElementById('spotlight-backdrop').classList.add('hidden');
-            this.openApp('skillhub', { skillId: sk.id, query: '' });
+            activateSkill(this, sk);
           }
         },
           appIconEl('skillhub', 26),
           h('div', { class: 'spot-meta' },
             h('strong', null, `${sk.name} (${sk.id})`),
-            h('small', null, `${sk.hasAgent ? 'Skill + Agent' : 'Skill'} • ${sk.group}${sk.liveUrl ? ' • Web App Live' : ''}`)
+            h('small', null, `${sk.liveUrl ? 'Chạm chạy Web App ngay' : 'Chạm chép lệnh kích hoạt'} • ${sk.group}`)
           )
         ));
       }
@@ -672,6 +708,118 @@ class NovaOS {
       }
     }
     if (!resEl.childNodes.length) resEl.appendChild(h('div', { class: 'empty-state' }, h('p', null, 'Không tìm thấy kết quả nào khớp.')));
+  }
+
+  openSkillLauncher() {
+    const bd = document.getElementById('skill-launcher');
+    const wasHidden = bd.classList.contains('hidden');
+    this.closeFlyouts();
+    if (!wasHidden) return;
+    bd.classList.remove('hidden');
+    const inp = document.getElementById('sl-input');
+    inp.value = '';
+    this._renderSkillLauncher('');
+    setTimeout(() => inp.focus(), 20);
+  }
+
+  _renderSkillLauncher(raw) {
+    const q = String(raw || '').trim();
+    const liveWrap = document.getElementById('sl-live-chips');
+    const pinWrap = document.getElementById('sl-pinned-chips');
+    const resEl = document.getElementById('sl-results');
+    const pinnedIds = getPinnedSkills();
+    const pinnedSet = new Set(pinnedIds);
+
+    liveWrap.innerHTML = '';
+    for (const app of LIVE_WEB_APPS) {
+      liveWrap.appendChild(h('button', {
+        type: 'button', class: 'sl-chip sl-chip-live',
+        onClick: () => {
+          document.getElementById('skill-launcher').classList.add('hidden');
+          openLiveWebApp(this, app);
+        }
+      }, '● ', app.name.split(' (')[0]));
+    }
+
+    pinWrap.innerHTML = '';
+    const pinnedItems = pinnedIds.map((id) => SKILLS_AGENTS_CATALOG.find((s) => s.id === id)).filter(Boolean);
+    if (!pinnedItems.length) {
+      pinWrap.appendChild(h('span', { class: 'sl-empty-hint' }, 'Chưa ghim skill nào — bấm ☆ ở danh sách dưới để ghim.'));
+    } else {
+      for (const sk of pinnedItems) {
+        pinWrap.appendChild(h('button', {
+          type: 'button', class: `sl-chip ${sk.liveUrl ? 'sl-chip-live' : ''}`,
+          onClick: () => {
+            document.getElementById('skill-launcher').classList.add('hidden');
+            activateSkill(this, sk);
+          }
+        }, '★ ', sk.name.replace(/\s*\([^)]*\)/g, '')));
+      }
+    }
+
+    resEl.innerHTML = '';
+    const list = q ? routeSkillQuery(q).matches.slice(0, 14) : SKILLS_AGENTS_CATALOG;
+    this._lastLauncherMatches = list;
+
+    if (!list.length) {
+      resEl.appendChild(h('div', { class: 'empty-state' }, h('p', null, `Không tìm thấy Skill nào khớp "${q}".`)));
+      return;
+    }
+
+    for (const sk of list) {
+      const isPin = pinnedSet.has(sk.id);
+      const row = h('div', {
+        class: 'spot-row sl-row',
+        role: 'button',
+        tabindex: '0',
+        onClick: () => {
+          document.getElementById('skill-launcher').classList.add('hidden');
+          activateSkill(this, sk);
+        }
+      },
+        h('div', { class: 'spot-meta sl-row-meta' },
+          h('strong', null,
+            sk.name,
+            ' ',
+            h('span', { class: `sh-badge ${sk.liveUrl ? 'live' : (sk.hasAgent ? 'agent' : '')}` }, sk.liveUrl ? 'Web App' : (sk.hasAgent ? 'Agent' : 'Skill'))
+          ),
+          h('small', null, `${sk.id} • ${sk.group}`)
+        ),
+        h('div', { class: 'sl-acts' },
+          h('button', {
+            type: 'button',
+            class: 'btn btn-primary btn-sm',
+            onClick: (e) => {
+              e.stopPropagation();
+              document.getElementById('skill-launcher').classList.add('hidden');
+              activateSkill(this, sk);
+            }
+          }, sk.liveUrl ? 'Chạy' : 'Kích hoạt'),
+          sk.localApp && sk.localApp !== 'skillhub' && !sk.liveUrl ? h('button', {
+            type: 'button',
+            class: 'btn btn-ghost btn-sm',
+            title: 'Mở công cụ tích hợp trên Mac',
+            onClick: (e) => {
+              e.stopPropagation();
+              document.getElementById('skill-launcher').classList.add('hidden');
+              activateSkill(this, sk, { mode: 'local' });
+            }
+          }, 'Công cụ') : null,
+          h('button', {
+            type: 'button',
+            class: `sl-pin-btn ${isPin ? 'pinned' : ''}`,
+            title: isPin ? 'Bỏ ghim yêu thích' : 'Ghim lên đầu',
+            onClick: (e) => {
+              e.stopPropagation();
+              const r = togglePinnedSkill(sk.id);
+              this.onPinnedSkillsChanged();
+              this.toast(r.pinned ? `★ Đã ghim "${sk.id}"` : `Đã bỏ ghim "${sk.id}"`);
+            }
+          }, isPin ? '★' : '☆')
+        )
+      );
+      resEl.appendChild(row);
+    }
   }
 
   _renderTaskbar() {
@@ -823,6 +971,7 @@ class NovaOS {
     for (const fid of flyouts) document.getElementById(fid).classList.add('hidden');
     document.getElementById('context-menu').classList.add('hidden');
     document.getElementById('spotlight-backdrop').classList.add('hidden');
+    document.getElementById('skill-launcher').classList.add('hidden');
     document.getElementById('launchpad').classList.add('hidden');
     document.getElementById('btn-start').setAttribute('aria-expanded', String(id === 'start-menu' && wasHidden));
     if (wasHidden) {
@@ -837,7 +986,7 @@ class NovaOS {
   }
 
   closeFlyouts() {
-    for (const fid of ['start-menu', 'quick-settings', 'calendar-popup', 'notif-center', 'context-menu', 'spotlight-backdrop', 'about-mac-backdrop']) {
+    for (const fid of ['start-menu', 'quick-settings', 'calendar-popup', 'notif-center', 'context-menu', 'spotlight-backdrop', 'skill-launcher', 'about-mac-backdrop']) {
       document.getElementById(fid).classList.add('hidden');
     }
     document.getElementById('btn-start').setAttribute('aria-expanded', 'false');
@@ -976,6 +1125,7 @@ class NovaOS {
     localStorage.removeItem(STICKY_KEY);
     localStorage.removeItem(ICON_POS_KEY);
     localStorage.removeItem(INSTALLED_KEY);
+    localStorage.removeItem(PINNED_SKILLS_KEY);
     this.settings = { ...DEFAULT_SETTINGS };
     this.iconPositions = {};
     this.installedStoreApps = [];
@@ -985,11 +1135,16 @@ class NovaOS {
     this._renderDesktop();
     this._renderTaskbar();
     this._renderLaunchpad('');
+    this._renderPinnedSkillsWidget();
     this.toast('Đã khôi phục macOS Nova 3.0 về cài đặt gốc.');
   }
 
   _bindChrome() {
     // PC Hardware Helper Bar (on mobile/tablet)
+    document.getElementById('pc-btn-skills').addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.openSkillLauncher();
+    });
     document.getElementById('pc-btn-trackpad').addEventListener('click', () => {
       this.trackpad.toggle();
       this._syncPcBar();
@@ -1077,6 +1232,7 @@ class NovaOS {
       ]);
     });
 
+    document.getElementById('mb-skills').addEventListener('click', (e) => { e.stopPropagation(); this.openSkillLauncher(); });
     document.getElementById('mb-spotlight').addEventListener('click', (e) => { e.stopPropagation(); this.openSpotlight(); });
     document.getElementById('mb-quick').addEventListener('click', (e) => { e.stopPropagation(); this.toggleFlyout('quick-settings'); });
     document.getElementById('mb-clock').addEventListener('click', (e) => { e.stopPropagation(); this.toggleFlyout('calendar-popup'); });
@@ -1108,6 +1264,23 @@ class NovaOS {
     document.getElementById('spotlight-input').addEventListener('input', (e) => this._renderSpotlight(e.target.value));
     document.getElementById('spotlight-backdrop').addEventListener('click', (e) => {
       if (e.target.id === 'spotlight-backdrop') e.target.classList.add('hidden');
+    });
+
+    const slInput = document.getElementById('sl-input');
+    slInput.addEventListener('input', (e) => this._renderSkillLauncher(e.target.value));
+    slInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && this._lastLauncherMatches?.length) {
+        e.preventDefault();
+        document.getElementById('skill-launcher').classList.add('hidden');
+        activateSkill(this, this._lastLauncherMatches[0]);
+      }
+    });
+    document.getElementById('sl-open-hub').addEventListener('click', () => {
+      document.getElementById('skill-launcher').classList.add('hidden');
+      this.openApp('skillhub', { query: slInput.value.trim() });
+    });
+    document.getElementById('skill-launcher').addEventListener('click', (e) => {
+      if (e.target.id === 'skill-launcher') e.target.classList.add('hidden');
     });
 
     document.getElementById('btn-task-view').addEventListener('click', () => {
@@ -1263,7 +1436,9 @@ class NovaOS {
     });
 
     document.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); this.openSpotlight(); }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); this.openSkillLauncher(); }
+      else if (e.altKey && e.key.toLowerCase() === 's') { e.preventDefault(); this.openSkillLauncher(); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); this.openSpotlight(); }
       else if (e.altKey && e.key === 'Tab') {
         e.preventDefault();
         const tv = document.getElementById('task-view');

@@ -1215,6 +1215,68 @@ button.widget-card:hover { border-color: var(--accent); transform: translateY(-1
 .sh-prompt-in { min-height: 76px; font-size: 12.5px; }
 .sh-live-url { font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* 1-Tap Quick Skill Activation: Menu Bar Pill, Phone Bar Accent, Desktop Widget & Launcher Modal */
+.mb-skills-btn {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.34), rgba(14, 165, 233, 0.32));
+  border: 1px solid rgba(125, 211, 252, 0.42);
+  font-weight: 600;
+  padding: 2px 9px;
+}
+.mb-skills-btn:hover { background: linear-gradient(135deg, rgba(99, 102, 241, 0.55), rgba(14, 165, 233, 0.5)); }
+.pc-bar-accent {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.45), rgba(14, 165, 233, 0.42));
+  border-color: rgba(125, 211, 252, 0.55);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.widget-skills { display: flex; flex-direction: column; gap: 8px; }
+.w-skills-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; }
+.w-skills-more {
+  border: 0; background: transparent; color: var(--accent); cursor: pointer;
+  font-size: 11.5px; font-weight: 600; padding: 2px 4px; border-radius: 5px;
+}
+.w-skills-more:hover { background: var(--accent-soft); }
+.w-skills-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.w-skill-chip {
+  border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface-elev); color: var(--text);
+  padding: 4px 8px; font-size: 11.5px; font-weight: 500; cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+.w-skill-chip:hover { border-color: var(--accent); background: var(--accent-soft); }
+.w-skill-chip.is-live { border-color: rgba(52, 211, 153, 0.45); color: #6ee7b7; }
+:root[data-theme="light"] .w-skill-chip.is-live { color: #047857; }
+
+.skill-launcher-box { width: min(670px, 100%); }
+.sl-quick-strip {
+  padding: 9px 14px; border-bottom: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.sl-strip-label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.3px; }
+.sl-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sl-chip {
+  padding: 5px 10px; border-radius: 99px;
+  border: 1px solid var(--border-strong); background: var(--surface-elev);
+  color: var(--text); font-size: 12px; font-weight: 500; cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease, transform 100ms ease;
+}
+.sl-chip:hover { border-color: var(--accent); background: var(--accent-soft); transform: translateY(-1px); }
+.sl-chip-live { border-color: rgba(52, 211, 153, 0.45); background: rgba(16, 185, 129, 0.14); color: #6ee7b7; }
+:root[data-theme="light"] .sl-chip-live { color: #047857; }
+.sl-empty-hint { font-size: 12px; color: var(--text-muted); }
+.sl-results { max-height: 290px; }
+.sl-row { justify-content: space-between; width: 100%; }
+.sl-row-meta { flex: 1; }
+.sl-acts { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+.sl-pin-btn {
+  width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--border);
+  background: transparent; color: var(--text-muted); font-size: 15px;
+  display: grid; place-items: center; cursor: pointer; flex-shrink: 0;
+}
+.sl-pin-btn:hover { border-color: #fbbf24; color: #fbbf24; }
+.sl-pin-btn.pinned { background: rgba(250, 204, 21, 0.16); border-color: rgba(250, 204, 21, 0.55); color: #facc15; }
+
 /* Responsive Phone / Tablet — ONLY active when user picks "Tự động" (not in 1280px PC Display Mode!) */
 @media (max-width: 900px) {
   :root:not(.pc-scaled) .desktop-widgets { display: none; }

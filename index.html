@@ -36,6 +36,7 @@
           <button type="button" class="mb-btn mb-hide-sm" id="mb-menu-window">Cửa sổ</button>
         </div>
         <div class="mb-right">
+          <button type="button" class="mb-btn mb-skills-btn" id="mb-skills" title="Kích hoạt nhanh Skill (Alt+S)" aria-label="Kích hoạt nhanh Skill"><span id="mb-skills-icon"></span><span>Skill</span></button>
           <span class="mb-status-item mb-hide-sm" id="mb-battery-wrap"><span id="mb-battery-pct">100%</span><span id="mb-battery-icon"></span></span>
           <span class="mb-status-item mb-hide-sm" id="mb-wifi-icon"></span>
           <button type="button" class="mb-btn" id="mb-spotlight" title="Tìm kiếm Spotlight (Ctrl+K)" aria-label="Spotlight"></button>
@@ -103,6 +104,14 @@
             </div>
           </button>
 
+          <div class="widget-card widget-skills" id="widget-skills-card">
+            <div class="w-skills-head">
+              <span>Skill ghim nhanh ⭐</span>
+              <button type="button" class="w-skills-more" id="w-skills-manage" title="Mở bảng kích hoạt nhanh Skill">Tất cả 40 →</button>
+            </div>
+            <div id="w-skills-chips" class="w-skills-chips"></div>
+          </div>
+
           <div class="widget-card widget-sticky">
             <div class="w-sticky-head"><span>Ghi chú dán nhanh</span></div>
             <textarea id="w-sticky-text" class="w-sticky-text" placeholder="Ghi nhanh ý tưởng, việc cần làm..."></textarea>
@@ -148,6 +157,27 @@
             <kbd class="spotlight-kbd">ESC</kbd>
           </div>
           <div id="spotlight-results" class="spotlight-results"></div>
+        </div>
+      </div>
+
+      <!-- 1-Tap Quick Skill & Agent Launcher (Alt+S / ⚡ Skill) -->
+      <div id="skill-launcher" class="spotlight-backdrop hidden" role="dialog" aria-modal="true" aria-label="Kích hoạt nhanh Skill và Agent">
+        <div class="spotlight-box skill-launcher-box">
+          <div class="spotlight-input-row">
+            <span id="sl-icon"></span>
+            <input type="search" id="sl-input" class="spotlight-input" placeholder="Gõ nhanh để chạy Skill (vd: topik, shipper, thu chi, video, web, apk)..." autocomplete="off">
+            <button type="button" class="btn btn-ghost btn-sm" id="sl-open-hub">Mở Hub</button>
+            <kbd class="spotlight-kbd">ESC</kbd>
+          </div>
+          <div class="sl-quick-strip">
+            <div class="sl-strip-label">6 Web App chạy trực tiếp</div>
+            <div id="sl-live-chips" class="sl-chips"></div>
+          </div>
+          <div class="sl-quick-strip">
+            <div class="sl-strip-label">Skill yêu thích (★) — Chạm 1 phát là chạy</div>
+            <div id="sl-pinned-chips" class="sl-chips"></div>
+          </div>
+          <div id="sl-results" class="spotlight-results sl-results"></div>
         </div>
       </div>
 
@@ -336,10 +366,11 @@
 
   <!-- Compact MacBook Hardware Helper Bar (visible on phones/tablets below scaled MacBook display) -->
   <div id="pc-bar" class="pc-bar" role="toolbar" aria-label="Điều khiển màn hình PC MacBook">
-    <button type="button" class="pc-bar-btn" id="pc-btn-trackpad"><span id="pc-ico-cursor"></span><span>Chuột Trackpad</span></button>
+    <button type="button" class="pc-bar-btn pc-bar-accent" id="pc-btn-skills" title="Kích hoạt nhanh Skill (Alt+S)"><span id="pc-ico-skills"></span><span>Skill</span></button>
+    <button type="button" class="pc-bar-btn" id="pc-btn-trackpad"><span id="pc-ico-cursor"></span><span>Trackpad</span></button>
     <button type="button" class="pc-bar-btn active" id="pc-btn-mode"><span>PC 1280px</span></button>
     <button type="button" class="pc-bar-btn" id="pc-btn-zoom"><span>Phóng to</span></button>
-    <button type="button" class="pc-bar-btn" id="pc-btn-fs"><span>Toàn màn hình</span></button>
+    <button type="button" class="pc-bar-btn" id="pc-btn-fs"><span>Full</span></button>
   </div>
 
   <noscript>

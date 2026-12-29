@@ -110,14 +110,31 @@ assert.ok((await sh.execute('neofetch')).output.includes('macOS Nova 3.0'));
 assert.ok((await sh.execute('skills topik')).output.includes('so-tay-topik'));
 assert.ok((await sh.execute('agents')).output.includes('virtual-pc-builder'));
 
-// 7. Skill & Agent Hub Parity Check (40 Skills + 19 Custom Agents + Auto-Router)
-const { SKILLS_AGENTS_CATALOG, LIVE_WEB_APPS, routeSkillQuery } = await import('../js/skills-hub.js');
+// 7. Skill & Agent Hub Parity Check (40 Skills + 19 Custom Agents + Auto-Router + 1-Tap Pin/Activate)
+const {
+  SKILLS_AGENTS_CATALOG, LIVE_WEB_APPS, routeSkillQuery,
+  getPinnedSkills, togglePinnedSkill, activateSkill
+} = await import('../js/skills-hub.js');
 assert.equal(SKILLS_AGENTS_CATALOG.length, 40, 'Expected 40 skills in SKILLS_AGENTS_CATALOG');
 assert.equal(new Set(SKILLS_AGENTS_CATALOG.map((s) => s.id)).size, 40, 'Duplicate skill slug detected');
 assert.equal(SKILLS_AGENTS_CATALOG.filter((s) => s.hasAgent).length, 19, 'Expected 19 custom agents');
 assert.equal(LIVE_WEB_APPS.length, 6, 'Expected 6 live GitHub Pages web apps');
 assert.equal(routeSkillQuery('ôn thi topik').primary?.id, 'so-tay-topik');
 assert.equal(routeSkillQuery('tạo web máy tính ảo').primary?.id, 'virtual-pc-builder');
+
+const pinStore = makeMemoryStorage();
+assert.ok(getPinnedSkills(pinStore).includes('so-tay-topik'));
+assert.equal(togglePinnedSkill('ponytail', pinStore).pinned, true);
+assert.ok(getPinnedSkills(pinStore).includes('ponytail'));
+assert.equal(togglePinnedSkill('ponytail', pinStore).pinned, false);
+let openedApp = null;
+const actLocal = activateSkill({ openApp: (id) => { openedApp = id; }, toast: () => {} }, 'ponytail', { mode: 'local' });
+assert.equal(actLocal.action, 'local');
+assert.equal(openedApp, 'editor');
+let fallbackHub = null;
+const actHub = activateSkill({ openApp: (id, o) => { fallbackHub = `${id}:${o?.skillId}`; }, toast: () => {} }, 'ponytail');
+assert.equal(actHub.action, 'hub');
+assert.equal(fallbackHub, 'skillhub:ponytail');
 
 // 8. Static Integrity Check (DOM IDs + Stroke Icons + All 26 App Icons + Linux ISO)
 assert.ok(fs.existsSync('images/linux4.iso') && fs.statSync('images/linux4.iso').size > 1_000_000, 'Expected images/linux4.iso (>1MB)');

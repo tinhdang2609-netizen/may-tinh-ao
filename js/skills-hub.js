@@ -355,6 +355,69 @@ export function routeSkillQuery(rawQuery) {
 }
 
 // ============================================================================
+// PINNED SKILLS (⭐) & 1-TAP UNIVERSAL SKILL ACTIVATOR
+// ============================================================================
+export const PINNED_SKILLS_KEY = 'novaos_pinned_skills_v1';
+export const DEFAULT_PINNED_SKILLS = [
+  'so-tay-topik',
+  'english-my-tu-dau',
+  'so-tuyen-shipper',
+  'expense-tracker',
+  'event-web-builder',
+  'virtual-pc-builder'
+];
+
+export function getPinnedSkills(storage = typeof localStorage !== 'undefined' ? localStorage : null) {
+  const valid = new Set(SKILLS_AGENTS_CATALOG.map((s) => s.id));
+  try {
+    const raw = storage?.getItem?.(PINNED_SKILLS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed.filter((id) => valid.has(id));
+    }
+  } catch { /* ignore */ }
+  return [...DEFAULT_PINNED_SKILLS];
+}
+
+export function togglePinnedSkill(id, storage = typeof localStorage !== 'undefined' ? localStorage : null) {
+  const cur = getPinnedSkills(storage);
+  const exists = cur.includes(id);
+  const next = exists ? cur.filter((x) => x !== id) : [id, ...cur];
+  try { storage?.setItem?.(PINNED_SKILLS_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+  return { pinned: !exists, list: next };
+}
+
+export function activateSkill(os, skillOrId, { mode = 'auto' } = {}) {
+  const item = typeof skillOrId === 'string'
+    ? (SKILLS_AGENTS_CATALOG.find((s) => s.id === skillOrId) || LIVE_WEB_APPS.find((w) => w.id === skillOrId))
+    : skillOrId;
+  if (!item) return { action: 'none' };
+
+  const liveUrl = item.liveUrl || item.url;
+  if (mode === 'local' && item.localApp && item.localApp !== 'skillhub') {
+    os.openApp?.(item.localApp);
+    return { action: 'local', app: item.localApp };
+  }
+  if ((mode === 'auto' || mode === 'live') && liveUrl) {
+    openLiveWebApp(os, { id: item.id, name: item.name, url: liveUrl });
+    os.toast?.(`Đang mở ${item.name}...`);
+    return { action: 'live', url: liveUrl };
+  }
+
+  const promptText = (item.samplePrompt || `Hãy dùng skill ${item.id} cho: `).trim();
+  const clip = typeof navigator !== 'undefined' ? navigator.clipboard : null;
+  if (clip?.writeText) {
+    clip.writeText(promptText).then(
+      () => os.toast?.(`⚡ Đã kích hoạt & chép lệnh "${item.id}" — dán vào Antigravity!`),
+      () => os.openApp?.('skillhub', { skillId: item.id })
+    );
+    return { action: 'copy', prompt: promptText };
+  }
+  os.openApp?.('skillhub', { skillId: item.id });
+  return { action: 'hub', id: item.id };
+}
+
+// ============================================================================
 // LAUNCH ANY LIVE GITHUB PAGES WEB APP IN ITS OWN FLOATING MACOS WINDOW
 // ============================================================================
 export function openLiveWebApp(os, { id, name, url }) {
@@ -388,8 +451,9 @@ export function openLiveWebApp(os, { id, name, url }) {
 // SKILL & AGENT HUB APP (ALL 40 SKILLS + 19 CUSTOM AGENTS + 6 LIVE WEB APPS)
 // ============================================================================
 export function openSkillHub(os, opts = {}) {
-  const GROUPS = [
+  const buildGroups = () => [
     { key: 'ALL', label: `Tất cả (${SKILLS_AGENTS_CATALOG.length})` },
+    { key: 'PINNED', label: `Đã ghim ⭐ (${getPinnedSkills().length})` },
     { key: 'LIVE', label: `Web App chạy ngay (${LIVE_WEB_APPS.length})` },
     { key: 'AGENT', label: `Custom Agent (${SKILLS_AGENTS_CATALOG.filter((s) => s.hasAgent).length})` },
     { key: 'DEFAULT', label: `Mặc định bật (${SKILLS_AGENTS_CATALOG.filter((s) => s.alwaysOn).length})` },
@@ -414,7 +478,11 @@ export function openSkillHub(os, opts = {}) {
 
   function getFilteredList() {
     let base = SKILLS_AGENTS_CATALOG;
-    if (activeFilter === 'AGENT') base = base.filter((s) => s.hasAgent);
+    if (activeFilter === 'PINNED') {
+      const pinned = getPinnedSkills();
+      base = pinned.map((id) => SKILLS_AGENTS_CATALOG.find((s) => s.id === id)).filter(Boolean);
+    }
+    else if (activeFilter === 'AGENT') base = base.filter((s) => s.hasAgent);
     else if (activeFilter === 'DEFAULT') base = base.filter((s) => s.alwaysOn);
     else if (activeFilter.startsWith('G:')) base = base.filter((s) => s.group === activeFilter.slice(2));
     else if (activeFilter === 'LIVE') base = base.filter((s) => Boolean(s.liveUrl));
@@ -465,19 +533,19 @@ export function openSkillHub(os, opts = {}) {
       h('div', { class: 'settings-row' },
         h('button', {
           type: 'button', class: 'btn btn-primary btn-sm',
-          onClick: () => { selectedId = primary.id; renderDetail(); }
-        }, 'Xem chi tiết'),
-        primary.liveUrl ? h('button', {
+          onClick: () => activateSkill(os, primary)
+        }, primary.liveUrl ? 'Chạy Web App ngay' : 'Kích hoạt ngay'),
+        h('button', {
           type: 'button', class: 'btn btn-ghost btn-sm',
-          onClick: () => openLiveWebApp(os, { id: primary.id, name: primary.name, url: primary.liveUrl })
-        }, 'Mở Web App') : null
+          onClick: () => { selectedId = primary.id; renderDetail(); }
+        }, 'Xem chi tiết')
       )
     );
   }
 
   function renderSidebar() {
     sidebarEl.innerHTML = '';
-    for (const g of GROUPS) {
+    for (const g of buildGroups()) {
       sidebarEl.appendChild(h('button', {
         type: 'button',
         class: `exp-side-btn ${activeFilter === g.key ? 'active' : ''}`,
@@ -486,8 +554,16 @@ export function openSkillHub(os, opts = {}) {
     }
   }
 
+  function onTogglePin(id) {
+    const res = togglePinnedSkill(id);
+    os.onPinnedSkillsChanged?.();
+    os.toast(res.pinned ? `⭐ Đã ghim "${id}" vào danh sách kích hoạt nhanh` : `Đã bỏ ghim "${id}"`);
+    renderAll();
+  }
+
   function renderGrid() {
     gridEl.innerHTML = '';
+    const pinnedSet = new Set(getPinnedSkills());
 
     if (activeFilter === 'LIVE' && !query.trim()) {
       for (const app of LIVE_WEB_APPS) {
@@ -516,14 +592,21 @@ export function openSkillHub(os, opts = {}) {
     }
 
     for (const item of list) {
-      gridEl.appendChild(h('button', {
-        type: 'button',
+      const isPin = pinnedSet.has(item.id);
+      gridEl.appendChild(h('div', {
         class: `sh-card ${selectedId === item.id ? 'selected' : ''}`,
+        role: 'button',
+        tabindex: '0',
         onClick: () => { selectedId = item.id; renderGrid(); renderDetail(); }
       },
         h('div', { class: 'sh-card-top' },
           h('strong', null, item.name),
-          h('span', { class: 'mono sh-slug' }, item.id)
+          h('button', {
+            type: 'button',
+            class: `sl-pin-btn ${isPin ? 'pinned' : ''}`,
+            title: isPin ? 'Bỏ ghim yêu thích' : 'Ghim lên kích hoạt nhanh',
+            onClick: (e) => { e.stopPropagation(); onTogglePin(item.id); }
+          }, isPin ? '★' : '☆')
         ),
         h('div', { class: 'sh-badges' },
           h('span', { class: 'sh-badge' }, item.group),
@@ -540,6 +623,7 @@ export function openSkillHub(os, opts = {}) {
     const item = SKILLS_AGENTS_CATALOG.find((s) => s.id === selectedId) || SKILLS_AGENTS_CATALOG[0];
     if (!item) return;
 
+    const isPin = getPinnedSkills().includes(item.id);
     const taskIn = h('textarea', {
       class: 'notes-body-input sh-prompt-in',
       placeholder: 'Nhập nhanh yêu cầu của bạn (tùy chọn) để ghép thành lệnh gọi chuẩn dán vào Antigravity...'
@@ -554,7 +638,14 @@ export function openSkillHub(os, opts = {}) {
     detailEl.innerHTML = '';
     detailEl.append(
       h('div', { class: 'sh-detail-head' },
-        h('h3', null, item.name),
+        h('div', { class: 'sh-card-top' },
+          h('h3', null, item.name),
+          h('button', {
+            type: 'button',
+            class: `btn btn-ghost btn-sm ${isPin ? 'active' : ''}`,
+            onClick: () => onTogglePin(item.id)
+          }, isPin ? '★ Đã ghim' : '☆ Ghim nhanh')
+        ),
         h('code', { class: 'mono sh-slug-pill' }, item.hasAgent ? `agent:${item.id} • user:${item.id}` : `skill:${item.id}`)
       ),
       h('div', { class: 'sh-badges' },
