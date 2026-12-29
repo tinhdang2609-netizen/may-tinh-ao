@@ -1141,6 +1141,80 @@ button.widget-card:hover { border-color: var(--accent); transform: translateY(-1
 .diff-line.del { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
 .diff-line.same { color: #94a3b8; }
 
+/* Skill & Agent Hub (40 Skills + 19 Agents + Live Web Apps) */
+.app-skillhub { display: flex; flex-direction: column; height: 100%; }
+.sh-hero {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 11px 14px;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.22), rgba(14, 165, 233, 0.18), rgba(245, 158, 11, 0.16));
+  border-bottom: 1px solid var(--border); flex-shrink: 0;
+}
+.sh-hero strong { display: block; font-size: 14.5px; }
+.sh-hero small { display: block; font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.sh-search-in { flex: 1; min-width: 200px; }
+.sh-router-result {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 7px 14px; background: var(--accent-soft); border-bottom: 1px solid var(--border); font-size: 12.5px;
+}
+.sh-body { flex: 1; min-height: 0; display: flex; }
+.sh-sidebar {
+  width: 206px; flex-shrink: 0; padding: 8px; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 3px;
+  border-right: 1px solid var(--border); background: var(--surface-elev);
+}
+.sh-grid {
+  flex: 1; min-width: 0; padding: 12px; overflow-y: auto;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  align-content: start; gap: 9px;
+}
+.sh-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 7px;
+  padding: 11px 12px; border-radius: 12px; text-align: left; cursor: pointer;
+  background: var(--surface-elev); border: 1px solid var(--border);
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+.sh-card:hover { border-color: var(--border-strong); background: var(--surface-hover); }
+.sh-card.selected { border-color: var(--accent); background: var(--accent-soft); }
+.sh-card-live { cursor: default; }
+.sh-card-top { width: 100%; display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.sh-card-top strong { font-size: 13px; line-height: 1.3; }
+.sh-slug { font-size: 10.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 115px; }
+.sh-card-desc {
+  margin: 0; font-size: 12px; color: var(--text-muted); line-height: 1.45;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.sh-card-acts { display: flex; gap: 6px; margin-top: auto; padding-top: 4px; }
+.sh-badges { display: flex; flex-wrap: wrap; gap: 4px; }
+.sh-badge {
+  padding: 2px 7px; border-radius: 99px; font-size: 10.5px; font-weight: 600;
+  background: var(--surface-hover); color: var(--text-muted); border: 1px solid var(--border);
+}
+.sh-badge.agent { background: rgba(99, 102, 241, 0.22); color: #a5b4fc; border-color: rgba(129, 140, 248, 0.4); }
+.sh-badge.live { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; border-color: rgba(52, 211, 153, 0.4); }
+.sh-badge.default { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border-color: rgba(251, 191, 36, 0.4); }
+:root[data-theme="light"] .sh-badge.agent { color: #4338ca; }
+:root[data-theme="light"] .sh-badge.live { color: #047857; }
+:root[data-theme="light"] .sh-badge.default { color: #b45309; }
+
+.sh-detail {
+  width: 315px; flex-shrink: 0; padding: 14px; overflow-y: auto;
+  border-left: 1px solid var(--border); background: var(--surface-elev);
+  display: flex; flex-direction: column; gap: 11px;
+}
+.sh-detail-head h3 { margin: 0 0 5px; font-size: 16px; }
+.sh-slug-pill {
+  display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11px;
+  background: var(--surface-solid); border: 1px solid var(--border); color: var(--accent);
+}
+.sh-detail-desc { margin: 0; font-size: 13px; line-height: 1.55; color: var(--text); }
+.sh-meta-box { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); }
+.sh-triggers { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 11.5px; color: var(--text-muted); }
+.sh-trig-chip { padding: 2px 7px; border-radius: 6px; background: var(--surface-solid); border: 1px solid var(--border); font-size: 11px; color: var(--text); }
+.sh-prompt-box { display: flex; flex-direction: column; gap: 7px; padding-top: 8px; border-top: 1px solid var(--border); }
+.sh-prompt-label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.sh-prompt-in { min-height: 76px; font-size: 12.5px; }
+.sh-live-url { font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 /* Responsive Phone / Tablet — ONLY active when user picks "Tự động" (not in 1280px PC Display Mode!) */
 @media (max-width: 900px) {
   :root:not(.pc-scaled) .desktop-widgets { display: none; }
@@ -1176,17 +1250,22 @@ button.widget-card:hover { border-color: var(--accent); transform: translateY(-1
   :root:not(.pc-scaled) .app-notes,
   :root:not(.pc-scaled) .app-settings,
   :root:not(.pc-scaled) .app-calapp,
-  :root:not(.pc-scaled) .kn-body { flex-direction: column; }
+  :root:not(.pc-scaled) .kn-body,
+  :root:not(.pc-scaled) .sh-body { flex-direction: column; }
   :root:not(.pc-scaled) .exp-sidebar,
   :root:not(.pc-scaled) .notes-sidebar,
   :root:not(.pc-scaled) .settings-nav,
   :root:not(.pc-scaled) .calapp-side,
-  :root:not(.pc-scaled) .kn-sidebar {
-    width: 100%; border-right: 0; border-left: 0; border-bottom: 1px solid var(--border); max-height: 165px;
+  :root:not(.pc-scaled) .kn-sidebar,
+  :root:not(.pc-scaled) .sh-sidebar,
+  :root:not(.pc-scaled) .sh-detail {
+    width: 100%; border-right: 0; border-left: 0; border-bottom: 1px solid var(--border); max-height: 185px;
   }
+  :root:not(.pc-scaled) .sh-detail { max-height: 240px; border-top: 1px solid var(--border); border-bottom: 0; }
   :root:not(.pc-scaled) .exp-sidebar-list,
   :root:not(.pc-scaled) .settings-nav,
-  :root:not(.pc-scaled) .kn-sidebar { flex-direction: row; overflow-x: auto; padding-bottom: 2px; }
+  :root:not(.pc-scaled) .kn-sidebar,
+  :root:not(.pc-scaled) .sh-sidebar { flex-direction: row; overflow-x: auto; padding-bottom: 2px; }
   :root:not(.pc-scaled) .exp-side-btn,
   :root:not(.pc-scaled) .settings-nav-btn { white-space: nowrap; flex-shrink: 0; }
   :root:not(.pc-scaled) .kn-thumb { min-width: 120px; min-height: 64px; flex-shrink: 0; }

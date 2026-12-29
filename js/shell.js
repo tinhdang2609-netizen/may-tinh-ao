@@ -464,9 +464,29 @@ export class ShellSession {
           return { output: `Đã ${val === 'on' ? 'bật' : 'tắt'} Desktop Widgets.` };
         }
 
+        case 'skills': {
+          const { SKILLS_AGENTS_CATALOG, routeSkillQuery } = await import('./skills-hub.js');
+          const q = args.join(' ').trim();
+          const list = q ? routeSkillQuery(q).matches : SKILLS_AGENTS_CATALOG;
+          if (!list.length) return { output: `Không tìm thấy skill nào khớp "${q}".` };
+          return {
+            output: `Danh sách Skill (${list.length}/${SKILLS_AGENTS_CATALOG.length}):\n` +
+              list.map((s) => `  ${s.id.padEnd(26)} [${s.hasAgent ? 'Agent' : 'Skill'}]  ${s.name}`).join('\n')
+          };
+        }
+
+        case 'agents': {
+          const { SKILLS_AGENTS_CATALOG } = await import('./skills-hub.js');
+          const list = SKILLS_AGENTS_CATALOG.filter((s) => s.hasAgent);
+          return {
+            output: `Custom Agent (${list.length}):\n` +
+              list.map((s) => `  ${s.id.padEnd(26)} ${s.name}${s.liveUrl ? '  [Web Live]' : ''}`).join('\n')
+          };
+        }
+
         case 'apps': {
           return {
-            output: 'Các ứng dụng (gõ openapp <mã>):\n  explorer, browser, word, sheet, keynote, editor, terminal, linuxvm, appstore, music, paint, camera, viewer, notes, calendar, weather, calculator, tools, arcade, taskmgr, settings'
+            output: 'Các ứng dụng (gõ openapp <mã>):\n  explorer, browser, word, sheet, keynote, editor, terminal, linuxvm, skillhub, appstore, music, paint, camera, viewer, notes, calendar, weather, calculator, tools, arcade, taskmgr, settings'
           };
         }
 

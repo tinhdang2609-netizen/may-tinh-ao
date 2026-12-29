@@ -17,6 +17,7 @@ export const APP_CATALOG = [
   { id: 'editor', name: 'Code Studio', icon: 'fileCode', category: 'Lập trình', pinned: true, desktop: true },
   { id: 'terminal', name: 'Terminal', icon: 'terminal', category: 'Lập trình', pinned: true, desktop: true },
   { id: 'linuxvm', name: 'Linux VM (x86)', icon: 'cpu', category: 'Hệ thống', pinned: true, desktop: true },
+  { id: 'skillhub', name: 'Skill & Agent Hub', icon: 'sparkles', category: 'Hệ thống', pinned: true, desktop: true },
   { id: 'appstore', name: 'App Store', icon: 'store', category: 'Hệ thống', pinned: true, desktop: true },
   { id: 'music', name: 'Nhạc', icon: 'music', category: 'Đa phương tiện', pinned: true, desktop: false },
   { id: 'paint', name: 'Paint Studio', icon: 'palette', category: 'Đa phương tiện', pinned: false, desktop: false },
@@ -687,6 +688,12 @@ export function openBrowser(os, opts = {}) {
   const bookmarks = [
     { label: 'Trang chủ', url: 'nova://home' },
     { label: 'Web nội bộ', url: 'file:///Projects/trang_mau.html' },
+    { label: 'Sổ Tay TOPIK', url: 'https://tinhdang2609-netizen.github.io/so-tay-topik/' },
+    { label: 'Tiếng Anh 0→C1', url: 'https://tinhdang2609-netizen.github.io/english-my-tu-dau/' },
+    { label: 'Sổ Tuyến Shipper', url: 'https://tinhdang2609-netizen.github.io/so-tuyen-shipper/' },
+    { label: 'Quản lý Thu Chi', url: 'https://tinhdang2609-netizen.github.io/quan-ly-thu-chi/' },
+    { label: 'Bầu Trời Sao', url: 'https://tinhdang2609-netizen.github.io/bau-troi-sao-su-kien/' },
+    { label: 'QuizFlash', url: 'https://tinhdang2609-netizen.github.io/quizflash-web/' },
     { label: 'Wikipedia VI', url: 'https://vi.m.wikipedia.org/wiki/Trang_Ch%C3%ADnh' },
     { label: 'Bản đồ OSM', url: 'https://www.openstreetmap.org/export/embed.html?bbox=105.78%2C20.97%2C105.90%2C21.06&layer=mapnik' },
     { label: 'Archive.org', url: 'https://archive.org/' }

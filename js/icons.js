@@ -345,6 +345,14 @@ const APP_ICON_SVGS = {
     <path d="M13 18h5M13 24h5M30 18h5M30 24h5M32.5 21.5v5" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
   </svg>`,
 
+  skillhub: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="sh_g" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse"><stop stop-color="#6366f1"/><stop offset=".55" stop-color="#0ea5e9"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs>
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="url(#sh_g)"/>
+    <path d="M24 11l3.2 9.2L36.5 23.5l-9.3 3.3L24 36l-3.2-9.2-9.3-3.3 9.3-3.3L24 11Z" fill="#ffffff"/>
+    <circle cx="35.5" cy="13.5" r="2.8" fill="#fde68a"/>
+    <circle cx="13.5" cy="34.5" r="2.2" fill="#bae6fd"/>
+  </svg>`,
+
   trash: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
     <path d="M10 14h28l-3 26a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4l-3-26Z" fill="#64748b"/>
     <path d="M8 12h32" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/>
@@ -435,7 +443,8 @@ const STROKE_PATHS = {
   cursor: '<path d="M5 3l14 9-6.5 1.8L9.5 21 5 3Z"/>',
   store: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/>',
   slide: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M8 21h8"/>',
-  cpu: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>'
+  cpu: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+  sparkles: '<path d="m12 3 1.9 5.3L19 10.2l-5.1 1.9L12 17.5l-1.9-5.4L5 10.2l5.1-1.9L12 3Z"/><path d="M19 3v3M17.5 4.5h3M5 17v3M3.5 18.5h3"/>'
 };
 
 export function svgStroke(name, size = 18, extraClass = '') {

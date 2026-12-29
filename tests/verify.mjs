@@ -107,8 +107,19 @@ assert.equal(pcModeState, 'pc');
 assert.equal((await sh.execute('calc 2^10')).output, '1024');
 assert.ok((await sh.execute('ls /Documents | grep .csv')).output.includes('Chi_tieu_thang.csv'));
 assert.ok((await sh.execute('neofetch')).output.includes('macOS Nova 3.0'));
+assert.ok((await sh.execute('skills topik')).output.includes('so-tay-topik'));
+assert.ok((await sh.execute('agents')).output.includes('virtual-pc-builder'));
 
-// 7. Static Integrity Check (DOM IDs + Stroke Icons + All 25 App Icons + Linux ISO)
+// 7. Skill & Agent Hub Parity Check (40 Skills + 19 Custom Agents + Auto-Router)
+const { SKILLS_AGENTS_CATALOG, LIVE_WEB_APPS, routeSkillQuery } = await import('../js/skills-hub.js');
+assert.equal(SKILLS_AGENTS_CATALOG.length, 40, 'Expected 40 skills in SKILLS_AGENTS_CATALOG');
+assert.equal(new Set(SKILLS_AGENTS_CATALOG.map((s) => s.id)).size, 40, 'Duplicate skill slug detected');
+assert.equal(SKILLS_AGENTS_CATALOG.filter((s) => s.hasAgent).length, 19, 'Expected 19 custom agents');
+assert.equal(LIVE_WEB_APPS.length, 6, 'Expected 6 live GitHub Pages web apps');
+assert.equal(routeSkillQuery('ôn thi topik').primary?.id, 'so-tay-topik');
+assert.equal(routeSkillQuery('tạo web máy tính ảo').primary?.id, 'virtual-pc-builder');
+
+// 8. Static Integrity Check (DOM IDs + Stroke Icons + All 26 App Icons + Linux ISO)
 assert.ok(fs.existsSync('images/linux4.iso') && fs.statSync('images/linux4.iso').size > 1_000_000, 'Expected images/linux4.iso (>1MB)');
 const html = fs.readFileSync('index.html', 'utf8');
 const domIds = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
@@ -118,16 +129,16 @@ const missingIds = refs.filter((r) => !domIds.has(r));
 assert.deepEqual(missingIds, [], `Missing DOM IDs: ${missingIds.join(', ')}`);
 
 const strokeSet = new Set(STROKE_ICON_KEYS);
-const jsFiles = ['js/main.js', 'js/wm.js', 'js/trackpad.js', 'js/apps-core.js', 'js/apps-office.js', 'js/apps-media.js', 'js/apps-tools.js', 'js/apps-pro.js'];
+const jsFiles = ['js/main.js', 'js/wm.js', 'js/trackpad.js', 'js/apps-core.js', 'js/apps-office.js', 'js/apps-media.js', 'js/apps-tools.js', 'js/apps-pro.js', 'js/skills-hub.js'];
 const allJs = jsFiles.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
 const usedStroke = [...allJs.matchAll(/iconEl\(["']([^"']+)["']/g)].map((m) => m[1]);
 const missingStroke = [...new Set(usedStroke.filter((k) => !strokeSet.has(k)))];
 assert.deepEqual(missingStroke, [], `Missing stroke icons: ${missingStroke.join(', ')}`);
 
 const appIds = [...fs.readFileSync('js/apps-core.js', 'utf8').matchAll(/\{\s*id:\s*'([a-z]+)'/g)].map((m) => m[1]);
-assert.equal(appIds.length, 25, 'Expected 25 apps in APP_CATALOG');
+assert.equal(appIds.length, 26, 'Expected 26 apps in APP_CATALOG');
 for (const id of appIds) {
   assert.ok(APP_ICON_KEYS.includes(id), `Missing rich color icon for app: ${id}`);
 }
 
-console.log(`ALL VERIFICATION CHECKS PASSED: 25 apps, ${refs.length} DOM refs, ${usedStroke.length} icon calls, Linux ISO, VFS, Formula Engine, XSS Sanitizer, Shell.`);
+console.log(`ALL VERIFICATION CHECKS PASSED: 26 apps, 40 skills, 19 agents, 6 live web apps, ${refs.length} DOM refs, ${usedStroke.length} icon calls.`);

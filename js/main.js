@@ -13,6 +13,7 @@ import { openWord, openSheet, openCalendarApp, openToolbox } from './apps-office
 import { openMusic, openCamera, openWeather, openArcade, fetchLiveWeather, weatherCodeText } from './apps-media.js';
 import { openCalculator, openPaint, openNotes, openTaskManager, openViewer, openSettings } from './apps-tools.js';
 import { openLinuxVM, openKeynote, openAppStore, openPomodoro, openKanban, openTyping, openDiff } from './apps-pro.js';
+import { openSkillHub, routeSkillQuery } from './skills-hub.js';
 
 const SETTINGS_KEY = 'novaos_settings_v3';
 const STICKY_KEY = 'novaos_sticky_v1';
@@ -93,6 +94,7 @@ class NovaOS {
       editor: (opts) => openEditor(this, opts),
       terminal: (opts) => openTerminal(this, opts),
       linuxvm: (opts) => openLinuxVM(this, opts),
+      skillhub: (opts) => openSkillHub(this, opts),
       appstore: (opts) => openAppStore(this, opts),
       music: (opts) => openMusic(this, opts),
       paint: (opts) => openPaint(this, opts),
@@ -645,6 +647,23 @@ class NovaOS {
     }
 
     if (ql) {
+      const skillMatches = routeSkillQuery(q).matches.slice(0, 5);
+      for (const sk of skillMatches) {
+        resEl.appendChild(h('button', {
+          type: 'button', class: 'spot-row',
+          onClick: () => {
+            document.getElementById('spotlight-backdrop').classList.add('hidden');
+            this.openApp('skillhub', { skillId: sk.id, query: '' });
+          }
+        },
+          appIconEl('skillhub', 26),
+          h('div', { class: 'spot-meta' },
+            h('strong', null, `${sk.name} (${sk.id})`),
+            h('small', null, `${sk.hasAgent ? 'Skill + Agent' : 'Skill'} • ${sk.group}${sk.liveUrl ? ' • Web App Live' : ''}`)
+          )
+        ));
+      }
+
       for (const f of this.vfs.search(ql, '/').slice(0, 6)) {
         resEl.appendChild(h('button', {
           type: 'button', class: 'spot-row',
