@@ -292,7 +292,8 @@ assert.ok(smoothUiJs.includes('SmoothProController'));
 const { runBuiltinAgent, tryWorkspaceCommand, AI_MODEL_GROUPS, AI_BRAND_PROFILES } = await import('../js/apps-antigravity.js');
 const {
   stripSearchSnippet, extractPuterText, formatLiveWebAnswer,
-  decodeBingUrl, parseYouTubeJinaMarkdown, parseBingJinaMarkdown
+  decodeBingUrl, parseYouTubeJinaMarkdown, parseBingJinaMarkdown,
+  prepareRenderedWebHtml
 } = await import('../js/web-search.js');
 const { extractYoutubeId, buildGoogleMapsEmbedUrl, GOOGLE_SERVICES } = await import('../js/apps-google.js');
 
@@ -303,7 +304,7 @@ assert.ok(buildGoogleMapsEmbedUrl('Hà Nội', 14).includes('google.com/maps/emb
 assert.ok(GOOGLE_SERVICES.length >= 16, 'Expected at least 16 Google services');
 assert.equal(Object.keys(AI_BRAND_PROFILES).length, 5, 'Expected 5 dedicated AI desktop apps');
 
-// Live YouTube & Web search parsers + Bing redirect decoder + Markdown image XSS safety
+// Live YouTube & Web search parsers + Bing redirect decoder + Full-HTML Chrome sanitizer + XSS safety
 const bingEnc = 'a1' + Buffer.from('https://vnexpress.net/tin-tuc-moi').toString('base64url');
 assert.equal(decodeBingUrl(`https://www.bing.com/ck/a?u=${bingEnc}`), 'https://vnexpress.net/tin-tuc-moi');
 const parsedYt = parseYouTubeJinaMarkdown(`### [Sơn Tùng M-TP - Lạc Trôi](https://www.youtube.com/watch?v=Llw9Q6akRo4&pp=ygU)\n### [Mix - Nhạc hay](https://www.youtube.com/watch?v=abc12345678)`);
@@ -316,6 +317,16 @@ assert.equal(parsedBing[0].url, 'https://vnexpress.net/tin-tuc-moi');
 assert.equal(parsedBing[0].host, 'vnexpress.net');
 assert.ok(renderMarkdownSafe('![Ảnh](https://example.com/a.jpg)').includes('<img src="https://example.com/a.jpg"'));
 assert.ok(!renderMarkdownSafe('![Bad](javascript:alert(1))').includes('javascript:'));
+
+const renderedHtml = prepareRenderedWebHtml(
+  '<html><head><script>alert(1)</script></head><body><img src="data:image/gif;base64,R0l" data-src="https://img.vn/a.jpg" onclick="evil()"><a href="/bai-viet">Đọc</a></body></html>',
+  'https://vnexpress.net/'
+);
+assert.ok(renderedHtml.includes('<base href="https://vnexpress.net/">'), 'Missing <base href>');
+assert.ok(renderedHtml.includes('src="https://img.vn/a.jpg"'), 'Lazy image data-src was not promoted');
+assert.ok(!renderedHtml.includes('alert(1)'), 'External script tag was not stripped');
+assert.ok(!renderedHtml.includes('onclick='), 'Inline event handler was not stripped');
+assert.ok(renderedHtml.includes('win11-chrome-nav'), 'Navigation postMessage bridge missing');
 
 assert.equal(stripSearchSnippet('<span class="searchmatch">Việt Nam</span> &amp; &quot;AI&quot;'), 'Việt Nam & "AI"');
 assert.equal(extractPuterText({ message: { content: 'Xin chào' } }), 'Xin chào');
@@ -372,21 +383,26 @@ assert.equal(agyTimerSec, 1500, 'Antigravity focus timer failed');
 const resTheme = await runBuiltinAgent(mockOs, 'chế độ sáng');
 assert.equal(agyTheme, 'light', 'Antigravity theme switch failed');
 
-// Zero-flicker & interactivity regression guards
+// Zero-flicker, zero-reload, and authentic PC Chrome/YouTube/AI regression guards
 const diJs = fs.readFileSync('js/dynamic-island.js', 'utf8');
 const wmJs = fs.readFileSync('js/wm.js', 'utf8');
 const osCss = fs.readFileSync('css/os.css', 'utf8');
 const coreJs = fs.readFileSync('js/apps-core.js', 'utf8');
 const googleJs = fs.readFileSync('js/apps-google.js', 'utf8');
+const agyJs = fs.readFileSync('js/apps-antigravity.js', 'utf8');
 assert.ok(diJs.includes('setInterval(() => this.patchLive(), 1000)'), 'Dynamic Island must patchLive on 1s interval (no full rebuild)');
 assert.ok(smoothUiJs.includes('this._patchTelemetryInBar()'), 'SmoothUI must patch telemetry in-place (no Dock wipe)');
 assert.ok(wmJs.includes('if (this.activePid === pid && !win.minimized) return;'), 'WM.focus must skip redundant emit');
 assert.ok(osCss.includes('.di-expanded-card.di-animate-in'), 'Dynamic Island CSS must animate only on explicit open class');
 assert.ok(osCss.includes('.win-controls { position: relative; z-index: 35;'), 'Window controls must sit above resize handles');
+assert.ok(!osCss.includes('.os-window.is-minimized { opacity: 0; pointer-events: none; visibility: hidden; }'), 'Minimized windows must not use visibility:hidden (prevents YouTube/Chrome reload)');
 assert.ok(coreJs.includes("https://www.google.com/webhp?igu=1&hl=vi"), 'Chrome must keep Google.com direct link');
-assert.ok(coreJs.includes("renderWebReaderPage"), 'Chrome must have Universal Web Reader (no iframe refused errors)');
-assert.ok(coreJs.includes(".filter(Boolean)"), 'Chrome noticeBar must filter nulls so literal nullnull never appears');
-assert.ok(googleJs.includes("searchYouTubeLive"), 'YouTube must support live free video search');
+assert.ok(coreJs.includes("renderRealHtmlPage"), 'Chrome must render full styled HTML websites');
+assert.ok(!coreJs.includes("Wikipedia & Code"), 'Chrome must not show Wikipedia & GitHub clutter');
+assert.ok(coreJs.includes("singleton: true"), 'Chrome must be singleton so minimizing never reloads tabs');
+assert.ok(googleJs.includes("singleton: true") && googleJs.includes("yt-watch-split"), 'YouTube must be singleton with Desktop PC Watch layout');
+assert.ok(!agyJs.includes("searchLiveWeb"), 'AI apps must never fall back to Wikipedia search');
+assert.ok(agyJs.includes("novaos_ai_cfg_"), 'Each AI app must persist its own API key & brain config');
 assert.ok(coreJs.includes("title: 'Google Chrome'"), 'Browser must be Google Chrome');
 assert.ok(mainJs.includes("layout: 'win11'"), 'Default OS layout must be Windows 11');
 const allAiIds = AI_MODEL_GROUPS.flatMap((g) => g.models.map((m) => m.model));
@@ -394,5 +410,5 @@ for (const reqModel of ['gpt-4o-mini', 'deepseek-chat', 'deepseek-reasoner', 'cl
   assert.ok(allAiIds.includes(reqModel), `Missing AI model in Antigravity AI Hub: ${reqModel}`);
 }
 
-console.log(`ALL VERIFICATION CHECKS PASSED: Windows 11 Pro + 39 apps + Chrome Universal Web Reader + YouTube Free Live Search & Play + ${allAiIds.length} AI models + 40 skills + Dynamic Island + IndexedDB, ${refs.length} DOM refs, ${usedStroke.length} icon calls.`);
+console.log(`ALL VERIFICATION CHECKS PASSED: Windows 11 Pro v6.4 + 39 apps + Anti-Reload Singleton + Desktop YouTube PC + Full-HTML Chrome + Real 5-AI Brains (${allAiIds.length} models), ${refs.length} DOM refs, ${usedStroke.length} icon calls.`);
 

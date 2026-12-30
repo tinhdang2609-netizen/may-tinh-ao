@@ -1,18 +1,17 @@
 // Antigravity Agentic IDE + Dedicated AI Desktop Apps (ChatGPT, DeepSeek, Claude, Gemini, Grok)
-// Zero Hardcoded Secrets! Zero Hang on Mobile!
-// - Pre-loaded Puter.js v2 Cloud AI (1-tap synchronous sign-in -> ChatGPT, DeepSeek, Claude, Gemini, Grok, Llama, Qwen, Mistral)
-// - Direct BYOK API support (DeepSeek, OpenAI, Google Gemini, OpenRouter, xAI Grok, Groq, Ollama)
-// - Always-responsive Instant Engine (Real Workspace Tools + Live Translate + Live Wikipedia/GitHub/StackOverflow + 40 Skills)
+// Zero Hardcoded Secrets! Zero Wikipedia Fallback! Real Conversational LLM Brains for Every AI!
+// - Per-AI Direct API Support (Google Gemini Free API, DeepSeek API, OpenAI API, Anthropic/OpenRouter, xAI Grok, Groq, Ollama)
+// - 1-Tap Puter.js v2 Cloud AI (Unlocks REAL ChatGPT GPT-4o, DeepSeek V3/R1, Claude Sonnet 4, Gemini 2.5, Grok 3 in 1 tap!)
+// - Voice Input (Mic) + Read Aloud (TTS) + Real Windows 11 Workspace Tools
 
-import { h, iconEl, appIconEl, renderMarkdownSafe, formatTime, evalMath } from './utils.js?v=6.3';
-import { splitPath } from './vfs.js?v=6.3';
-import { routeSkillQuery, SKILLS_AGENTS_CATALOG, activateSkill } from './skills-hub.js?v=6.3';
-import { buildPptx, buildDocx, buildXlsx, uint8ToDataUrl, guessMime } from './file-codecs.js?v=6.3';
-import { ShellSession } from './shell.js?v=6.3';
+import { h, iconEl, appIconEl, renderMarkdownSafe, formatTime, evalMath } from './utils.js?v=6.4';
+import { splitPath } from './vfs.js?v=6.4';
+import { routeSkillQuery, SKILLS_AGENTS_CATALOG, activateSkill } from './skills-hub.js?v=6.4';
+import { buildPptx, buildDocx, buildXlsx, uint8ToDataUrl, guessMime } from './file-codecs.js?v=6.4';
+import { ShellSession } from './shell.js?v=6.4';
 import {
-  callPuterAI, listPuterModels, isPuterSignedIn, signInPuter, loadPuterAI,
-  searchLiveWeb, formatLiveWebAnswer, translateLive
-} from './web-search.js?v=6.3';
+  callPuterAI, listPuterModels, isPuterSignedIn, signInPuter, loadPuterAI, translateLive
+} from './web-search.js?v=6.4';
 
 export const AGY_CHAT_KEY = 'novaos_agy_chat_v4';
 export const AGY_CFG_KEY = 'novaos_agy_cfg_v3';
@@ -69,69 +68,76 @@ export const AI_MODEL_GROUPS = [
       { key: 'puter:qwen/qwen-2.5-72b-instruct', label: 'Alibaba Qwen 2.5 72B', provider: 'puter', model: 'qwen/qwen-2.5-72b-instruct' },
       { key: 'puter:mistralai/mistral-large', label: 'Mistral Large', provider: 'puter', model: 'mistralai/mistral-large' }
     ]
-  },
-  {
-    group: 'Không cần đăng nhập / Offline',
-    chip: 'Tra cứu Web',
-    models: [
-      { key: 'websearch:live', label: 'Tra cứu Web Trực Tiếp (Không login)', provider: 'websearch', model: 'live-web' },
-      { key: 'builtin:local', label: 'Agent Cục Bộ (Lệnh Win 11 & 40 Skill)', provider: 'builtin', model: 'local' }
-    ]
   }
 ];
 
 export const AI_BRAND_PROFILES = {
   chatgpt: {
     appId: 'chatgpt',
-    title: 'ChatGPT (OpenAI)',
+    title: 'ChatGPT',
     defaultModel: 'gpt-4o-mini',
     models: AI_MODEL_GROUPS[0].models,
+    keyUrl: 'https://platform.openai.com/api-keys',
+    keyLabel: 'Lấy OpenAI API Key',
     byokPreset: { provider: 'openai', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
-    intro: 'Xin chào! Mình là **ChatGPT (GPT-4o / GPT-4.1 / o3-mini)** ngay trên Windows 11 Pro.\n\nBạn có thể hỏi đáp, viết bài, dịch thuật, viết code hoặc ra lệnh tạo file Word/Excel/PowerPoint ngay tại đây!'
+    persona: 'Bạn là ChatGPT (OpenAI). Trò chuyện tự nhiên, thông minh, linh hoạt, trả lời đúng trọng tâm nhu cầu người dùng bằng tiếng Việt mượt mà như ứng dụng ChatGPT thật.',
+    intro: 'Chào bạn! Mình là **ChatGPT** (GPT-4o / GPT-4.1 / o3-mini).\n\nBạn cần mình giúp gì hôm nay? Nhắn tin hoặc bấm nút **🎙️ Mic** để nói chuyện trực tiếp nhé!'
   },
   deepseek: {
     appId: 'deepseek',
-    title: 'DeepSeek AI (V3 & R1)',
+    title: 'DeepSeek',
     defaultModel: 'deepseek-chat',
     models: AI_MODEL_GROUPS[1].models,
+    keyUrl: 'https://platform.deepseek.com/api_keys',
+    keyLabel: 'Lấy DeepSeek API Key',
     byokPreset: { provider: 'openai', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
-    intro: 'Xin chào! Mình là **DeepSeek (V3 Chat & R1 Suy luận sâu)** — mạnh về lập trình, toán học và giải thích logic.\n\nNhập câu hỏi hoặc yêu cầu viết code ngay bên dưới!'
+    persona: 'Bạn là DeepSeek AI (V3/R1). Tư duy sắc bén, phân tích logic mạch lạc, mạnh về lập trình, toán học và giải quyết vấn đề thực tế bằng tiếng Việt tự nhiên.',
+    intro: 'Chào bạn! Mình là **DeepSeek** (V3 & R1 Suy luận sâu).\n\nHãy hỏi bất cứ điều gì về đời sống, công việc, toán học hay lập trình — mình sẽ phân tích và trả lời trực tiếp cho bạn!'
   },
   claude: {
     appId: 'claude',
-    title: 'Claude AI (Anthropic)',
+    title: 'Claude AI',
     defaultModel: 'claude-sonnet-4',
     models: AI_MODEL_GROUPS[2].models,
+    keyUrl: 'https://openrouter.ai/keys',
+    keyLabel: 'Lấy Key Claude (OpenRouter)',
     byokPreset: { provider: 'openai', baseUrl: 'https://openrouter.ai/api/v1', model: 'anthropic/claude-sonnet-4' },
-    intro: 'Xin chào! Mình là **Claude (Sonnet 4 / 3.7 Sonnet / 3.5 Haiku)** — nổi tiếng về viết lách tự nhiên, phân tích sâu và thiết kế code sạch.'
+    persona: 'Bạn là Claude (Anthropic). Diễn đạt tinh tế, sâu sắc, thấu hiểu ngữ cảnh, viết văn tự nhiên và thiết kế code chuẩn mực bằng tiếng Việt.',
+    intro: 'Chào bạn! Mình là **Claude** (Sonnet 4 / 3.7 Sonnet / 3.5 Haiku).\n\nMình sẵn sàng trò chuyện, viết nội dung, phân tích tài liệu hoặc lập trình cùng bạn.'
   },
   gemini: {
     appId: 'gemini',
-    title: 'Google Gemini (2.5 Flash & Pro)',
+    title: 'Gemini',
     defaultModel: 'gemini-2.5-flash',
     models: AI_MODEL_GROUPS[3].models,
+    keyUrl: 'https://aistudio.google.com/apikey',
+    keyLabel: 'Lấy Gemini Key Miễn Phí',
     byokPreset: { provider: 'gemini', baseUrl: '', model: 'gemini-2.5-flash' },
-    intro: 'Xin chào! Mình là **Google Gemini (2.5 Flash & 2.5 Pro)** — hỗ trợ tiếng Việt mượt mà, tra cứu nhanh và xử lý tài liệu.'
+    persona: 'Bạn là Google Gemini (2.5 Flash/Pro). Trò chuyện thân thiện, tự nhiên, trả lời đúng nhu cầu thực tế như ứng dụng Gemini trên điện thoại, rõ ràng và súc tích bằng tiếng Việt.',
+    intro: 'Xin chào! Mình là **Google Gemini** (2.5 Flash & Pro).\n\nHãy hỏi mình bất cứ điều gì bằng chữ hoặc giọng nói (**🎙️ Mic**) — mình sẽ trò chuyện và giải quyết đúng nhu cầu của bạn!'
   },
   grok: {
     appId: 'grok',
-    title: 'Grok AI (xAI)',
+    title: 'Grok',
     defaultModel: 'x-ai/grok-3-mini',
     models: AI_MODEL_GROUPS[4].models,
+    keyUrl: 'https://console.x.ai/',
+    keyLabel: 'Lấy xAI Grok Key',
     byokPreset: { provider: 'openai', baseUrl: 'https://api.x.ai/v1', model: 'grok-3-mini' },
-    intro: 'Xin chào! Mình là **Grok 3 (xAI)** — trả lời thẳng thắn, sắc bén và nhanh gọn.'
+    persona: 'Bạn là Grok (xAI). Trả lời thẳng thắn, thông minh, hóm hỉnh vừa đủ, không vòng vo, đi thẳng vào điều người dùng cần bằng tiếng Việt.',
+    intro: 'Chào bạn! Mình là **Grok 3 (xAI)** — trả lời thẳng, nhanh, sắc bén. Bạn muốn hỏi gì nào?'
   }
 };
 
 const ALL_PRESET_MODELS = AI_MODEL_GROUPS.flatMap((g) => g.models);
 
 const BYOK_PRESETS = [
-  { name: 'Google Gemini (Free Key)', provider: 'gemini', baseUrl: '', model: 'gemini-2.5-flash' },
+  { name: 'Google Gemini (Miễn phí)', provider: 'gemini', baseUrl: '', model: 'gemini-2.5-flash' },
   { name: 'DeepSeek API', provider: 'openai', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
   { name: 'ChatGPT (OpenAI)', provider: 'openai', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
-  { name: 'OpenRouter (Claude/Grok)', provider: 'openai', baseUrl: 'https://openrouter.ai/api/v1', model: 'anthropic/claude-sonnet-4' },
+  { name: 'OpenRouter (Claude/Grok/DeepSeek)', provider: 'openai', baseUrl: 'https://openrouter.ai/api/v1', model: 'anthropic/claude-sonnet-4' },
   { name: 'xAI Grok', provider: 'openai', baseUrl: 'https://api.x.ai/v1', model: 'grok-3-mini' },
-  { name: 'Groq (Llama siêu tốc)', provider: 'openai', baseUrl: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile' },
+  { name: 'Groq (Llama miễn phí siêu tốc)', provider: 'openai', baseUrl: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile' },
   { name: 'Ollama Cục bộ', provider: 'openai', baseUrl: 'http://127.0.0.1:11434/v1', model: 'llama3.2' }
 ];
 
@@ -144,6 +150,7 @@ const DEFAULT_CFG = {
 
 const APP_ALIASES = [
   { id: 'browser', name: 'Google Chrome', rx: /(chrome|google chrome|trình duyệt|safari|browser|google\.com)/i },
+  { id: 'youtube', name: 'YouTube', rx: /\b(youtube|youtobe|yt)\b/i },
   { id: 'chatgpt', name: 'ChatGPT', rx: /\b(chatgpt|gpt-?4|openai)\b/i },
   { id: 'deepseek', name: 'DeepSeek AI', rx: /\b(deepseek|deepsik)\b/i },
   { id: 'claude', name: 'Claude AI', rx: /\b(claude)\b/i },
@@ -203,10 +210,10 @@ function extractCodeBlocks(md) {
   return blocks;
 }
 
-function buildSysPrompt(vfsSummary, modelName, attachedFile = null) {
+function buildSysPrompt(vfsSummary, modelName, attachedFile = null, persona = '') {
   let ctx =
-    `Bạn là trợ lý AI (${modelName}) chạy trong máy tính ảo Windows 11 Pro × Antigravity. ` +
-    'Trả lời tự nhiên, chính xác, đi thẳng vào vấn đề bằng tiếng Việt có dấu chuẩn Markdown. ' +
+    (persona || `Bạn là trợ lý AI (${modelName}) chạy trong máy tính ảo Windows 11 Pro × Antigravity. `) +
+    ' Luôn trả lời trực tiếp, tự nhiên, đúng trọng tâm nhu cầu người dùng bằng tiếng Việt có dấu chuẩn Markdown (không trả lời máy móc kiểu bách khoa trừ khi được hỏi). ' +
     'Khi viết code, hãy đặt trong khối ```ngôn_ngữ để người dùng bấm 1 chạm lưu thẳng vào Code Studio Pro. ' +
     `Tệp hiện có trên máy tính ảo: ${vfsSummary || '(trống)'}.`;
   if (attachedFile) {
@@ -225,8 +232,8 @@ function executeActionSpec(os, spec) {
   else if (spec.type === 'openIsland') os.dynamicIsland?.openTab(spec.tab || 'ctrl');
 }
 
-async function callDirectKeyAI(cfg, history, userText, vfsSummary, attachedFile = null) {
-  const sysPrompt = buildSysPrompt(vfsSummary, cfg.model, attachedFile);
+async function callDirectKeyAI(cfg, history, userText, vfsSummary, attachedFile = null, persona = '') {
+  const sysPrompt = buildSysPrompt(vfsSummary, cfg.model, attachedFile, persona);
 
   if (cfg.provider === 'gemini') {
     const model = (cfg.model || 'gemini-2.5-flash').trim();
@@ -319,14 +326,14 @@ export async function tryWorkspaceCommand(os, promptText) {
     }
   }
 
-  // 4. Explicit Google / Web Search
-  const webCmd = raw.match(/^(?:tìm kiếm|search|google|bing|tra cứu)\s*:?\s+(.+)$/i);
+  // 4. Explicit Chrome / Google Search command
+  const webCmd = raw.match(/^(?:mở google|google|tìm trên google)\s*:?\s+(.+)$/i);
   if (webCmd) {
     const q = webCmd[1].trim();
-    const res = await searchLiveWeb(q);
-    actionSpecs.push({ label: `Tìm "${q.slice(0, 20)}" trên Google Chrome`, type: 'openBrowser', url: `https://www.google.com/search?igu=1&hl=vi&q=${encodeURIComponent(q)}` });
-    if (res.summary) actionSpecs.push({ label: `Đọc bài "${res.summary.title.slice(0, 20)}"`, type: 'openBrowser', url: res.summary.novaUrl });
-    return { toolStep: `⚡ Tra cứu Web trực tiếp`, text: formatLiveWebAnswer(res), actionSpecs };
+    const searchUrl = `nova://search?q=${encodeURIComponent(q)}&tab=all`;
+    os.openApp('browser', { url: searchUrl });
+    actionSpecs.push({ label: `Mở kết quả "${q.slice(0, 22)}" trên Chrome`, type: 'openBrowser', url: searchUrl, primary: true });
+    return { toolStep: `⚡ Đã mở Google Chrome`, text: `Đã mở **Google Chrome** và tìm kiếm **${q}** cho bạn!`, actionSpecs };
   }
 
   // 5. Create real PPTX / XLSX / DOCX
@@ -501,19 +508,33 @@ function createAiChatWindow(os, {
   brandModels = null,
   defaultModel = null,
   introText = '',
+  persona = '',
+  keyUrl = 'https://aistudio.google.com/apikey',
+  keyLabel = 'Lấy Gemini Key miễn phí',
   showIdeSidebar = false,
   byokDefault = null,
   initialPrompt = null
 }) {
+  // Singleton reuse: minimizing or switching away from any AI app never loses chat or reloads!
+  const existing = os.wm.findByApp(appId);
+  if (existing) {
+    if (existing.minimized) os.wm.restore(existing.pid);
+    os.wm.focus(existing.pid);
+    if (initialPrompt && existing._aiControl) existing._aiControl.sendPrompt(initialPrompt);
+    return existing;
+  }
+
   // Preload Puter SDK quietly in background so clicking Send/SignIn is synchronous on mobile!
   loadPuterAI().catch(() => {});
 
-  const savedCfg = loadJson(AGY_CFG_KEY, {});
-  let cfg = { ...DEFAULT_CFG, ...savedCfg };
-  if (defaultModel && (cfg.provider === 'puter' || !cfg.apiKey)) {
-    cfg.model = defaultModel;
-    if (!cfg.apiKey) cfg.provider = 'puter';
-  }
+  const cfgKey = appId === 'antigravity' ? AGY_CFG_KEY : `novaos_ai_cfg_${appId}_v1`;
+  const savedCfg = loadJson(cfgKey, {});
+  let cfg = {
+    ...DEFAULT_CFG,
+    ...(defaultModel ? { model: defaultModel } : {}),
+    ...savedCfg
+  };
+  if (cfg.provider === 'websearch') cfg.provider = 'puter';
 
   let messages = loadJson(storageKey, [
     {
@@ -535,6 +556,9 @@ function createAiChatWindow(os, {
   let busy = false;
   let extraPuterModels = [];
   let attachedFile = null; // { path, content }
+  let lastPendingPrompt = '';
+  let recognition = null;
+  let isListening = false;
 
   const chatList = h('div', { class: 'agy-chat-list' });
   const cfgDrawer = h('div', { class: 'agy-cfg-drawer hidden' });
@@ -546,8 +570,8 @@ function createAiChatWindow(os, {
     class: 'agy-input',
     rows: '2',
     placeholder: showIdeSidebar
-      ? 'Hỏi đáp AI, yêu cầu viết code, tạo .pptx/.docx/.xlsx, dịch thuật, chạy lệnh ls/tree hoặc mở ứng dụng...'
-      : `Hỏi ${title} bất cứ điều gì (viết bài, lập trình, dịch thuật, giải thích)...`
+      ? 'Hỏi đáp tự do với AI, viết code, tạo .pptx/.docx/.xlsx, chạy lệnh hoặc mở ứng dụng...'
+      : `Nhắn tin với ${title} giống như trên điện thoại...`
   });
 
   function hasLiveKey() {
@@ -565,6 +589,17 @@ function createAiChatWindow(os, {
     );
   }
 
+  function speakText(rawText) {
+    if (!window.speechSynthesis) { os.toast('Trình duyệt không hỗ trợ đọc giọng nói', 'error'); return; }
+    window.speechSynthesis.cancel();
+    const clean = String(rawText || '').replace(/```[\s\S]*?```/g, ' ').replace(/[*#`_~>\[\]()]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!clean) return;
+    const u = new SpeechSynthesisUtterance(clean.slice(0, 1200));
+    u.lang = 'vi-VN';
+    window.speechSynthesis.speak(u);
+    os.toast(`🔊 ${title} đang đọc câu trả lời...`);
+  }
+
   function renderConnectBanner() {
     connectBanner.innerHTML = '';
     const liveKey = hasLiveKey();
@@ -572,7 +607,7 @@ function createAiChatWindow(os, {
     if (liveKey) {
       connectBanner.className = 'agy-connect-banner is-ok';
       connectBanner.append(
-        h('span', null, `✅ Đang dùng API trực tiếp: ${cfg.model}`),
+        h('span', null, `✅ Bộ não ${title} đang chạy API trực tiếp: ${cfg.model}`),
         h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => toggleCfg() }, 'Đổi API')
       );
       return;
@@ -580,31 +615,35 @@ function createAiChatWindow(os, {
     if (puterOk) {
       connectBanner.className = 'agy-connect-banner is-ok';
       connectBanner.append(
-        h('span', null, `✅ Đã kết nối AI Cloud Miễn Phí (Puter) — Đang dùng: ${cfg.model}`),
-        h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => toggleCfg() }, 'Cài đặt')
+        h('span', null, `✅ Bộ não ${title} đã kết nối thật (${cfg.model}) — Hỏi đáp tự do ngay!`),
+        h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => toggleCfg() }, 'Cài đặt API')
       );
       return;
     }
     connectBanner.className = 'agy-connect-banner is-prompt';
     connectBanner.append(
-      h('span', null, '⚡ Để chat AI thật không bị chặn popup trên điện thoại, bấm kết nối 1 lần (hoặc hỏi ngay vẫn có kết quả tức thì qua Tra cứu Web & Công cụ):'),
+      h('span', null, `🧠 Kích hoạt bộ não thật cho ${title} (1 lần duy nhất → mở khóa cả ChatGPT, DeepSeek, Claude, Gemini, Grok):`),
       h('div', { class: 'agy-banner-acts' },
         h('button', {
           type: 'button', class: 'btn btn-primary btn-sm',
-          onClick: async () => {
-            try {
-              const ok = await signInPuter();
+          onClick: () => {
+            signInPuter().then((ok) => {
               renderConnectBanner();
-              os.toast(ok ? '✅ Đã mở khóa AI Miễn Phí (ChatGPT, DeepSeek, Claude, Gemini, Grok)!' : 'Hãy hoàn tất đăng nhập trên cửa sổ Puter vừa mở.');
-            } catch (err) {
-              os.toast(`Không mở được Puter: ${err.message}`, 'error');
-            }
+              if (ok) {
+                os.toast(`✅ Đã mở khóa bộ não thật cho ${title} & tất cả AI!`);
+                if (lastPendingPrompt) {
+                  const retry = lastPendingPrompt;
+                  lastPendingPrompt = '';
+                  sendPrompt(retry);
+                }
+              }
+            }).catch((err) => os.toast(`Lỗi mở Puter: ${err.message}`, 'error'));
           }
-        }, iconEl('zap', 13), 'Kích hoạt AI Miễn Phí (1 chạm)'),
+        }, iconEl('zap', 13), 'Mở khóa AI Miễn Phí (1 chạm)'),
         h('button', {
           type: 'button', class: 'btn btn-ghost btn-sm',
           onClick: () => toggleCfg(true)
-        }, iconEl('sliders', 13), 'Dán API Key riêng')
+        }, iconEl('sliders', 13), `Dán API Key ${title}`)
       )
     );
   }
@@ -614,7 +653,7 @@ function createAiChatWindow(os, {
     if (!attachedFile) { ctxPill.classList.add('hidden'); return; }
     ctxPill.classList.remove('hidden');
     ctxPill.append(
-      h('span', null, `📎 Đang đính kèm ngữ cảnh tệp: ${attachedFile.path}`),
+      h('span', null, `📎 Đang đính kèm tệp: ${attachedFile.path}`),
       h('button', {
         type: 'button', class: 'btn btn-ghost btn-sm',
         onClick: () => { attachedFile = null; renderCtxPill(); }
@@ -624,11 +663,11 @@ function createAiChatWindow(os, {
 
   function applyQuickModel(provider, model, labelText = '') {
     cfg = { ...cfg, provider, model };
-    if (appId === 'antigravity') saveJson(AGY_CFG_KEY, cfg);
+    saveJson(cfgKey, cfg);
     syncModeSelect();
     renderAiChips();
     renderConnectBanner();
-    os.toast(`Đã chọn: ${labelText || model}`);
+    os.toast(`Đã chọn bộ não: ${labelText || model}`);
   }
 
   function syncModeSelect() {
@@ -640,8 +679,7 @@ function createAiChatWindow(os, {
         if (sel) matched = true;
         modeSel.appendChild(h('option', { value: m.key, selected: sel }, m.label));
       }
-      modeSel.appendChild(h('option', { value: 'websearch:live', selected: cfg.provider === 'websearch' }, 'Tra cứu Web (Không cần đăng nhập)'));
-      if (!matched && cfg.provider !== 'websearch') {
+      if (!matched) {
         modeSel.appendChild(h('option', { value: 'custom', selected: true }, `API Riêng: ${cfg.model}`));
       }
       return;
@@ -650,7 +688,7 @@ function createAiChatWindow(os, {
     for (const grp of AI_MODEL_GROUPS) {
       const og = h('optgroup', { label: grp.group });
       for (const m of grp.models) {
-        const sel = cfg.provider === m.provider && (m.provider !== 'puter' || cfg.model === m.model);
+        const sel = cfg.provider === m.provider && cfg.model === m.model;
         if (sel) matched = true;
         og.appendChild(h('option', { value: m.key, selected: sel }, m.label));
       }
@@ -674,23 +712,19 @@ function createAiChatWindow(os, {
   function renderAiChips() {
     aiChipsBar.innerHTML = '';
     const chipItems = brandModels
-      ? [
-        ...brandModels.map((m) => ({ label: m.label.replace(/^[^—]+—\s*/, ''), provider: m.provider, model: m.model })),
-        { label: 'Tra cứu Web', provider: 'websearch', model: 'live-web' }
-      ]
+      ? brandModels.map((m) => ({ label: m.label.replace(/^[^—]+—\s*/, ''), provider: m.provider, model: m.model }))
       : [
+        { label: 'Gemini 2.5', provider: 'puter', model: 'gemini-2.5-flash' },
         { label: 'ChatGPT 4o', provider: 'puter', model: 'gpt-4o-mini' },
         { label: 'DeepSeek V3', provider: 'puter', model: 'deepseek-chat' },
         { label: 'DeepSeek R1', provider: 'puter', model: 'deepseek-reasoner' },
         { label: 'Claude 4', provider: 'puter', model: 'claude-sonnet-4' },
-        { label: 'Gemini 2.5', provider: 'puter', model: 'gemini-2.5-flash' },
         { label: 'Grok 3', provider: 'puter', model: 'x-ai/grok-3-mini' },
         { label: 'Llama 3.3', provider: 'puter', model: 'meta-llama/llama-3.3-70b-instruct' },
-        { label: 'Qwen 2.5', provider: 'puter', model: 'qwen/qwen-2.5-72b-instruct' },
-        { label: 'Tra cứu Web', provider: 'websearch', model: 'live-web' }
+        { label: 'Qwen 2.5', provider: 'puter', model: 'qwen/qwen-2.5-72b-instruct' }
       ];
     for (const c of chipItems) {
-      const active = cfg.provider === c.provider && (c.provider !== 'puter' || cfg.model === c.model);
+      const active = cfg.provider === c.provider && cfg.model === c.model;
       aiChipsBar.appendChild(h('button', {
         type: 'button',
         class: `term-chip ${active ? 'active' : ''}`,
@@ -719,21 +753,19 @@ function createAiChatWindow(os, {
     const initMod = cfg.apiKey ? cfg.model : (byokDefault?.model || cfg.model);
 
     const provSel = h('select', { class: 'input' },
-      h('option', { value: 'puter', selected: initProv === 'puter' }, 'AI Cloud Miễn Phí (Puter — ChatGPT/DeepSeek/Claude/Gemini/Grok)'),
-      h('option', { value: 'gemini', selected: initProv === 'gemini' }, 'Google Gemini API riêng (Lấy miễn phí tại aistudio.google.com)'),
-      h('option', { value: 'openai', selected: initProv === 'openai' }, 'API chuẩn OpenAI riêng (DeepSeek / ChatGPT / OpenRouter / Grok / Groq / Ollama)'),
-      h('option', { value: 'websearch', selected: initProv === 'websearch' }, 'Tra cứu Web Trực Tiếp (Không cần đăng nhập)'),
-      h('option', { value: 'builtin', selected: initProv === 'builtin' }, 'Agent Cục Bộ (Offline)')
+      h('option', { value: 'puter', selected: initProv === 'puter' }, 'AI Cloud Miễn Phí (Puter — mở khóa ngay cả 5 AI thật)'),
+      h('option', { value: 'gemini', selected: initProv === 'gemini' }, 'Google Gemini API trực tiếp (Miễn phí tại aistudio.google.com)'),
+      h('option', { value: 'openai', selected: initProv === 'openai' }, 'API chuẩn OpenAI trực tiếp (DeepSeek / OpenAI / OpenRouter / Grok / Groq / Ollama)')
     );
-    const keyIn = h('input', { type: 'password', class: 'input mono', value: cfg.apiKey || '', placeholder: 'Dán API Key cá nhân (chỉ lưu trong trình duyệt của bạn)...' });
+    const keyIn = h('input', { type: 'password', class: 'input mono', value: cfg.apiKey || '', placeholder: `Dán API Key riêng cho ${title} (lưu cục bộ trên máy bạn)...` });
     const modelIn = h('input', { type: 'text', class: 'input mono', value: initMod || 'gemini-2.5-flash', placeholder: 'gemini-2.5-flash / deepseek-chat / gpt-4o-mini / claude-sonnet-4' });
     const urlIn = h('input', { type: 'text', class: 'input mono', value: initUrl || 'https://api.openai.com/v1', placeholder: 'https://api.deepseek.com/v1 hoặc https://openrouter.ai/api/v1' });
-    const testStatus = h('div', { class: 'settings-hint' }, 'Chọn nhanh nhà cung cấp bên dưới để điền sẵn Base URL & Model:');
+    const testStatus = h('div', { class: 'settings-hint' }, `Cấu hình API này được lưu riêng cho ${title}. Dán API Key của bạn rồi bấm Lưu & Dùng ngay!`);
 
     const readDraftCfg = () => ({
       provider: provSel.value,
       apiKey: keyIn.value.trim(),
-      model: modelIn.value.trim() || 'gemini-2.5-flash',
+      model: modelIn.value.trim() || defaultModel || 'gemini-2.5-flash',
       baseUrl: urlIn.value.trim() || 'https://api.openai.com/v1'
     });
 
@@ -744,7 +776,7 @@ function createAiChatWindow(os, {
           provSel.value = pr.provider;
           modelIn.value = pr.model;
           if (pr.baseUrl) urlIn.value = pr.baseUrl;
-          testStatus.textContent = `Đã chọn mẫu ${pr.name} (model: ${pr.model}). Dán API Key của bạn rồi bấm Lưu!`;
+          testStatus.textContent = `Đã điền sẵn ${pr.name} (model: ${pr.model}). Dán API Key rồi bấm Lưu!`;
         }
       }, pr.name))
     );
@@ -754,7 +786,7 @@ function createAiChatWindow(os, {
       h('div', { class: 'agy-cfg-grid' },
         h('label', { class: 'settings-field' }, h('span', null, 'Động cơ AI'), provSel),
         h('label', { class: 'settings-field' }, h('span', null, 'Model'), modelIn),
-        h('label', { class: 'settings-field' }, h('span', null, 'API Key cá nhân'), keyIn),
+        h('label', { class: 'settings-field' }, h('span', null, `API Key ${title}`), keyIn),
         h('label', { class: 'settings-field' }, h('span', null, 'Base URL'), urlIn)
       ),
       testStatus,
@@ -763,32 +795,29 @@ function createAiChatWindow(os, {
           type: 'button', class: 'btn btn-primary btn-sm',
           onClick: () => {
             cfg = readDraftCfg();
-            saveJson(AGY_CFG_KEY, cfg);
+            saveJson(cfgKey, cfg);
             syncModeSelect();
             renderAiChips();
             renderConnectBanner();
             toggleCfg(false);
-            os.toast(`Đã lưu cấu hình AI (${cfg.model})`);
+            os.toast(`✅ Đã lưu bộ não API cho ${title} (${cfg.model})!`);
+            if (lastPendingPrompt && hasLiveKey()) {
+              const retry = lastPendingPrompt;
+              lastPendingPrompt = '';
+              sendPrompt(retry);
+            }
           }
-        }, iconEl('save', 14), 'Lưu dùng ngay'),
+        }, iconEl('save', 14), 'Lưu & Dùng ngay'),
         h('button', {
           type: 'button', class: 'btn btn-ghost btn-sm',
           onClick: async () => {
             const draft = readDraftCfg();
-            testStatus.textContent = `⏳ Đang kiểm tra ${draft.model}...`;
+            testStatus.textContent = `⏳ Đang kiểm tra kết nối thật với ${draft.model}...`;
             try {
-              if (draft.provider === 'puter') {
-                const out = await callPuterAI(draft.model, [], 'Trả lời 1 câu ngắn: Xin chào!', 'Trả lời tiếng Việt.');
-                testStatus.textContent = `✅ Puter AI OK! "${out.slice(0, 60)}"`;
-              } else if (draft.provider === 'websearch') {
-                const res = await searchLiveWeb('Việt Nam');
-                testStatus.textContent = res.wikiVi.length ? `✅ Tra cứu Web OK (${res.wikiVi.length} bài)!` : '⚠️ Lỗi mạng.';
-              } else if (draft.provider === 'builtin') {
-                testStatus.textContent = '✅ Chế độ cục bộ sẵn sàng.';
-              } else {
-                const out = await callDirectKeyAI(draft, [], 'Trả lời 1 từ: OK', '');
-                testStatus.textContent = `✅ Kết nối thành công! "${out.slice(0, 48)}"`;
-              }
+              const out = draft.provider === 'puter'
+                ? await callPuterAI(draft.model, [], 'Chào bạn, trả lời ngắn gọn 1 câu xác nhận bạn là AI nào.', persona || 'Trả lời 1 câu tiếng Việt.')
+                : await callDirectKeyAI(draft, [], 'Chào bạn, trả lời ngắn gọn 1 câu xác nhận bạn là AI nào.', '', null, persona);
+              testStatus.textContent = `✅ Thành công: "${out.slice(0, 100)}"`;
               renderConnectBanner();
             } catch (err) {
               testStatus.textContent = `❌ Lỗi: ${err.message}`;
@@ -809,10 +838,27 @@ function createAiChatWindow(os, {
             }
           }
         }, iconEl('refresh', 14), 'Nạp 500+ model'),
-        h('a', { class: 'btn btn-ghost btn-sm', href: 'https://aistudio.google.com/apikey', target: '_blank', rel: 'noopener noreferrer' }, iconEl('external', 14), 'Lấy Gemini Key miễn phí'),
+        h('a', { class: 'btn btn-ghost btn-sm', href: keyUrl, target: '_blank', rel: 'noopener noreferrer' }, iconEl('external', 14), keyLabel),
         h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => toggleCfg(false) }, 'Đóng')
       )
     );
+  }
+
+  function runSpecAction(spec) {
+    if (!spec) return;
+    if (spec.type === 'unlockPuter') {
+      signInPuter().then((ok) => {
+        renderConnectBanner();
+        if (ok) {
+          os.toast(`✅ Đã mở khóa bộ não thật cho ${title}!`);
+          if (spec.retryText) sendPrompt(spec.retryText);
+        }
+      }).catch((err) => os.toast(`Lỗi Puter: ${err.message}`, 'error'));
+      return;
+    }
+    if (spec.type === 'openApiCfg') { toggleCfg(true); return; }
+    if (spec.type === 'retryPrompt' && spec.retryText) { sendPrompt(spec.retryText); return; }
+    executeActionSpec(os, spec);
   }
 
   function renderMessages() {
@@ -824,12 +870,17 @@ function createAiChatWindow(os, {
       const actionBtns = [];
       for (const spec of (msg.actionSpecs || [])) {
         actionBtns.push(h('button', {
-          type: 'button', class: 'btn btn-primary btn-sm',
-          onClick: () => executeActionSpec(os, spec)
-        }, iconEl('zap', 13), spec.label));
+          type: 'button', class: `btn ${spec.primary ? 'btn-primary' : 'btn-ghost'} btn-sm`,
+          onClick: () => runSpecAction(spec)
+        }, iconEl(spec.icon || 'zap', 13), spec.label));
       }
 
-      if (msg.role === 'assistant') {
+      if (msg.role === 'assistant' && msg.text && !msg.text.startsWith('*Đang ')) {
+        actionBtns.push(h('button', {
+          type: 'button', class: 'btn btn-ghost btn-sm', title: 'Đọc câu trả lời bằng giọng nói',
+          onClick: () => speakText(msg.text)
+        }, iconEl('volume', 13), 'Đọc'));
+
         const blocks = extractCodeBlocks(msg.text);
         blocks.slice(0, 2).forEach((blk, idx) => {
           if (blk.lang === 'text' || blk.lang === 'txt') return;
@@ -859,21 +910,48 @@ function createAiChatWindow(os, {
     requestAnimationFrame(() => { chatList.scrollTop = chatList.scrollHeight; });
   }
 
-  async function sendPrompt(overrideText = null, forcePuter = false) {
+  function buildUnlockGuideReply(userText, reason = '') {
+    lastPendingPrompt = userText;
+    return {
+      toolStep: '🧠 Cần kích hoạt bộ não AI 1 lần',
+      text:
+        `${reason ? `*(${reason})*\n\n` : ''}` +
+        `Để **${title}** (${cfg.model}) suy nghĩ và trò chuyện trực tiếp đúng nhu cầu của bạn giống hệt app ngoài (không dùng tra cứu Wikipedia), hãy chọn **1 trong 2 cách miễn phí** ngay dưới đây:\n\n` +
+        `1. **Nhanh nhất (1 chạm — Miễn phí):** Bấm **Mở khóa 5 AI Miễn Phí (Puter)** → đăng nhập 1 lần là mở khóa **bộ não thật cho cả 5 AI** (*ChatGPT GPT-4o, DeepSeek V3/R1, Claude Sonnet 4, Gemini 2.5, Grok 3*).\n` +
+        `2. **Dùng API Key riêng của bạn:** Bấm **Dán API Key ${title}** (riêng **Google Gemini API** và **Groq** được cấp miễn phí hoàn toàn!).`,
+      actionSpecs: [
+        { label: '⚡ Mở khóa 5 AI Miễn Phí (Puter)', type: 'unlockPuter', retryText: userText, primary: true, icon: 'zap' },
+        { label: `🔑 Dán API Key ${title}`, type: 'openApiCfg', icon: 'sliders' },
+        { label: '🔄 Thử gửi lại câu này', type: 'retryPrompt', retryText: userText, icon: 'refresh' }
+      ]
+    };
+  }
+
+  async function sendPrompt(overrideText = null) {
     const text = String(overrideText ?? inputEl.value).trim();
     if (!text || busy) return;
+
+    // Trigger Puter signIn SYNCHRONOUSLY on click tick when no API key is configured yet!
+    let pendingAuthPromise = null;
+    const willNeedPuterAuth = !hasLiveKey() && cfg.provider === 'puter' && !isPuterSignedIn();
+    if (willNeedPuterAuth && typeof window !== 'undefined' && typeof window.puter?.auth?.signIn === 'function') {
+      const looksLocalCmd = /^(mở|chạy|tính|tạo|dịch|ls|pwd|tree|cat|mkdir|chế độ|lưu phiên)/i.test(text);
+      if (!looksLocalCmd) {
+        pendingAuthPromise = signInPuter().catch(() => false);
+      }
+    }
+
     inputEl.value = '';
     messages.push({ role: 'user', text, ts: Date.now(), actionSpecs: [] });
     persistChat();
     renderMessages();
 
     busy = true;
-    const tag = cfg.provider === 'websearch' ? 'Tra cứu Web' : (cfg.provider === 'builtin' ? 'Cục bộ' : cfg.model);
-    messages.push({ role: 'assistant', modelTag: tag, toolStep: '⏳ Đang xử lý...', text: '*Đang phân tích yêu cầu...*', ts: Date.now(), actionSpecs: [] });
+    const tag = `${title} (${cfg.model})`;
+    messages.push({ role: 'assistant', modelTag: tag, toolStep: `⏳ ${title} đang suy nghĩ...`, text: '*Đang trả lời...*', ts: Date.now(), actionSpecs: [] });
     renderMessages();
 
     try {
-      // 1. Direct Workspace Tools ALWAYS run immediately!
       const cmdReply = await tryWorkspaceCommand(os, text);
       let reply = cmdReply;
       let usedTag = cmdReply ? 'Antigravity Agent' : tag;
@@ -884,55 +962,28 @@ function createAiChatWindow(os, {
         const prior = messages.slice(0, -2);
 
         if (hasLiveKey()) {
-          toolStep = `⚡ Gọi API trực tiếp (${cfg.model})`;
-          const aiText = await callDirectKeyAI(cfg, prior, text, vfsFiles, attachedFile);
+          toolStep = `🧠 ${title} • API trực tiếp (${cfg.model})`;
+          const aiText = await callDirectKeyAI(cfg, prior, text, vfsFiles, attachedFile, persona);
           reply = { text: aiText, actionSpecs: [] };
-        } else if (cfg.provider === 'puter' && (isPuterSignedIn() || forcePuter)) {
-          try {
-            toolStep = `⚡ Gọi AI Cloud (${cfg.model})`;
-            const aiText = await callPuterAI(cfg.model, prior, text, buildSysPrompt(vfsFiles, cfg.model, attachedFile));
-            reply = {
-              text: aiText,
-              actionSpecs: [{ label: `Tìm thêm trên Google`, type: 'openBrowser', url: `https://www.google.com/search?igu=1&hl=vi&q=${encodeURIComponent(text)}` }]
-            };
-          } catch (puterErr) {
-            const webRes = await searchLiveWeb(text);
-            usedTag = `${title} • Tra cứu Web`;
-            toolStep = '⚡ Tự động dự phòng Tra cứu Web';
-            const fallbackSpecs = [{ label: `Tìm trên Google Chrome`, type: 'openBrowser', url: `https://www.google.com/search?igu=1&hl=vi&q=${encodeURIComponent(text)}` }];
-            if (webRes.summary) fallbackSpecs.push({ label: `Đọc "${webRes.summary.title.slice(0, 20)}"`, type: 'openBrowser', url: webRes.summary.novaUrl });
-            reply = {
-              text: `*(Chưa kết nối được Puter: ${puterErr.message} — đã tự động tra cứu trực tiếp trên Web cho bạn)*\n\n${formatLiveWebAnswer(webRes)}`,
-              actionSpecs: fallbackSpecs
-            };
-          }
-        } else if (cfg.provider === 'builtin') {
-          reply = await runBuiltinAgent(os, text);
-          toolStep = reply.toolStep || '⚡ Chế độ Cục Bộ';
-        } else {
-          // Zero-hang Smart Live Engine when Puter isn't signed in yet:
-          // Answers greetings naturally OR runs instant live web/Wikipedia/GitHub/StackOverflow search!
-          const low = text.toLowerCase();
-          if (/^(xin chào|chào|hello|hi|hey|alo|bạn là ai|bạn làm được gì)/i.test(low)) {
-            toolStep = '⚡ Trợ lý sẵn sàng';
-            usedTag = title;
-            reply = {
-              text: `Chào bạn! Mình là **${title}** chạy ngay trên **Windows 11 Pro**.\n\n- **Trò chuyện AI sâu không giới hạn (ChatGPT / DeepSeek / Claude / Gemini / Grok):** Bấm nút **⚡ Kích hoạt AI Miễn Phí (1 chạm)** màu xanh ở thanh phía trên (hoặc dán Gemini Key miễn phí trong **Cài đặt API**).\n- **Chạy ngay không cần đăng nhập:** Hỏi kiến thức, dịch thuật (*"dịch xin chào sang tiếng Anh"*), tính toán (*"tính 250000*12"*), tạo slide/word/excel (*"tạo slide pptx về..."*), tạo code web/python, chạy lệnh Terminal (*"ls /Projects"*), hoặc mở ứng dụng (*"mở chrome"*).`,
-              actionSpecs: [{ label: 'Mở Google Chrome', type: 'openApp', appId: 'browser' }]
-            };
+        } else if (cfg.provider === 'puter') {
+          if (pendingAuthPromise) await pendingAuthPromise;
+          if (isPuterSignedIn()) {
+            toolStep = `🧠 ${title} • Bộ não thật (${cfg.model})`;
+            const aiText = await callPuterAI(cfg.model, prior, text, buildSysPrompt(vfsFiles, cfg.model, attachedFile, persona));
+            reply = { text: aiText, actionSpecs: [] };
           } else {
-            toolStep = '⚡ Tra cứu trực tiếp (Wikipedia • GitHub • StackOverflow)';
-            usedTag = `${title} • Trực tuyến`;
-            const webRes = await searchLiveWeb(text);
-            const webSpecs = [
-              { label: `Tìm "${text.slice(0, 20)}" trên Google`, type: 'openBrowser', url: `https://www.google.com/search?igu=1&hl=vi&q=${encodeURIComponent(text)}` }
-            ];
-            if (webRes.summary) webSpecs.push({ label: `Đọc toàn bài "${webRes.summary.title.slice(0, 20)}"`, type: 'openBrowser', url: webRes.summary.novaUrl });
-            reply = {
-              text: `${formatLiveWebAnswer(webRes)}\n\n> 💡 *Muốn **${cfg.model}** trả lời hội thoại sâu, viết bài hoặc giải thích tự do? Bấm **⚡ Kích hoạt AI Miễn Phí (1 chạm)** ở thanh phía trên rồi hỏi lại nhé!*`,
-              actionSpecs: webSpecs
-            };
+            try {
+              const aiText = await callPuterAI(cfg.model, prior, text, buildSysPrompt(vfsFiles, cfg.model, attachedFile, persona), 28000);
+              toolStep = `🧠 ${title} • Bộ não thật (${cfg.model})`;
+              reply = { text: aiText, actionSpecs: [] };
+            } catch (puterErr) {
+              reply = buildUnlockGuideReply(text, puterErr.message);
+              toolStep = reply.toolStep;
+            }
           }
+        } else {
+          reply = buildUnlockGuideReply(text);
+          toolStep = reply.toolStep;
         }
       }
 
@@ -945,12 +996,17 @@ function createAiChatWindow(os, {
         ts: Date.now()
       };
     } catch (err) {
+      lastPendingPrompt = text;
       messages[messages.length - 1] = {
         role: 'assistant',
-        modelTag: 'Lỗi kết nối',
-        toolStep: '⚠️ Đã bắt lỗi an toàn',
-        text: `**Lỗi xử lý AI:** ${err.message}\n\nBạn có thể bấm **Tìm trên Google** bên dưới hoặc kiểm tra lại trong **Cài đặt API**.`,
-        actionSpecs: [{ label: `Tìm "${text.slice(0, 20)}" trên Google`, type: 'openBrowser', url: `https://www.google.com/search?igu=1&hl=vi&q=${encodeURIComponent(text)}` }],
+        modelTag: title,
+        toolStep: '⚠️ Lỗi kết nối API',
+        text: `**Không kết nối được bộ não ${title}:** ${err.message}\n\nKiểm tra lại API Key hoặc bấm nút bên dưới để mở khóa AI Cloud miễn phí.`,
+        actionSpecs: [
+          { label: '⚡ Mở khóa 5 AI Miễn Phí (Puter)', type: 'unlockPuter', retryText: text, primary: true, icon: 'zap' },
+          { label: '🔑 Kiểm tra Cài đặt API', type: 'openApiCfg', icon: 'sliders' },
+          { label: '🔄 Thử gửi lại', type: 'retryPrompt', retryText: text, icon: 'refresh' }
+        ],
         ts: Date.now()
       };
     } finally {
@@ -962,7 +1018,6 @@ function createAiChatWindow(os, {
     }
   }
 
-  // Optional Left Agentic IDE Workspace Sidebar (for Antigravity app!)
   let ideSidebar = null;
   if (showIdeSidebar) {
     const wsList = h('div', { class: 'agy-ws-list' });
@@ -1008,12 +1063,44 @@ function createAiChatWindow(os, {
     );
   }
 
+  // Voice Input (Mic) just like Gemini / ChatGPT on phone!
+  const micBtn = h('button', {
+    type: 'button',
+    class: 'btn btn-ghost agy-mic-btn',
+    title: 'Nói chuyện bằng giọng nói (Tiếng Việt)',
+    onClick: () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { os.toast('Trình duyệt hiện tại chưa hỗ trợ nhập giọng nói (Mic)', 'error'); return; }
+      if (isListening && recognition) { recognition.stop(); return; }
+      recognition = new SR();
+      recognition.lang = 'vi-VN';
+      recognition.interimResults = true;
+      isListening = true;
+      micBtn.classList.add('is-listening');
+      os.toast('🎙️ Đang nghe bạn nói...');
+      recognition.onresult = (ev) => {
+        const transcript = Array.from(ev.results).map((r) => r[0].transcript).join('');
+        inputEl.value = transcript;
+      };
+      recognition.onend = () => {
+        isListening = false;
+        micBtn.classList.remove('is-listening');
+        if (inputEl.value.trim()) sendPrompt();
+      };
+      recognition.onerror = () => {
+        isListening = false;
+        micBtn.classList.remove('is-listening');
+      };
+      recognition.start();
+    }
+  }, '🎙️');
+
   const toolbar = h('div', { class: 'app-toolbar' },
     appIconEl(appId, 22),
     h('strong', null, title),
     modeSel,
     h('div', { class: 'toolbar-spacer' }),
-    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => toggleCfg() }, iconEl('sliders', 14), 'Cài đặt API'),
+    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => toggleCfg() }, iconEl('sliders', 14), 'API Key'),
     showIdeSidebar ? h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => os.openApp('skillhub') }, iconEl('sparkles', 14), '40 Skill') : null,
     h('button', {
       type: 'button', class: 'btn btn-ghost btn-sm',
@@ -1026,6 +1113,7 @@ function createAiChatWindow(os, {
   });
 
   const composer = h('div', { class: 'agy-composer' },
+    micBtn,
     inputEl,
     h('button', { type: 'button', class: 'btn btn-primary', onClick: () => sendPrompt() }, iconEl('play', 14), 'Gửi')
   );
@@ -1045,8 +1133,10 @@ function createAiChatWindow(os, {
     icon: 'sparkles',
     width: showIdeSidebar ? 940 : 800,
     height: showIdeSidebar ? 620 : 580,
+    singleton: true,
     content: root
   });
+  win._aiControl = { sendPrompt };
 
   if (initialPrompt) setTimeout(() => sendPrompt(initialPrompt), 120);
   return win;
@@ -1055,14 +1145,14 @@ function createAiChatWindow(os, {
 export function openAntigravity(os, opts = {}) {
   return createAiChatWindow(os, {
     appId: 'antigravity',
-    title: 'Antigravity Agentic IDE',
+    title: 'Antigravity AI IDE',
     storageKey: AGY_CHAT_KEY,
     showIdeSidebar: true,
+    persona: 'Bạn là Antigravity Agentic IDE — trợ lý lập trình và điều phối toàn năng chạy trên Windows 11 Pro. Trò chuyện tự nhiên, giải quyết đúng nhu cầu người dùng bằng tiếng Việt.',
     introText:
-      'Xin chào! **Antigravity Agentic IDE** đã sẵn sàng ngay trên **Windows 11 Pro**:\n\n' +
-      '- **Sidebar Workspace bên trái:** Bấm vào bất kỳ tệp nào trong `/Projects` hoặc `/Documents` để đính kèm làm ngữ cảnh cho AI, hoặc bấm nút **Antigravity Gốc** để mở trực tiếp AGY Native trên máy (`127.0.0.1:45157`).\n' +
-      '- **Chạy lệnh & công cụ thật ngay lập tức:** Tạo Web/Python, xuất `.pptx`/`.docx`/`.xlsx`, dịch thuật (*"dịch hello sang tiếng Việt"*), chạy lệnh Terminal (`ls /Projects`), tính toán, điều phối **40 Skill**.\n' +
-      '- **Chat tự do với mọi AI (ChatGPT, DeepSeek, Claude, Gemini, Grok):** Bấm nút **⚡ Kích hoạt AI Miễn Phí (1 chạm)** phía trên hoặc dán **Gemini/DeepSeek Key** trong **Cài đặt API**.',
+      'Xin chào! **Antigravity AI IDE** đã sẵn sàng trên **Windows 11 Pro**.\n\n' +
+      '- Chuyển đổi qua lại giữa **5 bộ não thật** (*Gemini 2.5, ChatGPT GPT-4o, DeepSeek V3/R1, Claude Sonnet 4, Grok 3*) ngay trên thanh trên.\n' +
+      '- Hỗ trợ nói chuyện bằng **🎙️ Mic** & đọc lại bằng **🔊 Loa**, đính kèm tệp Workspace bên trái và chạy trực tiếp công cụ Windows 11.',
     initialPrompt: opts.prompt || null
   });
 }
@@ -1075,6 +1165,9 @@ export function openAiApp(os, brandKey, opts = {}) {
     storageKey: `novaos_ai_chat_${prof.appId}_v1`,
     brandModels: prof.models,
     defaultModel: prof.defaultModel,
+    persona: prof.persona,
+    keyUrl: prof.keyUrl,
+    keyLabel: prof.keyLabel,
     introText: prof.intro,
     showIdeSidebar: false,
     byokDefault: prof.byokPreset,

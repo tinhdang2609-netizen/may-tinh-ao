@@ -390,7 +390,7 @@ button.widget-card:hover { border-color: var(--accent); transform: translateY(-1
 }
 .os-window.is-opening { opacity: 0; }
 .os-window.is-maximized { border-radius: 0; }
-.os-window.is-minimized { opacity: 0; pointer-events: none; visibility: hidden; }
+.os-window.is-minimized { opacity: 0; pointer-events: none; z-index: -1 !important; }
 .os-window.is-active { box-shadow: 0 34px 86px rgba(0, 0, 0, 0.68), 0 0 0 1px var(--border-strong), var(--specular); }
 
 .win-titlebar {
@@ -2562,6 +2562,89 @@ button.sp-island { cursor: pointer; }
 .chrome-reader-body img { max-width: 100%; height: auto; border-radius: 10px; margin: 10px 0; display: block; }
 .chrome-reader-body a { color: var(--accent); text-decoration: underline; word-break: break-word; }
 .chrome-reader-body h1, .chrome-reader-body h2, .chrome-reader-body h3 { margin-top: 16px; line-height: 1.35; }
+
+/* Desktop PC YouTube Authentic 2-Pane Layout */
+.yt-pc-app { display: flex; flex-direction: column; height: 100%; min-height: 0; background: #0f0f0f; color: #f1f5f9; }
+.yt-pc-header {
+  display: flex; align-items: center; gap: 12px; padding: 8px 14px; flex-shrink: 0;
+  background: #0f0f0f; border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.yt-pc-brand {
+  border: 0; background: transparent; color: #ffffff; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 7px; font-size: 16px; letter-spacing: -0.4px; flex-shrink: 0;
+}
+.yt-pc-vn { font-size: 10px; color: #94a3b8; align-self: flex-start; margin-top: 2px; }
+.yt-pc-search-wrap {
+  flex: 1; max-width: 520px; margin: 0 auto; display: flex; align-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 999px; overflow: hidden; background: #121212;
+}
+.yt-pc-search-in {
+  flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: #f8fafc;
+  padding: 7px 14px; font-size: 13.5px;
+}
+.yt-pc-search-btn {
+  border: 0; border-left: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc; padding: 7px 15px; cursor: pointer; display: grid; place-items: center;
+}
+.yt-pc-search-btn:hover { background: rgba(255, 255, 255, 0.16); }
+.yt-pc-head-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.yt-pc-body { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+.yt-pc-sidebar {
+  width: 172px; flex-shrink: 0; overflow-y: auto; padding: 8px;
+  background: #0f0f0f; border-right: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex; flex-direction: column; gap: 3px;
+}
+.yt-side-btn {
+  border: 0; background: transparent; color: #e2e8f0; border-radius: 9px;
+  padding: 8px 10px; display: flex; align-items: center; gap: 10px; font-size: 13px;
+  cursor: pointer; text-align: left; width: 100%;
+}
+.yt-side-btn:hover { background: rgba(255, 255, 255, 0.09); }
+.yt-side-btn.active { background: rgba(255, 255, 255, 0.16); font-weight: 700; color: #ffffff; }
+.yt-pc-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.yt-browse-wrap { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+.yt-watch-split { flex: 1; min-height: 0; display: flex; gap: 14px; padding: 12px 14px; overflow: hidden; }
+.yt-watch-left { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+.yt-watch-player-box { width: 100%; aspect-ratio: 16 / 9; min-height: 290px; background: #000000; border-radius: 12px; overflow: hidden; flex-shrink: 0; }
+.yt-watch-meta { display: flex; flex-direction: column; gap: 8px; }
+.yt-watch-title { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.4; color: #ffffff; }
+.yt-watch-right {
+  width: 285px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; min-height: 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.08); padding-left: 12px;
+}
+.yt-upnext-head { font-size: 12.5px; font-weight: 700; color: #cbd5e1; }
+.yt-upnext-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.yt-upnext-card {
+  border: 1px solid transparent; background: rgba(255, 255, 255, 0.04); color: #f1f5f9;
+  border-radius: 9px; padding: 5px; display: flex; gap: 8px; align-items: flex-start;
+  cursor: pointer; text-align: left;
+}
+.yt-upnext-card:hover { background: rgba(255, 255, 255, 0.1); }
+.yt-upnext-card.active { border-color: #ef4444; background: rgba(239, 68, 68, 0.16); }
+.yt-upnext-thumb { width: 108px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; flex-shrink: 0; background: #1e293b; }
+.yt-upnext-title {
+  font-size: 12px; font-weight: 600; line-height: 1.35;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+/* Google Home, Clean Google Search Results & Full-HTML Chrome Frame */
+.google-big-logo { margin: 8px 0 10px; font-size: 54px; font-weight: 800; letter-spacing: -2px; line-height: 1; }
+.google-home-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 2px; }
+.google-mini-logo { font-size: 20px; font-weight: 800; letter-spacing: -0.8px; cursor: pointer; flex-shrink: 0; }
+.g-res-item { padding: 10px 2px 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; }
+.g-res-cite { font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
+.g-res-title {
+  border: 0; background: transparent; padding: 0; text-align: left; cursor: pointer;
+  color: #60a5fa; font-size: 16.5px; font-weight: 600; line-height: 1.35;
+}
+.g-res-title:hover { text-decoration: underline; }
+.g-res-snip { margin: 0; font-size: 13px; line-height: 1.55; color: var(--text-muted); }
+.chrome-web-wrap { flex: 1; width: 100%; height: 100%; display: flex; flex-direction: column; background: #ffffff; }
+.chrome-real-frame { background: #ffffff; }
+
+/* AI Voice Mic Button */
+.agy-mic-btn { flex-shrink: 0; font-size: 16px; padding: 0 11px; border-radius: 10px; }
+.agy-mic-btn.is-listening { background: #ef4444 !important; color: #ffffff !important; border-color: #ef4444 !important; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }

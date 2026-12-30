@@ -3,16 +3,16 @@
 import {
   h, iconEl, appIconEl, formatBytes, formatDateTime,
   getExt, isImageFile, renderMarkdownSafe, runSandboxedJS
-} from './utils.js?v=6.3';
+} from './utils.js?v=6.4';
 import { normalizePath, splitPath } from './vfs.js';
 import { ShellSession } from './shell.js';
 import { runPythonWasm } from './apps-pro.js';
 import { isBinaryFileName, guessMime, createZip, highlightCodeHtml } from './file-codecs.js';
 import { openQuickLook } from './apps-essential.js';
 import {
-  searchLiveWeb, fetchWikiArticle, searchWebResultsLive,
-  searchYouTubeLive, fetchWebPageReader
-} from './web-search.js?v=6.3';
+  searchWebResultsLive, searchYouTubeLive,
+  fetchWebPageHtml, fetchWebPageReader
+} from './web-search.js?v=6.4';
 
 export const APP_CATALOG = [
   { id: 'antigravity', name: 'Antigravity', icon: 'sparkles', category: 'Trí tuệ AI', pinned: true, desktop: true },
@@ -1014,36 +1014,46 @@ export function openEditor(os, opts = {}) {
 }
 
 // ============================================================================
-// 4. GOOGLE CHROME (MULTI-TAB + FULL LIVE WEB SEARCH + UNIVERSAL WEB READER)
+// 4. GOOGLE CHROME (PC BROWSER + GOOGLE SEARCH + FULL-HTML WEBSITE ENGINE)
 // ============================================================================
 export function openBrowser(os, opts = {}) {
+  // Singleton reuse: minimizing/switching Chrome never reloads active tabs!
+  const existing = os.wm.findByApp('browser');
+  if (existing) {
+    if (existing.minimized) os.wm.restore(existing.pid);
+    os.wm.focus(existing.pid);
+    if (opts.url && existing._chromeControl) existing._chromeControl.createTab(opts.url);
+    return existing;
+  }
+
   const GOOGLE_HOME_URL = 'https://www.google.com/webhp?igu=1&hl=vi';
   const HOME_URL = 'nova://home';
 
   const bookmarks = [
-    { label: 'Google Home', url: HOME_URL },
+    { label: 'Google', url: HOME_URL },
+    { label: 'Google.com gốc', url: GOOGLE_HOME_URL },
+    { label: 'YouTube', url: 'nova://app/youtube' },
     { label: 'VnExpress', url: 'https://vnexpress.net' },
     { label: 'Báo 24h', url: 'https://www.24h.com.vn' },
     { label: 'Tinh Tế', url: 'https://tinhte.vn' },
     { label: 'Dân Trí', url: 'https://dantri.com.vn' },
-    { label: 'YouTube', url: 'nova://app/youtube' },
-    { label: 'Google.com gốc', url: GOOGLE_HOME_URL },
-    { label: 'Wikipedia VI', url: 'nova://wiki/vi/Vi%E1%BB%87t%20Nam' },
+    { label: 'Kênh 14', url: 'https://kenh14.vn' },
     { label: 'Sổ Tay TOPIK', url: 'https://tinhdang2609-netizen.github.io/so-tay-topik/' },
     { label: 'Tiếng Anh 0→C1', url: 'https://tinhdang2609-netizen.github.io/english-my-tu-dau/' },
     { label: 'Sổ Tuyến Shipper', url: 'https://tinhdang2609-netizen.github.io/so-tuyen-shipper/' },
-    { label: 'Quản lý Thu Chi', url: 'https://tinhdang2609-netizen.github.io/quan-ly-thu-chi/' },
-    { label: 'Web nội bộ', url: 'file:///Projects/trang_mau.html' }
+    { label: 'Quản lý Thu Chi', url: 'https://tinhdang2609-netizen.github.io/quan-ly-thu-chi/' }
   ];
 
   const tabs = [];
   let activeTabId = null, tabSeq = 1, renderReqSeq = 0;
+  let activeRenderedFrame = null;
+
   const tabsBar = h('div', { class: 'browser-tabs chrome-tabs' });
   const urlInput = h('input', {
     type: 'text',
     class: 'input browser-url chrome-omnibox',
-    placeholder: 'Tìm kiếm Google hoặc nhập bất kỳ địa chỉ web nào (vnexpress.net, tinhte.vn, 24h.com.vn)...',
-    'aria-label': 'Thanh địa chỉ và tìm kiếm Google Chrome'
+    placeholder: 'Tìm kiếm Google hoặc nhập địa chỉ web (vnexpress.net, 24h.com.vn, tinhte.vn)...',
+    'aria-label': 'Thanh địa chỉ Google Chrome'
   });
   const noticeBar = h('div', { class: 'browser-notice hidden' });
   const viewport = h('div', { class: 'browser-viewport' });
@@ -1076,7 +1086,6 @@ export function openBrowser(os, opts = {}) {
       if (/^(www\.)?google\.(com|com\.vn|vn)$/.test(host) && (u.searchParams.get('igu') === '1' || u.pathname.startsWith('/maps/embed'))) return true;
       if (/^(www\.)?youtube\.com$/.test(host) && u.pathname.startsWith('/embed/')) return true;
       if (host.endsWith('openstreetmap.org') && u.pathname.includes('/embed')) return true;
-      if (host === 'www.bing.com' || host === 'bing.com') return true;
       if (host === 'archive.org' && u.pathname.startsWith('/embed/')) return true;
     } catch { /* ignore */ }
     return false;
@@ -1118,51 +1127,36 @@ export function openBrowser(os, opts = {}) {
     else if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/.*)?$/i.test(s)) candidate = ensureGoogleEmbeddable(`https://${s}`);
     if (candidate) {
       if (isEmbedFriendlyUrl(candidate)) return candidate;
-      return `nova://read?url=${encodeURIComponent(candidate)}`;
+      return `nova://web?url=${encodeURIComponent(candidate)}`;
     }
-    return `nova://search?q=${encodeURIComponent(s)}&tab=web`;
+    return `nova://search?q=${encodeURIComponent(s)}&tab=all`;
   }
 
   function parseNovaUrl(url) {
-    if (url.startsWith('nova://search')) {
-      const idx = url.indexOf('?');
-      const params = new URLSearchParams(idx >= 0 ? url.slice(idx + 1) : '');
-      return { kind: 'search', q: params.get('q') || '', tab: params.get('tab') || 'web' };
-    }
-    if (url.startsWith('nova://read')) {
-      const idx = url.indexOf('?');
-      const params = new URLSearchParams(idx >= 0 ? url.slice(idx + 1) : '');
-      return { kind: 'read', url: params.get('url') || '' };
-    }
-    if (url.startsWith('nova://iframe')) {
-      const idx = url.indexOf('?');
-      const params = new URLSearchParams(idx >= 0 ? url.slice(idx + 1) : '');
-      return { kind: 'iframe', url: params.get('url') || '' };
-    }
-    if (url.startsWith('nova://wiki/')) {
-      const rest = url.slice('nova://wiki/'.length);
-      const slash = rest.indexOf('/');
-      const lang = slash > 0 ? rest.slice(0, slash) : 'vi';
-      const title = decodeURIComponent(slash > 0 ? rest.slice(slash + 1) : rest);
-      return { kind: 'wiki', lang, title };
-    }
+    const idx = url.indexOf('?');
+    const params = new URLSearchParams(idx >= 0 ? url.slice(idx + 1) : '');
+    if (url.startsWith('nova://search')) return { kind: 'search', q: params.get('q') || '', tab: params.get('tab') || 'all' };
+    if (url.startsWith('nova://web')) return { kind: 'web', url: params.get('url') || '' };
+    if (url.startsWith('nova://read')) return { kind: 'read', url: params.get('url') || '' };
+    if (url.startsWith('nova://iframe')) return { kind: 'iframe', url: params.get('url') || '' };
     return { kind: 'home' };
   }
 
   const activeTab = () => tabs.find((t) => t.id === activeTabId) || tabs[0];
   function createTab(initialUrl = HOME_URL) {
-    const tab = { id: tabSeq++, title: 'Google Chrome', history: [normalizeUrl(initialUrl)], idx: 0 };
+    const tab = { id: tabSeq++, title: 'Google', history: [normalizeUrl(initialUrl)], idx: 0 };
     tabs.push(tab); activeTabId = tab.id; renderAll();
   }
   function navigateTab(url, push = true) {
     const raw = String(url || '').trim();
     if (raw === 'nova://app/youtube') { os.openApp('youtube'); return; }
+    if (raw === 'nova://app/gtranslate') { os.openApp('gtranslate'); return; }
+    if (raw === 'nova://app/gmaps') { os.openApp('gmaps'); return; }
     const yt = /^https?:\/\//i.test(raw) ? detectYoutubeLink(raw) : null;
     if (yt) {
       if (yt.kind === 'video') os.openApp('youtube', { url: yt.url });
       else if (yt.kind === 'search') os.openApp('youtube', { query: yt.query });
       else os.openApp('youtube');
-      os.toast('Đã mở trong ứng dụng YouTube tích hợp để xem không bị chặn!');
       return;
     }
     const tab = activeTab(); if (!tab) return;
@@ -1171,142 +1165,176 @@ export function openBrowser(os, opts = {}) {
     renderAll();
   }
 
+  // Listen for clicks inside real-HTML rendered webpages so links navigate smoothly inside Chrome!
+  const onFrameMessage = (ev) => {
+    if (!activeRenderedFrame || ev.source !== activeRenderedFrame.contentWindow) return;
+    const data = ev.data;
+    if (data && data.type === 'win11-chrome-nav' && typeof data.url === 'string' && /^https?:\/\//i.test(data.url)) {
+      navigateTab(data.url);
+    }
+  };
+  window.addEventListener('message', onFrameMessage);
+
   function renderHomePage() {
-    const htmlFiles = os.vfs.search('.html', '/').filter((f) => f.type === 'file');
     const searchBox = h('input', {
       type: 'search',
       class: 'input chrome-home-input',
-      placeholder: 'Tìm kiếm Google hoặc nhập web (vd: vnexpress.net, giá vàng hôm nay, tin tức bóng đá)...'
+      placeholder: 'Tìm kiếm trên Google hoặc nhập URL...'
     });
-    const goSearch = (mode = 'web') => {
+    const doGoogle = (useNative = false) => {
       const q = searchBox.value.trim();
-      if (!q) return;
-      if (mode === 'ai') { os.openApp('antigravity', { prompt: q }); return; }
-      if (mode === 'youtube') { os.openApp('youtube', { query: q }); return; }
-      if (mode === 'google') { navigateTab(`nova://search?q=${encodeURIComponent(q)}&tab=google`); return; }
-      navigateTab(q);
+      if (!q) {
+        if (useNative) navigateTab(GOOGLE_HOME_URL);
+        return;
+      }
+      if (useNative) navigateTab(`nova://search?q=${encodeURIComponent(q)}&tab=google`);
+      else navigateTab(q);
     };
-    const searchForm = h('form', {
-      class: 'browser-home-search',
-      onSubmit: (e) => { e.preventDefault(); goSearch('web'); }
-    },
-      searchBox,
-      h('button', { type: 'submit', class: 'btn btn-primary' }, iconEl('search', 14), 'Tìm kiếm')
-    );
 
-    const quickModes = h('div', { class: 'browser-quick-chips' },
-      h('button', { type: 'button', class: 'term-chip', onClick: () => goSearch('google') }, 'Google.com gốc'),
-      h('button', { type: 'button', class: 'term-chip', onClick: () => goSearch('youtube') }, 'Tìm trên YouTube'),
-      h('button', { type: 'button', class: 'term-chip', onClick: () => goSearch('ai') }, 'Hỏi AI ngay'),
-      ...['Giá vàng hôm nay', 'Tin tức Việt Nam hôm nay', 'Bóng đá mới nhất', 'Công nghệ AI'].map((sample) =>
-        h('button', { type: 'button', class: 'term-chip', onClick: () => navigateTab(`nova://search?q=${encodeURIComponent(sample)}&tab=web`) }, sample)
-      )
-    );
+    const shortcuts = [
+      { label: 'Google.com', url: GOOGLE_HOME_URL, ico: 'globe' },
+      { label: 'YouTube', url: 'nova://app/youtube', ico: 'play' },
+      { label: 'VnExpress', url: 'https://vnexpress.net', ico: 'globe' },
+      { label: 'Báo 24h', url: 'https://www.24h.com.vn', ico: 'globe' },
+      { label: 'Tinh Tế', url: 'https://tinhte.vn', ico: 'globe' },
+      { label: 'Dân Trí', url: 'https://dantri.com.vn', ico: 'globe' },
+      { label: 'Kênh 14', url: 'https://kenh14.vn', ico: 'globe' },
+      { label: 'Google Dịch', url: 'nova://app/gtranslate', ico: 'globe' },
+      { label: 'Google Maps', url: 'nova://app/gmaps', ico: 'globe' },
+      { label: 'Sổ Tay TOPIK', url: 'https://tinhdang2609-netizen.github.io/so-tay-topik/', ico: 'globe' }
+    ];
 
-    return h('div', { class: 'browser-home' },
+    return h('div', { class: 'browser-home google-home' },
       h('div', { class: 'browser-home-hero' },
-        h('div', { class: 'chrome-hero-badge' }, appIconEl('browser', 50)),
-        h('h2', { class: 'chrome-wordmark' },
+        h('h1', { class: 'google-big-logo' },
           h('span', { style: { color: '#4285f4' } }, 'G'),
           h('span', { style: { color: '#ea4335' } }, 'o'),
           h('span', { style: { color: '#fbbc05' } }, 'o'),
           h('span', { style: { color: '#4285f4' } }, 'g'),
           h('span', { style: { color: '#34a853' } }, 'l'),
           h('span', { style: { color: '#ea4335' } }, 'e')
-        ),
-        h('p', null, 'Tìm kiếm toàn Web + Đọc báo/website vượt chặn Iframe + Xem YouTube tự do ngay trong Windows 11.')
+        )
       ),
-      searchForm,
-      quickModes,
+      h('form', {
+        class: 'browser-home-search',
+        onSubmit: (e) => { e.preventDefault(); doGoogle(false); }
+      },
+        searchBox,
+        h('button', { type: 'submit', class: 'btn btn-primary' }, iconEl('search', 14), 'Tìm Google')
+      ),
+      h('div', { class: 'google-home-btns' },
+        h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => doGoogle(false) }, 'Tìm kiếm trên Google'),
+        h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => doGoogle(true) }, 'Mở Google.com gốc'),
+        h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => os.openApp('youtube', { query: searchBox.value.trim() || '' }) }, iconEl('play', 13), 'Xem YouTube')
+      ),
       h('div', { class: 'browser-home-section' },
-        h('h3', null, 'Trang web phổ biến & Ứng dụng'),
         h('div', { class: 'browser-shortcut-grid' },
-          ...bookmarks.filter((b) => b.url !== HOME_URL).map((b) =>
+          ...shortcuts.map((b) =>
             h('button', { type: 'button', class: 'browser-shortcut-card', onClick: () => navigateTab(b.url) },
-              iconEl(b.url === 'nova://app/youtube' ? 'play' : 'globe', 18),
+              iconEl(b.ico, 18),
               h('span', null, b.label)
             )
           )
         )
-      ),
-      htmlFiles.length ? h('div', { class: 'browser-home-section' },
-        h('h3', null, 'Trang HTML trên máy tính ảo'),
-        h('div', { class: 'browser-shortcut-grid' },
-          ...htmlFiles.map((f) =>
-            h('button', { type: 'button', class: 'browser-shortcut-card', onClick: () => navigateTab(`file://${f.path}`) }, iconEl('fileCode', 18), h('span', null, f.path))
-          )
-        )
-      ) : null
+      )
     );
   }
 
-  function renderWebReaderPage(targetUrl) {
+  // Real Full-HTML Webpage Engine (renders actual website design, CSS & images cleanly!)
+  function renderRealHtmlPage(targetUrl) {
     const reqId = ++renderReqSeq;
     let host = targetUrl;
     try { host = new URL(targetUrl).hostname.replace(/^www\./, ''); } catch { /* ignore */ }
     const aiApp = detectBuiltinAiHost(targetUrl);
 
-    const box = h('div', { class: 'chrome-reader' },
-      h('div', { class: 'fr-loading' }, `⏳ Đang tải "${host}" qua Chrome Web Reader (không bị chặn Iframe)...`)
+    const wrap = h('div', { class: 'chrome-web-wrap' },
+      h('div', { class: 'fr-loading' }, `⏳ Đang tải giao diện web thật của "${host}"...`)
     );
+
+    fetchWebPageHtml(targetUrl).then((page) => {
+      if (reqId !== renderReqSeq) return;
+      wrap.innerHTML = '';
+
+      const barNodes = [
+        h('span', null, `🌐 ${host}`),
+        aiApp ? h('button', {
+          type: 'button', class: 'btn btn-primary btn-sm',
+          onClick: () => os.openApp(aiApp.appId)
+        }, iconEl('sparkles', 13), `Mở App ${aiApp.name} tích hợp`) : null,
+        h('button', {
+          type: 'button', class: 'btn btn-ghost btn-sm',
+          onClick: () => navigateTab(`nova://read?url=${encodeURIComponent(targetUrl)}`)
+        }, iconEl('bookOpen', 13), 'Chế độ đọc gọn'),
+        h('button', {
+          type: 'button', class: 'btn btn-ghost btn-sm',
+          onClick: () => navigateTab(`nova://iframe?url=${encodeURIComponent(targetUrl)}`)
+        }, iconEl('globe', 13), 'Iframe gốc'),
+        h('a', {
+          class: 'btn btn-primary btn-sm',
+          href: targetUrl, target: '_blank', rel: 'noopener noreferrer'
+        }, iconEl('external', 13), 'Mở tab ngoài ↗')
+      ].filter(Boolean);
+
+      noticeBar.innerHTML = '';
+      noticeBar.append(...barNodes);
+      noticeBar.classList.remove('hidden');
+
+      if (!page) {
+        wrap.appendChild(h('div', { class: 'chrome-reader' },
+          h('div', { class: 'fr-notice' },
+            h('strong', null, `Trang "${host}" yêu cầu đăng nhập hoặc chặn tải tự động`),
+            h('p', null, aiApp
+              ? `Hãy bấm "Mở App ${aiApp.name} tích hợp" ở trên để trò chuyện ngay trong Windows 11, hoặc mở trang gốc ở tab ngoài.`
+              : 'Một số trang có tường lửa Cloudflare hoặc yêu cầu đăng nhập tài khoản. Bạn có thể thử "Chế độ đọc gọn" hoặc bấm "Mở tab ngoài ↗" để vào bình thường.'),
+            h('div', { class: 'ns-k-acts' },
+              ...(aiApp ? [h('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: () => os.openApp(aiApp.appId) }, iconEl('sparkles', 13), `Mở ${aiApp.name}`)] : []),
+              h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => navigateTab(`nova://read?url=${encodeURIComponent(targetUrl)}`) }, iconEl('bookOpen', 13), 'Thử chế độ đọc gọn'),
+              h('a', { class: 'btn btn-primary btn-sm', href: targetUrl, target: '_blank', rel: 'noopener noreferrer' }, iconEl('external', 13), 'Mở tab ngoài ↗')
+            )
+          )
+        ));
+        return;
+      }
+
+      const tab = activeTab();
+      if (tab && page.title) {
+        tab.title = page.title.slice(0, 22);
+        renderTabsOnly();
+      }
+
+      // Sandboxed without allow-same-origin so external web content stays 100% isolated from OS storage!
+      const frame = h('iframe', {
+        class: 'browser-iframe chrome-real-frame',
+        sandbox: 'allow-scripts allow-forms allow-popups',
+        referrerpolicy: 'no-referrer',
+        title: page.title || host
+      });
+      frame.srcdoc = page.srcdoc;
+      activeRenderedFrame = frame;
+      wrap.appendChild(frame);
+    });
+
+    return wrap;
+  }
+
+  function renderCompactReaderPage(targetUrl) {
+    const reqId = ++renderReqSeq;
+    let host = targetUrl;
+    try { host = new URL(targetUrl).hostname.replace(/^www\./, ''); } catch { /* ignore */ }
+    const box = h('div', { class: 'chrome-reader' }, h('div', { class: 'fr-loading' }, `⏳ Đang tải chế độ đọc gọn cho "${host}"...`));
 
     fetchWebPageReader(targetUrl).then((page) => {
       if (reqId !== renderReqSeq) return;
       box.innerHTML = '';
-
-      const actionBar = h('div', { class: 'chrome-reader-head' },
-        h('div', { class: 'chrome-reader-meta' },
-          h('span', { class: 'fr-badge' }, `Chrome Web Reader • ${host}`),
-          h('h1', null, page?.title || host),
-          h('div', { class: 'chrome-reader-url mono' }, targetUrl)
-        ),
-        h('div', { class: 'ns-k-acts' },
-          ...(aiApp ? [h('button', {
-            type: 'button', class: 'btn btn-primary btn-sm',
-            onClick: () => os.openApp(aiApp.appId)
-          }, iconEl('sparkles', 13), `Mở App ${aiApp.name} tích hợp`)] : []),
-          page?.markdown ? h('button', {
-            type: 'button', class: 'btn btn-ghost btn-sm',
-            onClick: () => {
-              const safeName = (page.title || host).replace(/[^\p{L}\p{N}_-]+/gu, '_').slice(0, 30) || 'webpage';
-              const p = os.vfs.uniquePath('/Documents', `${safeName}.md`);
-              os.vfs.writeFile(p, `# ${page.title}\n\nNguồn: ${page.url}\n\n${page.markdown}`, 'text/markdown');
-              os.toast(`Đã lưu trang vào ${p}`);
-            }
-          }, iconEl('save', 13), 'Lưu .md') : null,
-          h('button', {
-            type: 'button', class: 'btn btn-ghost btn-sm',
-            onClick: () => navigateTab(`nova://iframe?url=${encodeURIComponent(targetUrl)}`)
-          }, iconEl('globe', 13), 'Thử Iframe gốc'),
-          h('a', {
-            class: 'btn btn-primary btn-sm',
-            href: targetUrl, target: '_blank', rel: 'noopener noreferrer'
-          }, iconEl('external', 13), 'Mở tab ngoài ↗')
-        )
-      );
-
       if (!page || !page.markdown) {
-        box.append(
-          actionBar,
-          h('div', { class: 'fr-notice' },
-            h('strong', null, `Không thể đọc trực tiếp "${host}" trong chế độ nhúng`),
-            h('p', null, aiApp
-              ? `${aiApp.name} yêu cầu đăng nhập tài khoản gốc nên chặn trình đọc nhúng. Hãy bấm nút "Mở App ${aiApp.name} tích hợp" ở trên để hỏi đáp ngay trong Windows 11!`
-              : 'Trang này yêu cầu đăng nhập, bật Cloudflare bảo vệ hoặc tạm giới hạn tốc độ tải. Bạn có thể bấm "Mở tab ngoài ↗" để vào trực tiếp trên trình duyệt chính.'),
-            h('div', { class: 'ns-k-acts' },
-              ...(aiApp ? [h('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: () => os.openApp(aiApp.appId) }, iconEl('sparkles', 13), `Mở ${aiApp.name}`)] : []),
-              h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => renderAll() }, iconEl('refresh', 13), 'Thử tải lại'),
-              h('a', { class: 'btn btn-primary btn-sm', href: targetUrl, target: '_blank', rel: 'noopener noreferrer' }, iconEl('external', 13), 'Mở tab ngoài ↗')
-            )
-          )
-        );
+        box.appendChild(h('div', { class: 'fr-notice' },
+          h('strong', null, `Không thể đọc "${host}"`),
+          h('a', { class: 'btn btn-primary btn-sm', href: targetUrl, target: '_blank', rel: 'noopener noreferrer' }, iconEl('external', 13), 'Mở tab ngoài ↗')
+        ));
         return;
       }
-
       const contentEl = h('div', { class: 'chrome-reader-body md-preview' });
       contentEl.innerHTML = renderMarkdownSafe(page.markdown.slice(0, 38000));
-
-      // Intercept clicks on any article link so user browses seamlessly inside Chrome!
       contentEl.addEventListener('click', (e) => {
         const a = e.target.closest('a[href]');
         if (!a) return;
@@ -1315,21 +1343,32 @@ export function openBrowser(os, opts = {}) {
         e.preventDefault();
         navigateTab(href);
       });
-
-      box.append(actionBar, contentEl);
+      box.append(
+        h('div', { class: 'chrome-reader-head' },
+          h('div', { class: 'chrome-reader-meta' },
+            h('span', { class: 'fr-badge' }, `Chế độ đọc gọn • ${host}`),
+            h('h1', null, page.title || host)
+          ),
+          h('div', { class: 'ns-k-acts' },
+            h('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: () => navigateTab(`nova://web?url=${encodeURIComponent(targetUrl)}`) }, iconEl('globe', 13), 'Xem giao diện Web đầy đủ'),
+            h('a', { class: 'btn btn-ghost btn-sm', href: targetUrl, target: '_blank', rel: 'noopener noreferrer' }, iconEl('external', 13), 'Mở tab ngoài ↗')
+          )
+        ),
+        contentEl
+      );
     });
-
     return box;
   }
 
-  function renderSearchPage(query, initialTab = 'web') {
+  // Clean Google-Style Search Results (ZERO Wikipedia / GitHub clutter!)
+  function renderSearchPage(query, initialTab = 'all') {
     const reqId = ++renderReqSeq;
-    let subTab = initialTab === 'bing' ? 'web' : initialTab;
-    const inlineIn = h('input', { type: 'search', class: 'input', value: query, placeholder: 'Tìm kiếm trên Web...' });
+    let subTab = initialTab === 'google' || initialTab === 'video' ? initialTab : 'all';
+    const inlineIn = h('input', { type: 'search', class: 'input chrome-omnibox', value: query, placeholder: 'Tìm kiếm Google...' });
     const resultsArea = h('div', { class: 'ns-results' });
     const tabBtns = {};
 
-    const wrap = h('div', { class: 'ns-page' },
+    const wrap = h('div', { class: 'ns-page google-search-page' },
       h('form', {
         class: 'ns-head',
         onSubmit: (e) => {
@@ -1337,22 +1376,22 @@ export function openBrowser(os, opts = {}) {
           if (inlineIn.value.trim()) navigateTab(`nova://search?q=${encodeURIComponent(inlineIn.value.trim())}&tab=${subTab}`);
         }
       },
+        h('strong', { class: 'google-mini-logo', onClick: () => navigateTab(HOME_URL) },
+          h('span', { style: { color: '#4285f4' } }, 'G'),
+          h('span', { style: { color: '#ea4335' } }, 'o'),
+          h('span', { style: { color: '#fbbc05' } }, 'o'),
+          h('span', { style: { color: '#4285f4' } }, 'g'),
+          h('span', { style: { color: '#34a853' } }, 'l'),
+          h('span', { style: { color: '#ea4335' } }, 'e')
+        ),
         inlineIn,
-        h('button', { type: 'submit', class: 'btn btn-primary btn-sm' }, iconEl('search', 14), 'Tìm'),
-        h('button', {
-          type: 'button', class: 'btn btn-ghost btn-sm',
-          onClick: () => os.openApp('youtube', { query: inlineIn.value.trim() || query })
-        }, iconEl('play', 14), 'YouTube'),
-        h('button', {
-          type: 'button', class: 'btn btn-ghost btn-sm',
-          onClick: () => os.openApp('antigravity', { prompt: inlineIn.value.trim() || query })
-        }, iconEl('sparkles', 14), 'Hỏi AI')
+        h('button', { type: 'submit', class: 'btn btn-primary btn-sm' }, iconEl('search', 14), 'Tìm')
       ),
       h('div', { class: 'ns-tabs' },
         ...[
-          ['web', 'Toàn Web (Đọc trực tiếp)'],
-          ['google', 'Google.com gốc'],
-          ['code', 'Wikipedia & Code']
+          ['all', 'Tất cả'],
+          ['video', 'Video YouTube'],
+          ['google', 'Google.com gốc']
         ].map(([id, label]) => {
           const b = h('button', {
             type: 'button',
@@ -1366,24 +1405,19 @@ export function openBrowser(os, opts = {}) {
           tabBtns[id] = b;
           return b;
         }),
-        h('a', { class: 'term-chip', href: `https://www.google.com/search?q=${encodeURIComponent(query)}`, target: '_blank', rel: 'noopener noreferrer' }, 'Google ↗')
+        h('a', { class: 'term-chip', href: `https://www.google.com/search?q=${encodeURIComponent(query)}`, target: '_blank', rel: 'noopener noreferrer' }, 'Mở Google ngoài ↗')
       ),
       resultsArea
     );
 
     let webResults = null;
     let ytResults = null;
-    let apiData = null;
 
     function renderSub() {
       resultsArea.innerHTML = '';
       if (subTab === 'google') {
         const gUrl = `https://www.google.com/search?igu=1&hl=vi&q=${encodeURIComponent(query)}`;
         resultsArea.append(
-          h('div', { class: 'browser-notice' },
-            h('span', null, 'Mẹo: Nếu bấm link trong Google.com bị báo từ chối kết nối, hãy chuyển về tab "Toàn Web (Đọc trực tiếp)" ở trên!'),
-            h('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: () => { subTab = 'web'; tabBtns.web.click(); } }, 'Về Toàn Web')
-          ),
           h('iframe', {
             class: 'ns-bing-frame',
             src: gUrl,
@@ -1395,241 +1429,91 @@ export function openBrowser(os, opts = {}) {
         return;
       }
 
-      if (subTab === 'web') {
-        if (webResults === null && apiData === null && ytResults === null) {
-          resultsArea.appendChild(h('div', { class: 'fr-loading' }, `⏳ Đang tìm kiếm toàn Web & YouTube cho "${query}"...`));
+      if (subTab === 'video') {
+        if (ytResults === null) {
+          resultsArea.appendChild(h('div', { class: 'fr-loading' }, `⏳ Đang tìm video YouTube cho "${query}"...`));
           return;
         }
-
-        // 1. Wikipedia Knowledge Card
-        if (apiData?.summary) {
-          const s = apiData.summary;
-          resultsArea.appendChild(h('div', { class: 'ns-knowledge' },
-            s.thumb ? h('img', { class: 'ns-k-thumb', src: s.thumb, alt: s.title }) : null,
-            h('div', { class: 'ns-k-body' },
-              h('div', { class: 'ns-k-top' },
-                h('h3', null, s.title),
-                s.description ? h('span', { class: 'fr-badge' }, s.description) : null
-              ),
-              h('p', null, s.extract),
-              h('div', { class: 'ns-k-acts' },
-                h('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: () => navigateTab(s.novaUrl) }, iconEl('bookOpen', 13), 'Đọc toàn bài'),
-                h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => os.openApp('antigravity', { prompt: `Giải thích chi tiết về ${s.title}` }) }, iconEl('sparkles', 13), 'Hỏi AI')
-              )
-            )
+        if (!ytResults.length) {
+          resultsArea.appendChild(h('div', { class: 'fr-notice' },
+            h('strong', null, `Không tìm thấy video cho "${query}"`),
+            h('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: () => os.openApp('youtube', { query }) }, 'Tìm trong App YouTube')
           ));
+          return;
         }
-
-        // 2. Live YouTube Video Strip (tap -> plays inside YouTube app immediately!)
-        if (ytResults && ytResults.length) {
-          resultsArea.appendChild(h('div', { class: 'ns-sec-row' },
-            h('h4', { class: 'ns-sec-title' }, `🎬 Video YouTube liên quan (${ytResults.length})`),
-            h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => os.openApp('youtube', { query }) }, 'Xem tất cả trong YouTube →')
-          ));
-          resultsArea.appendChild(h('div', { class: 'yt-strip' },
-            ...ytResults.slice(0, 6).map((v) => h('button', {
-              type: 'button', class: 'yt-card yt-strip-card',
-              onClick: () => os.openApp('youtube', { videoId: v.id, title: v.title, query })
-            },
-              h('div', { class: 'yt-thumb-wrap' },
-                h('img', { class: 'yt-thumb', src: v.thumb, alt: v.title, loading: 'lazy', referrerpolicy: 'no-referrer' }),
-                h('span', { class: 'yt-play-badge' }, iconEl('play', 13))
-              ),
-              h('div', { class: 'yt-card-title' }, v.title)
-            ))
-          ));
-        }
-
-        // 3. Real Live Web Search Results (tap ANY result -> opens cleanly in Chrome Web Reader!)
-        if (webResults && webResults.length) {
-          resultsArea.appendChild(h('h4', { class: 'ns-sec-title' }, `🌐 Kết quả toàn Web (${webResults.length} trang — bấm để đọc ngay không bị chặn)`));
-          for (const item of webResults) {
-            resultsArea.appendChild(h('div', { class: 'ns-card' },
-              h('div', { class: 'ns-card-head' },
-                h('button', { type: 'button', class: 'ns-link-btn', onClick: () => navigateTab(item.url) }, item.title),
-                h('span', { class: 'ns-badge' }, item.host)
-              ),
-              item.snippet ? h('p', { class: 'ns-snippet' }, item.snippet) : null,
-              h('div', { class: 'ns-card-foot' },
-                h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => navigateTab(item.url) }, iconEl('bookOpen', 13), 'Mở & Đọc ngay trong Chrome'),
-                h('a', { class: 'ns-ext', href: item.url, target: '_blank', rel: 'noopener noreferrer' }, 'Mở tab ngoài ↗')
-              )
-            ));
-          }
-        } else if (webResults !== null) {
-          // Fallback to Wikipedia / GitHub / StackOverflow if Bing reader was rate-limited
-          const wikiAll = [...(apiData?.wikiVi || []), ...(apiData?.wikiEn || [])];
-          if (wikiAll.length) {
-            resultsArea.appendChild(h('h4', { class: 'ns-sec-title' }, `Bách khoa Wikipedia (${wikiAll.length} kết quả)`));
-            for (const item of wikiAll) {
-              resultsArea.appendChild(h('div', { class: 'ns-card' },
-                h('div', { class: 'ns-card-head' },
-                  h('button', { type: 'button', class: 'ns-link-btn', onClick: () => navigateTab(item.novaUrl) }, item.title),
-                  h('span', { class: 'ns-badge' }, item.lang === 'vi' ? 'Wikipedia VI' : 'Wikipedia EN')
-                ),
-                h('p', { class: 'ns-snippet' }, item.snippet)
-              ));
-            }
-          } else {
-            resultsArea.appendChild(h('div', { class: 'fr-notice' },
-              h('strong', null, `Không tải được kết quả tự động cho "${query}"`),
-              h('p', null, 'Hãy chuyển sang tab "Google.com gốc" phía trên hoặc bấm "Hỏi AI" để tra cứu ngay!'),
-              h('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: () => { subTab = 'google'; tabBtns.google.click(); } }, 'Mở Google.com gốc')
-            ));
-          }
-        }
+        resultsArea.appendChild(h('div', { class: 'yt-grid' },
+          ...ytResults.map((v) => h('button', {
+            type: 'button', class: 'yt-card',
+            onClick: () => os.openApp('youtube', { videoId: v.id, title: v.title, query })
+          },
+            h('div', { class: 'yt-thumb-wrap' },
+              h('img', { class: 'yt-thumb', src: v.thumb, alt: v.title, loading: 'lazy', referrerpolicy: 'no-referrer' }),
+              h('span', { class: 'yt-play-badge' }, iconEl('play', 14))
+            ),
+            h('div', { class: 'yt-card-title' }, v.title)
+          ))
+        ));
         return;
       }
 
-      // Tab 'code' (Wikipedia + StackOverflow + GitHub + Hacker News)
-      if (!apiData) {
-        resultsArea.appendChild(h('div', { class: 'fr-loading' }, `Đang tải kết quả Wikipedia & Code cho "${query}"...`));
+      // Tab 'all' — Clean Google-style web results, click ANY link -> renders REAL HTML website!
+      if (webResults === null) {
+        resultsArea.appendChild(h('div', { class: 'fr-loading' }, `⏳ Đang tìm kiếm "${query}"...`));
         return;
       }
-      const d = apiData;
-      const wikiAll = [...d.wikiVi, ...d.wikiEn];
-      if (wikiAll.length) {
-        resultsArea.appendChild(h('h4', { class: 'ns-sec-title' }, `Bách khoa Wikipedia (${wikiAll.length})`));
-        for (const item of wikiAll) {
-          resultsArea.appendChild(h('div', { class: 'ns-card' },
-            h('div', { class: 'ns-card-head' },
-              h('button', { type: 'button', class: 'ns-link-btn', onClick: () => navigateTab(item.novaUrl) }, item.title),
-              h('span', { class: 'ns-badge' }, item.lang === 'vi' ? 'Wikipedia VI' : 'Wikipedia EN')
+
+      if (ytResults && ytResults.length) {
+        resultsArea.appendChild(h('div', { class: 'ns-sec-row' },
+          h('h4', { class: 'ns-sec-title' }, 'Video'),
+          h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => { subTab = 'video'; tabBtns.video.click(); } }, 'Xem tất cả →')
+        ));
+        resultsArea.appendChild(h('div', { class: 'yt-strip' },
+          ...ytResults.slice(0, 5).map((v) => h('button', {
+            type: 'button', class: 'yt-card yt-strip-card',
+            onClick: () => os.openApp('youtube', { videoId: v.id, title: v.title, query })
+          },
+            h('div', { class: 'yt-thumb-wrap' },
+              h('img', { class: 'yt-thumb', src: v.thumb, alt: v.title, loading: 'lazy', referrerpolicy: 'no-referrer' }),
+              h('span', { class: 'yt-play-badge' }, iconEl('play', 13))
             ),
-            h('p', { class: 'ns-snippet' }, item.snippet)
-          ));
-        }
+            h('div', { class: 'yt-card-title' }, v.title)
+          ))
+        ));
       }
-      if (d.stackoverflow.length) {
-        resultsArea.appendChild(h('h4', { class: 'ns-sec-title' }, 'Hỏi đáp lập trình (StackOverflow)'));
-        for (const s of d.stackoverflow) {
-          resultsArea.appendChild(h('div', { class: 'ns-card' },
-            h('div', { class: 'ns-card-head' },
-              h('button', { type: 'button', class: 'ns-link-btn', onClick: () => navigateTab(s.url) }, s.title),
-              h('span', { class: 'ns-badge' }, `${s.score} điểm${s.answered ? ' • Đã giải' : ''}`)
-            ),
-            s.tags.length ? h('div', { class: 'ns-tags' }, ...s.tags.map((t) => h('span', { class: 'exe-sec-chip mono' }, t))) : null
+
+      if (webResults.length) {
+        for (const item of webResults) {
+          resultsArea.appendChild(h('div', { class: 'g-res-item' },
+            h('div', { class: 'g-res-cite' }, item.host, ' · ', h('a', { class: 'ns-ext', href: item.url, target: '_blank', rel: 'noopener noreferrer' }, 'Mở ngoài ↗')),
+            h('button', { type: 'button', class: 'g-res-title', onClick: () => navigateTab(item.url) }, item.title),
+            item.snippet ? h('p', { class: 'g-res-snip' }, item.snippet) : null
           ));
         }
-      }
-      if (d.github.length) {
-        resultsArea.appendChild(h('h4', { class: 'ns-sec-title' }, 'Kho mã nguồn (GitHub)'));
-        for (const g of d.github) {
-          resultsArea.appendChild(h('div', { class: 'ns-card' },
-            h('div', { class: 'ns-card-head' },
-              h('button', { type: 'button', class: 'ns-link-btn mono', onClick: () => navigateTab(g.url) }, g.title),
-              h('span', { class: 'ns-badge' }, `★ ${g.stars}${g.language ? ` • ${g.language}` : ''}`)
-            ),
-            h('p', { class: 'ns-snippet' }, g.snippet)
-          ));
-        }
-      }
-      if (d.hn.length) {
-        resultsArea.appendChild(h('h4', { class: 'ns-sec-title' }, 'Tin công nghệ (Hacker News)'));
-        for (const item of d.hn) {
-          resultsArea.appendChild(h('div', { class: 'ns-card' },
-            h('div', { class: 'ns-card-head' },
-              h('button', { type: 'button', class: 'ns-link-btn', onClick: () => navigateTab(item.url) }, item.title),
-              h('span', { class: 'ns-badge' }, `${item.points} pts • ${item.comments} bình luận`)
-            )
-          ));
-        }
+      } else {
+        resultsArea.appendChild(h('div', { class: 'fr-notice' },
+          h('strong', null, `Không tải được danh sách kết quả lúc này cho "${query}"`),
+          h('p', null, 'Chuyển sang tab "Google.com gốc" phía trên để xem trực tiếp kết quả từ Google.'),
+          h('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: () => { subTab = 'google'; tabBtns.google.click(); } }, 'Mở Google.com gốc')
+        ));
       }
     }
 
     renderSub();
-
     searchWebResultsLive(query).then((res) => {
       if (reqId !== renderReqSeq) return;
       webResults = res;
-      if (subTab === 'web') renderSub();
+      if (subTab === 'all') renderSub();
     });
     searchYouTubeLive(query).then((res) => {
       if (reqId !== renderReqSeq) return;
       ytResults = res;
-      if (subTab === 'web') renderSub();
-    });
-    searchLiveWeb(query).then((data) => {
-      if (reqId !== renderReqSeq) return;
-      apiData = data;
-      if (subTab !== 'google') renderSub();
+      if (subTab === 'all' || subTab === 'video') renderSub();
     });
 
     return wrap;
   }
 
-  function renderWikiPage(lang, title) {
-    const reqId = ++renderReqSeq;
-    const box = h('div', { class: 'ns-wiki-page' }, h('div', { class: 'fr-loading' }, `Đang tải bài viết "${title}" từ Wikipedia (${lang.toUpperCase()})...`));
-    fetchWikiArticle(lang, title).then((art) => {
-      if (reqId !== renderReqSeq) return;
-      box.innerHTML = '';
-      if (!art) {
-        box.appendChild(h('div', { class: 'fr-notice' },
-          h('strong', null, `Không tìm thấy bài "${title}"`),
-          h('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: () => navigateTab(`nova://search?q=${encodeURIComponent(title)}`) }, 'Tìm kiếm bài liên quan')
-        ));
-        return;
-      }
-      const mdBody = art.extract
-        .replace(/^===\s*(.+?)\s*===$/gm, '### $1')
-        .replace(/^==\s*(.+?)\s*==$/gm, '## $1');
-      const contentEl = h('div', { class: 'ns-wiki-body md-preview' });
-      contentEl.innerHTML = renderMarkdownSafe(mdBody.slice(0, 18000));
-      box.append(
-        h('div', { class: 'ns-wiki-head' },
-          h('div', null,
-            h('span', { class: 'fr-badge' }, `Wikipedia ${art.lang.toUpperCase()} • Chế độ đọc sạch`),
-            h('h1', null, art.title)
-          ),
-          h('div', { class: 'ns-k-acts' },
-            h('button', {
-              type: 'button', class: 'btn btn-primary btn-sm',
-              onClick: () => {
-                const p = os.vfs.uniquePath('/Documents', `${art.title.replace(/[^\p{L}\p{N}_-]+/gu, '_').slice(0, 28)}.md`);
-                os.vfs.writeFile(p, `# ${art.title}\n\nNguồn: ${art.url}\n\n${mdBody}`, 'text/markdown');
-                os.toast(`Đã lưu bài "${art.title}" vào ${p}`);
-              }
-            }, iconEl('save', 13), 'Lưu vào /Documents'),
-            h('a', { class: 'btn btn-ghost btn-sm', href: art.url, target: '_blank', rel: 'noopener noreferrer' }, iconEl('external', 13), 'Mở bản gốc')
-          )
-        ),
-        ...(art.thumb ? [h('img', { class: 'ns-wiki-hero-img', src: art.thumb, alt: art.title })] : []),
-        contentEl
-      );
-    });
-    return box;
-  }
-
-  function renderAll() {
-    const tab = activeTab(); if (!tab) return;
-    const curUrl = tab.history[tab.idx];
-    const parsedNova = curUrl.startsWith('nova://') ? parseNovaUrl(curUrl) : null;
-    const isGoogleHome = curUrl.startsWith('https://www.google.com/webhp');
-    const googleQuery = (() => {
-      try {
-        const u = new URL(curUrl);
-        if (/^(www\.)?google\./i.test(u.hostname) && u.pathname === '/search') return u.searchParams.get('q') || '';
-      } catch { /* ignore */ }
-      return '';
-    })();
-
-    if (parsedNova?.kind === 'search') urlInput.value = parsedNova.q;
-    else if (parsedNova?.kind === 'read' || parsedNova?.kind === 'iframe') urlInput.value = parsedNova.url;
-    else if (curUrl === HOME_URL) urlInput.value = '';
-    else if (isGoogleHome) urlInput.value = 'https://www.google.com';
-    else urlInput.value = googleQuery || curUrl;
-
-    if (curUrl === HOME_URL) tab.title = 'Google';
-    else if (isGoogleHome) tab.title = 'Google.com gốc';
-    else if (googleQuery) tab.title = `${googleQuery.slice(0, 18)} - Google`;
-    else if (parsedNova?.kind === 'search') tab.title = `Tìm: ${parsedNova.q.slice(0, 18)}`;
-    else if (parsedNova?.kind === 'wiki') tab.title = `Wiki: ${parsedNova.title.slice(0, 16)}`;
-    else if (parsedNova?.kind === 'read' || parsedNova?.kind === 'iframe') {
-      try { tab.title = new URL(parsedNova.url).hostname.replace(/^www\./, ''); } catch { tab.title = 'Web Reader'; }
-    } else if (curUrl.startsWith('file://')) tab.title = splitPath(curUrl.slice(7)).name || 'Tệp nội bộ';
-    else { try { tab.title = new URL(curUrl).hostname.replace(/^www\./, ''); } catch { tab.title = curUrl.slice(0, 20); } }
-
+  function renderTabsOnly() {
     tabsBar.innerHTML = '';
     for (const t of tabs) {
       tabsBar.appendChild(h('div', {
@@ -1650,15 +1534,46 @@ export function openBrowser(os, opts = {}) {
       ));
     }
     tabsBar.appendChild(h('button', { type: 'button', class: 'icon-btn browser-new-tab', title: 'Tab mới', onClick: () => createTab(HOME_URL) }, iconEl('plus', 15)));
+  }
 
+  function renderAll() {
+    const tab = activeTab(); if (!tab) return;
+    const curUrl = tab.history[tab.idx];
+    const parsedNova = curUrl.startsWith('nova://') ? parseNovaUrl(curUrl) : null;
+    const isGoogleHome = curUrl.startsWith('https://www.google.com/webhp');
+    const googleQuery = (() => {
+      try {
+        const u = new URL(curUrl);
+        if (/^(www\.)?google\./i.test(u.hostname) && u.pathname === '/search') return u.searchParams.get('q') || '';
+      } catch { /* ignore */ }
+      return '';
+    })();
+
+    if (parsedNova?.kind === 'search') urlInput.value = parsedNova.q;
+    else if (parsedNova?.kind === 'web' || parsedNova?.kind === 'read' || parsedNova?.kind === 'iframe') urlInput.value = parsedNova.url;
+    else if (curUrl === HOME_URL) urlInput.value = '';
+    else if (isGoogleHome) urlInput.value = 'https://www.google.com';
+    else urlInput.value = googleQuery || curUrl;
+
+    if (curUrl === HOME_URL) tab.title = 'Google';
+    else if (isGoogleHome) tab.title = 'Google.com';
+    else if (googleQuery) tab.title = `${googleQuery.slice(0, 18)} - Google`;
+    else if (parsedNova?.kind === 'search') tab.title = `${parsedNova.q.slice(0, 18)} - Google`;
+    else if (parsedNova?.kind === 'web' || parsedNova?.kind === 'read' || parsedNova?.kind === 'iframe') {
+      try { tab.title = new URL(parsedNova.url).hostname.replace(/^www\./, ''); } catch { tab.title = 'Web'; }
+    } else if (curUrl.startsWith('file://')) tab.title = splitPath(curUrl.slice(7)).name || 'Tệp nội bộ';
+    else { try { tab.title = new URL(curUrl).hostname.replace(/^www\./, ''); } catch { tab.title = curUrl.slice(0, 20); } }
+
+    renderTabsOnly();
+    activeRenderedFrame = null;
     viewport.innerHTML = '';
     noticeBar.classList.add('hidden');
     noticeBar.innerHTML = '';
 
     if (curUrl === HOME_URL) viewport.appendChild(renderHomePage());
     else if (parsedNova?.kind === 'search') viewport.appendChild(renderSearchPage(parsedNova.q, parsedNova.tab));
-    else if (parsedNova?.kind === 'wiki') viewport.appendChild(renderWikiPage(parsedNova.lang, parsedNova.title));
-    else if (parsedNova?.kind === 'read') viewport.appendChild(renderWebReaderPage(parsedNova.url));
+    else if (parsedNova?.kind === 'web') viewport.appendChild(renderRealHtmlPage(parsedNova.url));
+    else if (parsedNova?.kind === 'read') viewport.appendChild(renderCompactReaderPage(parsedNova.url));
     else if (curUrl.startsWith('file://')) {
       const vPath = normalizePath(curUrl.slice(7));
       try {
@@ -1673,19 +1588,18 @@ export function openBrowser(os, opts = {}) {
         ? 'https://www.google.com/'
         : (googleQuery ? `https://www.google.com/search?q=${encodeURIComponent(googleQuery)}` : iframeTarget);
 
-      // Build array and filter falsy values so DOM append never renders literal "null"
       const barNodes = [
         h('span', null, isGoogleHome || googleQuery
-          ? 'Google.com gốc (nếu bấm link bị chặn khung, hãy dùng tìm kiếm ở Trang chủ Google):'
-          : 'Đang mở dạng khung (Iframe). Nếu trang báo từ chối kết nối, bấm Chế độ Đọc Web:'),
+          ? 'Google.com gốc (nếu bấm link bị từ chối kết nối, hãy dùng tìm kiếm ở Trang chủ Google để mở đầy đủ mọi trang web):'
+          : 'Đang mở dạng Iframe gốc:'),
         !isGoogleHome && !googleQuery ? h('button', {
           type: 'button', class: 'btn btn-primary btn-sm',
-          onClick: () => navigateTab(`nova://read?url=${encodeURIComponent(iframeTarget)}`)
-        }, iconEl('bookOpen', 13), 'Đọc Web (Vượt chặn)') : null,
+          onClick: () => navigateTab(`nova://web?url=${encodeURIComponent(iframeTarget)}`)
+        }, iconEl('globe', 13), 'Mở Web đầy đủ (Vượt chặn)') : null,
         isGoogleHome || googleQuery ? h('button', {
           type: 'button', class: 'btn btn-ghost btn-sm',
-          onClick: () => navigateTab(googleQuery ? `nova://search?q=${encodeURIComponent(googleQuery)}&tab=web` : HOME_URL)
-        }, iconEl('search', 13), 'Chế độ Không bị chặn') : null,
+          onClick: () => navigateTab(googleQuery ? `nova://search?q=${encodeURIComponent(googleQuery)}&tab=all` : HOME_URL)
+        }, iconEl('search', 13), 'Trang chủ Google') : null,
         h('a', { class: 'btn btn-primary btn-sm', href: extUrl, target: '_blank', rel: 'noopener noreferrer' }, iconEl('external', 13), 'Mở tab ngoài ↗')
       ].filter(Boolean);
 
@@ -1706,18 +1620,22 @@ export function openBrowser(os, opts = {}) {
     h('button', { type: 'button', class: 'icon-btn', title: 'Tải lại', onClick: () => renderAll() }, iconEl('refresh', 15)),
     h('button', { type: 'button', class: 'icon-btn', title: 'Trang chủ Google', onClick: () => navigateTab(HOME_URL) }, iconEl('home', 15)),
     urlInput,
-    h('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: () => navigateTab(urlInput.value) }, iconEl('search', 14), 'Đi / Tìm')
+    h('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: () => navigateTab(urlInput.value) }, iconEl('search', 14), 'Tìm / Đi')
   );
   const bmBar = h('div', { class: 'browser-bookmarks' }, ...bookmarks.map((b) => h('button', { type: 'button', class: 'browser-bm-btn', onClick: () => navigateTab(b.url) }, b.label)));
   const root = h('div', { class: 'app-browser' }, tabsBar, navBar, bmBar, noticeBar, viewport);
   createTab(opts.url || HOME_URL);
 
-  return os.wm.open({
+  const win = os.wm.open({
     appId: 'browser',
     title: 'Google Chrome',
     icon: 'globe',
-    width: 960,
-    height: 625,
-    content: root
+    width: 980,
+    height: 635,
+    singleton: true,
+    content: root,
+    onClose: () => window.removeEventListener('message', onFrameMessage)
   });
+  win._chromeControl = { createTab, navigateTab };
+  return win;
 }

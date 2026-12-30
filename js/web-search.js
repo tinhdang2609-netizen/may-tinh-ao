@@ -65,19 +65,20 @@ export function isPuterSignedIn() {
   try { return Boolean(window.puter?.auth?.isSignedIn?.()); } catch { return false; }
 }
 
-export async function signInPuter() {
-  const puter = await loadPuterAI();
-  if (typeof puter.auth?.signIn === 'function') {
-    await puter.auth.signIn();
+export function signInPuter() {
+  if (typeof window !== 'undefined' && typeof window.puter?.auth?.signIn === 'function') {
+    return window.puter.auth.signIn().then(() => isPuterSignedIn());
   }
-  return isPuterSignedIn();
+  return loadPuterAI()
+    .then((puter) => (typeof puter.auth?.signIn === 'function' ? puter.auth.signIn() : null))
+    .then(() => isPuterSignedIn());
 }
 
-export async function callPuterAI(model, history, userText, sysPrompt, timeoutMs = 22000) {
+export async function callPuterAI(model, history, userText, sysPrompt, timeoutMs = 35000) {
   const puter = await loadPuterAI();
   const messages = [
     { role: 'system', content: sysPrompt },
-    ...history.slice(-10).map((m) => ({
+    ...history.slice(-12).map((m) => ({
       role: m.role === 'user' ? 'user' : 'assistant',
       content: String(m.text || '')
     })),
@@ -85,11 +86,11 @@ export async function callPuterAI(model, history, userText, sysPrompt, timeoutMs
   ];
   const chatPromise = puter.ai.chat(messages, { model: model || 'gpt-4o-mini' });
   const timeoutPromise = new Promise((_, rej) =>
-    setTimeout(() => rej(new Error('Quá thời gian chờ Puter (trình duyệt có thể đang chặn cửa sổ đăng nhập Puter)')), timeoutMs)
+    setTimeout(() => rej(new Error('Quá thời gian chờ Puter (hãy bấm Kích hoạt AI Miễn Phí để mở khóa 1 lần)')), timeoutMs)
   );
   const resp = await Promise.race([chatPromise, timeoutPromise]);
   const text = extractPuterText(resp).trim();
-  if (!text) throw new Error('Puter AI không trả về nội dung');
+  if (!text) throw new Error('AI không trả về nội dung');
   return text;
 }
 
@@ -352,4 +353,103 @@ export async function fetchWebPageReader(rawUrl) {
     url: srcMatch ? srcMatch[1].trim() : url,
     markdown
   };
+}
+
+export function prepareRenderedWebHtml(rawHtml, pageUrl) {
+  let html = String(rawHtml || '');
+  const safeBase = String(pageUrl || '').replace(/"/g, '&quot;');
+
+  // Remove external scripts, CSP/refresh metas, and inline JS handlers for sandboxed safety
+  html = html
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+    .replace(/<meta\b[^>]*http-equiv=["']?(?:Content-Security-Policy|refresh|X-Frame-Options)[^>]*>/gi, '')
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/href\s*=\s*(["'])\s*javascript:[^"']*\1/gi, 'href="#"');
+
+  // Promote lazy-loaded image attributes so news/blog photos render crisply without JS
+  html = html.replace(/<img\b([^>]*?)>/gi, (tag, attrs) => {
+    const lazy = attrs.match(/\b(?:data-src|data-original|data-lazy-src)\s*=\s*(["'])(https?:\/\/[^"']+|\/\/[^"']+|\/[^"']+)\1/i);
+    if (!lazy) return tag;
+    const realUrl = lazy[2];
+    if (/\bsrc\s*=/i.test(attrs)) {
+      const updated = attrs.replace(/\bsrc\s*=\s*(["'])[^"']*\1/i, `src="${realUrl}"`);
+      return `<img${updated}>`;
+    }
+    return `<img src="${realUrl}"${attrs}>`;
+  });
+
+  const headInject =
+    `<base href="${safeBase}">` +
+    `<meta name="referrer" content="no-referrer">` +
+    `<style>html,body{overflow-x:hidden!important;max-width:100%!important;}img,video{max-width:100%!important;height:auto!important;}a{cursor:pointer!important;}</style>`;
+
+  const navBridge = `<script>(function(){
+document.addEventListener('click',function(e){
+  var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;
+  if(!a)return;
+  var raw=a.getAttribute('href')||'';
+  if(!raw||raw.charAt(0)==='#'||/^javascript:/i.test(raw))return;
+  try{
+    var abs=new URL(raw,document.baseURI).href;
+    if(/^https?:\\/\\//i.test(abs)){
+      e.preventDefault();
+      window.parent.postMessage({type:'win11-chrome-nav',url:abs},'*');
+    }
+  }catch(_){}
+},true);
+document.addEventListener('submit',function(e){
+  var f=e.target;
+  if(!f)return;
+  try{
+    var act=f.getAttribute('action')||document.baseURI;
+    var u=new URL(act,document.baseURI);
+    var fd=new FormData(f);
+    fd.forEach(function(v,k){u.searchParams.set(k,String(v));});
+    if(/^https?:\\/\\//i.test(u.href)){
+      e.preventDefault();
+      window.parent.postMessage({type:'win11-chrome-nav',url:u.href},'*');
+    }
+  }catch(_){}
+},true);
+})();</script>`;
+
+  if (/<head\b[^>]*>/i.test(html)) {
+    html = html.replace(/<head\b[^>]*>/i, (m) => `${m}\n${headInject}`);
+  } else {
+    html = `<!doctype html><html><head>${headInject}</head><body>${html}</body></html>`;
+  }
+
+  if (/<\/body>/i.test(html)) {
+    html = html.replace(/<\/body>/i, `${navBridge}</body>`);
+  } else {
+    html += navBridge;
+  }
+  return html;
+}
+
+export async function fetchWebPageHtml(rawUrl) {
+  const url = String(rawUrl || '').trim();
+  if (!/^https?:\/\//i.test(url)) return null;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 16000);
+  try {
+    const res = await fetch(`https://r.jina.ai/${url}`, {
+      headers: { 'X-Return-Format': 'html' },
+      signal: ctrl.signal
+    });
+    if (!res.ok) return null;
+    const html = await res.text();
+    if (!html || html.length < 180) return null;
+    if (/Warning:\s*Target URL returned error 4(?:01|03|29)/i.test(html.slice(0, 600))) return null;
+    const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
+    return {
+      title: titleMatch ? stripSearchSnippet(titleMatch[1]) : url,
+      url,
+      srcdoc: prepareRenderedWebHtml(html, url)
+    };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
