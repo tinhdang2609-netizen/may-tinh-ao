@@ -3,7 +3,7 @@
 import {
   h, iconEl, appIconEl, formatBytes, formatDateTime,
   getExt, isImageFile, renderMarkdownSafe, runSandboxedJS
-} from './utils.js?v=6.4';
+} from './utils.js?v=6.5';
 import { normalizePath, splitPath } from './vfs.js';
 import { ShellSession } from './shell.js';
 import { runPythonWasm } from './apps-pro.js';
@@ -12,7 +12,7 @@ import { openQuickLook } from './apps-essential.js';
 import {
   searchWebResultsLive, searchYouTubeLive,
   fetchWebPageHtml, fetchWebPageReader
-} from './web-search.js?v=6.4';
+} from './web-search.js?v=6.5';
 
 export const APP_CATALOG = [
   { id: 'antigravity', name: 'Antigravity', icon: 'sparkles', category: 'Trí tuệ AI', pinned: true, desktop: true },

@@ -401,6 +401,9 @@ assert.ok(coreJs.includes("renderRealHtmlPage"), 'Chrome must render full styled
 assert.ok(!coreJs.includes("Wikipedia & Code"), 'Chrome must not show Wikipedia & GitHub clutter');
 assert.ok(coreJs.includes("singleton: true"), 'Chrome must be singleton so minimizing never reloads tabs');
 assert.ok(googleJs.includes("singleton: true") && googleJs.includes("yt-watch-split"), 'YouTube must be singleton with Desktop PC Watch layout');
+assert.ok(buildGoogleMapsEmbedUrl('Hà Nội', 14, 'satellite').includes('!5e1!'), 'Google Maps must support Satellite layer');
+assert.ok(googleJs.includes('openDesktopGoogleDrive') && googleJs.includes('openDesktopGmail'), 'Drive and Gmail must be full Desktop PC apps');
+assert.ok(googleJs.includes('createGoogleWaffle') && googleJs.includes('gt-pc-langbar') && googleJs.includes('gm-side-panel'), 'All Google apps must share PC layouts & 9-dots Waffle switcher');
 assert.ok(!agyJs.includes("searchLiveWeb"), 'AI apps must never fall back to Wikipedia search');
 assert.ok(agyJs.includes("novaos_ai_cfg_"), 'Each AI app must persist its own API key & brain config');
 assert.ok(coreJs.includes("title: 'Google Chrome'"), 'Browser must be Google Chrome');
@@ -410,5 +413,5 @@ for (const reqModel of ['gpt-4o-mini', 'deepseek-chat', 'deepseek-reasoner', 'cl
   assert.ok(allAiIds.includes(reqModel), `Missing AI model in Antigravity AI Hub: ${reqModel}`);
 }
 
-console.log(`ALL VERIFICATION CHECKS PASSED: Windows 11 Pro v6.4 + 39 apps + Anti-Reload Singleton + Desktop YouTube PC + Full-HTML Chrome + Real 5-AI Brains (${allAiIds.length} models), ${refs.length} DOM refs, ${usedStroke.length} icon calls.`);
+console.log(`ALL VERIFICATION CHECKS PASSED: Windows 11 Pro v6.5 + Full Desktop PC Google Suite (YouTube/Drive/Gmail/Translate/Maps + 9-Dots Waffle) + Full-HTML Chrome + Real 5-AI Brains (${allAiIds.length} models), ${refs.length} DOM refs, ${usedStroke.length} icon calls.`);
 

@@ -1,13 +1,35 @@
-// Google Services Suite inside Windows 11 Pro Virtual PC:
-// - YouTube (Real Live Embedded Player + Video Search + Paste URL)
-// - Google Translate (Real Live CORS Google Translate API + TTS + Swap + Save)
-// - Google Maps (Real Live Interactive Embedded Google Map + Search + Zoom)
-// - Google Drive, Gmail & Full 16-Service Google Workspace Hub (Honest 1-tap launch + Local Office/VFS pairing)
+// Complete Desktop-PC Google Services Suite for Windows 11 Pro Virtual PC:
+// - Shared Google 9-Dots Waffle App Switcher (16 Google Services) across every Google app
+// - YouTube Desktop PC (2-pane sidebar + Watch Mode split + persistent zero-reload player + history)
+// - Google Drive Desktop PC (2-pane Drive UI + "+ Mới" menu + real 256MB VFS + Stars + Storage Meter)
+// - Gmail Desktop PC (3-pane Inbox/Starred/Sent/Drafts/Trash + Category tabs + Reader + Floating Compose)
+// - Google Translate Desktop PC (language tabs + live CORS translate + Mic + TTS + Phrasebook)
+// - Google Maps Desktop PC (full-bleed live Map + Road/Satellite layer + floating search + Directions + Saved places)
 
-import { h, iconEl, appIconEl } from './utils.js?v=6.4';
-import { translateLive, searchYouTubeLive } from './web-search.js?v=6.4';
+import {
+  h, iconEl, appIconEl, formatBytes, formatDateTime, getExt, isImageFile
+} from './utils.js?v=6.5';
+import { normalizePath, splitPath } from './vfs.js?v=6.5';
+import { guessMime, isBinaryFileName } from './file-codecs.js?v=6.5';
+import { translateLive, searchYouTubeLive } from './web-search.js?v=6.5';
 
 const YT_HIST_KEY = 'novaos_yt_history_v1';
+const GDRIVE_STARS_KEY = 'novaos_gdrive_stars_v1';
+const GMAIL_STORE_KEY = 'novaos_gmail_messages_v1';
+const GTRANS_HIST_KEY = 'novaos_gtranslate_saved_v1';
+const GMAPS_SAVED_KEY = 'novaos_gmaps_saved_v1';
+
+function loadStore(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw) return JSON.parse(raw);
+  } catch { /* ignore */ }
+  return fallback;
+}
+
+function saveStore(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* ignore */ }
+}
 
 export function extractYoutubeId(input) {
   const s = String(input || '').trim();
@@ -24,17 +46,80 @@ export function extractYoutubeId(input) {
   return null;
 }
 
-export function buildGoogleMapsEmbedUrl(query, zoom = 13) {
+export function buildGoogleMapsEmbedUrl(query, zoom = 13, layer = 'road') {
   const q = encodeURIComponent(String(query || 'Hà Nội, Việt Nam').trim()).replace(/%20/g, '+');
   const z = Math.max(3, Math.min(20, Number(zoom) || 13));
+  if (layer === 'satellite') {
+    return `https://www.google.com/maps/embed?origin=mfe&pb=!1m4!2m1!1s${q}!5e1!6i${z}!3m1!1svi!5m1!1svi`;
+  }
   return `https://www.google.com/maps/embed?origin=mfe&pb=!1m3!2m1!1s${q}!6i${z}!3m1!1svi!5m1!1svi`;
+}
+
+// 16 Google Services Directory + Shared 9-Dots Google Waffle Switcher
+export const GOOGLE_SERVICES = [
+  { id: 'search', name: 'Tìm kiếm', desc: 'Google Chrome & Tìm kiếm', url: 'https://www.google.com/', localApp: 'browser', iconApp: 'browser', color: '#4285f4' },
+  { id: 'youtube', name: 'YouTube', desc: 'Xem & tìm video tự do', url: 'https://www.youtube.com/', localApp: 'youtube', iconApp: 'youtube', color: '#ff0000' },
+  { id: 'drive', name: 'Drive', desc: 'Ổ đĩa lưu trữ 256MB bền vững', url: 'https://drive.google.com/', localApp: 'gdrive', iconApp: 'gdrive', color: '#1a73e8' },
+  { id: 'gmail', name: 'Gmail', desc: 'Hộp thư điện tử PC', url: 'https://mail.google.com/', localApp: 'gmail', iconApp: 'gmail', color: '#ea4335' },
+  { id: 'translate', name: 'Dịch', desc: 'Google Dịch sống + Giọng nói', url: 'https://translate.google.com/', localApp: 'gtranslate', iconApp: 'gtranslate', color: '#4285f4' },
+  { id: 'maps', name: 'Maps', desc: 'Bản đồ đường phố & Vệ tinh', url: 'https://maps.google.com/', localApp: 'gmaps', iconApp: 'gmaps', color: '#34a853' },
+  { id: 'gemini', name: 'Gemini', desc: 'Trợ lý AI Google Gemini 2.5', url: 'https://gemini.google.com/', localApp: 'gemini', iconApp: 'gemini', color: '#818cf8' },
+  { id: 'docs', name: 'Tài liệu', desc: 'Soạn thảo Word / .DOCX', url: 'https://docs.google.com/', localApp: 'word', iconApp: 'word', color: '#2563eb' },
+  { id: 'sheets', name: 'Trang tính', desc: 'Bảng tính Excel / .XLSX', url: 'https://sheets.google.com/', localApp: 'sheet', iconApp: 'sheet', color: '#10b981' },
+  { id: 'slides', name: 'Trang trình bày', desc: 'Thuyết trình PowerPoint / .PPTX', url: 'https://slides.google.com/', localApp: 'keynote', iconApp: 'keynote', color: '#f59e0b' },
+  { id: 'photos', name: 'Photos', desc: 'Thư viện ảnh', url: 'https://photos.google.com/', localApp: 'viewer', iconApp: 'viewer', color: '#f43f5e' },
+  { id: 'calendar', name: 'Lịch', desc: 'Lịch biểu & nhắc việc', url: 'https://calendar.google.com/', localApp: 'calendar', iconApp: 'calendar', color: '#38bdf8' },
+  { id: 'keep', name: 'Keep', desc: 'Ghi chú nhanh', url: 'https://keep.google.com/', localApp: 'notes', iconApp: 'notes', color: '#eab308' },
+  { id: 'meet', name: 'Meet', desc: 'Họp video trực tuyến', url: 'https://meet.google.com/', color: '#0ea5e9' },
+  { id: 'forms', name: 'Biểu mẫu', desc: 'Tạo khảo sát Google Forms', url: 'https://forms.google.com/', color: '#8b5cf6' },
+  { id: 'notebooklm', name: 'NotebookLM', desc: 'AI nghiên cứu tài liệu', url: 'https://notebooklm.google.com/', color: '#6366f1' }
+];
+
+function createGoogleWaffle(os) {
+  const wrap = h('div', { class: 'gwaffle-wrap' });
+  const pop = h('div', { class: 'gwaffle-pop hidden' },
+    h('div', { class: 'gwaffle-grid' },
+      ...GOOGLE_SERVICES.map((svc) => h('button', {
+        type: 'button',
+        class: 'gwaffle-item',
+        title: svc.desc,
+        onClick: (e) => {
+          e.stopPropagation();
+          pop.classList.add('hidden');
+          if (svc.localApp) os.openApp(svc.localApp);
+          else window.open(svc.url, '_blank', 'noopener,noreferrer');
+        }
+      },
+        svc.iconApp
+          ? appIconEl(svc.iconApp, 28)
+          : h('span', { class: 'gwaffle-dot-ico', style: { background: svc.color } }, svc.name.slice(0, 1)),
+        h('span', { class: 'gwaffle-lbl' }, svc.name)
+      ))
+    )
+  );
+  const btn = h('button', {
+    type: 'button',
+    class: 'gwaffle-btn',
+    title: 'Các ứng dụng của Google',
+    'aria-label': 'Các ứng dụng của Google',
+    onClick: (e) => {
+      e.stopPropagation();
+      pop.classList.toggle('hidden');
+    }
+  }, iconEl('grid', 16));
+
+  const onDocClick = (e) => {
+    if (!wrap.contains(e.target)) pop.classList.add('hidden');
+  };
+  document.addEventListener('click', onDocClick);
+  wrap.append(btn, pop);
+  return { el: wrap, destroy: () => document.removeEventListener('click', onDocClick) };
 }
 
 // ============================================================================
 // 1. YOUTUBE DESKTOP PC APP (SINGLETON ZERO-RELOAD + 2-PANE PC LAYOUT)
 // ============================================================================
 export function openYouTube(os, opts = {}) {
-  // Reuse existing YouTube window so minimizing / switching never reloads video!
   const existing = os.wm.findByApp('youtube');
   if (existing) {
     if (existing.minimized) os.wm.restore(existing.pid);
@@ -61,7 +146,7 @@ export function openYouTube(os, opts = {}) {
     { id: 'sports', label: 'Thể thao', icon: 'play', q: 'highlight bóng đá mới nhất hôm nay' },
     { id: 'news', label: 'Tin tức', icon: 'globe', q: 'tin tức thời sự việt nam hôm nay' },
     { id: 'edu', label: 'Học tập', icon: 'bookOpen', q: 'học tiếng anh tiếng hàn TOPIK lập trình' },
-    { id: 'history', label: 'Lịch sử xem', icon: 'clock', q: '' }
+    { id: 'history', label: 'Lịch sử xem', icon: 'timer', q: '' }
   ];
 
   const chips = [
@@ -74,20 +159,16 @@ export function openYouTube(os, opts = {}) {
     { label: 'Hài / Phim ngắn', q: 'phim ngắn hài việt nam' }
   ];
 
-  let historyList = [];
-  try {
-    const raw = localStorage.getItem(YT_HIST_KEY);
-    if (raw) historyList = JSON.parse(raw);
-  } catch { historyList = []; }
-
+  let historyList = loadStore(YT_HIST_KEY, []);
   let activeNav = 'home';
   let curVideoId = '';
   let curVideoTitle = '';
   let curQuery = opts.query || '';
-  let viewMode = 'browse'; // 'browse' | 'watch'
+  let viewMode = 'browse';
   let searchSeq = 0;
   let currentVideos = curated.slice();
 
+  const waffle = createGoogleWaffle(os);
   const searchIn = h('input', {
     type: 'search',
     class: 'yt-pc-search-in',
@@ -102,7 +183,6 @@ export function openYouTube(os, opts = {}) {
   const gridEl = h('div', { class: 'yt-grid' });
   browseWrap.append(chipsBar, statusEl, gridEl);
 
-  // Persistent Watch View & single iframe instance (NEVER destroyed when minimizing or changing sidebar!)
   const watchWrap = h('div', { class: 'yt-watch-split hidden' });
   const playerIframe = h('iframe', {
     class: 'yt-iframe',
@@ -124,10 +204,7 @@ export function openYouTube(os, opts = {}) {
       h('div', { class: 'yt-watch-meta' },
         watchTitleEl,
         h('div', { class: 'yt-now-acts' },
-          h('button', {
-            type: 'button', class: 'btn btn-ghost btn-sm',
-            onClick: () => setViewMode('browse')
-          }, iconEl('chevLeft', 14), 'Quay lại danh sách'),
+          h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => setViewMode('browse') }, iconEl('chevLeft', 14), 'Quay lại danh sách'),
           watchExtLink
         )
       )
@@ -142,7 +219,7 @@ export function openYouTube(os, opts = {}) {
 
   function saveHistory(vid, title, thumb) {
     historyList = [{ id: vid, title, thumb: thumb || `https://i.ytimg.com/vi/${vid}/hqdefault.jpg` }, ...historyList.filter((x) => x.id !== vid)].slice(0, 30);
-    try { localStorage.setItem(YT_HIST_KEY, JSON.stringify(historyList)); } catch { /* ignore */ }
+    saveStore(YT_HIST_KEY, historyList);
   }
 
   function setViewMode(mode) {
@@ -266,9 +343,7 @@ export function openYouTube(os, opts = {}) {
     if (req !== searchSeq) return;
     if (list.length) {
       currentVideos = list;
-      statusEl.textContent = label
-        ? `🎬 ${label} — ${list.length} video`
-        : `🎬 Kết quả tìm kiếm cho "${q}" (${list.length} video)`;
+      statusEl.textContent = label ? `🎬 ${label} — ${list.length} video` : `🎬 Kết quả tìm kiếm cho "${q}" (${list.length} video)`;
       renderGrid();
       if (viewMode === 'watch') renderUpNext();
     } else if (!silentFallback) {
@@ -283,10 +358,7 @@ export function openYouTube(os, opts = {}) {
     const val = searchIn.value.trim();
     if (!val) return;
     const vid = extractYoutubeId(val);
-    if (vid) {
-      playVideo(vid, `Video YouTube (${vid})`);
-      return;
-    }
+    if (vid) { playVideo(vid, `Video YouTube (${vid})`); return; }
     setViewMode('browse');
     doSearch(val, false);
   }
@@ -303,7 +375,6 @@ export function openYouTube(os, opts = {}) {
       h('button', { type: 'button', class: 'yt-pc-search-btn', title: 'Tìm kiếm', onClick: handleSearch }, iconEl('search', 16))
     ),
     h('div', { class: 'yt-pc-head-right' },
-      curVideoId ? null : null,
       h('button', {
         type: 'button', class: 'btn btn-ghost btn-sm',
         onClick: () => {
@@ -311,6 +382,7 @@ export function openYouTube(os, opts = {}) {
           else os.toast('Hãy chọn 1 video để xem!');
         }
       }, iconEl('play', 13), 'Đang phát'),
+      waffle.el,
       h('a', { class: 'btn btn-ghost btn-sm', href: 'https://www.youtube.com/', target: '_blank', rel: 'noopener noreferrer' }, iconEl('external', 13), 'Web ↗')
     )
   );
@@ -321,13 +393,8 @@ export function openYouTube(os, opts = {}) {
 
   const handleOpts = (nextOpts = {}) => {
     const vid = extractYoutubeId(nextOpts.videoId || nextOpts.url);
-    if (nextOpts.query) {
-      searchIn.value = nextOpts.query;
-      doSearch(nextOpts.query, false);
-    }
-    if (vid) {
-      playVideo(vid, nextOpts.title || `Video YouTube (${vid})`);
-    }
+    if (nextOpts.query) { searchIn.value = nextOpts.query; doSearch(nextOpts.query, false); }
+    if (vid) playVideo(vid, nextOpts.title || `Video YouTube (${vid})`);
   };
 
   const initialVid = extractYoutubeId(opts.videoId || opts.url);
@@ -347,51 +414,169 @@ export function openYouTube(os, opts = {}) {
     width: 1020,
     height: 640,
     singleton: true,
-    content: h('div', { class: 'yt-pc-app' }, header, h('div', { class: 'yt-pc-body' }, sidebarEl, mainCol))
+    content: h('div', { class: 'yt-pc-app' }, header, h('div', { class: 'yt-pc-body' }, sidebarEl, mainCol)),
+    onClose: () => waffle.destroy()
   });
   win._ytControl = { handleOpts, playVideo, doSearch };
   return win;
 }
 
 // ============================================================================
-// 2. GOOGLE DỊCH (100% REAL LIVE GOOGLE TRANSLATE + TTS SPEECH)
+// 2. GOOGLE DỊCH DESKTOP PC (LIKE TRANSLATE.GOOGLE.COM + MIC + PHRASEBOOK)
 // ============================================================================
 export function openGoogleTranslate(os, opts = {}) {
-  const LANGS = [
+  const existing = os.wm.findByApp('gtranslate');
+  if (existing && !opts.text) {
+    if (existing.minimized) os.wm.restore(existing.pid);
+    os.wm.focus(existing.pid);
+    return existing;
+  }
+
+  const QUICK_SRC = [
+    ['auto', 'Phát hiện ngôn ngữ'],
     ['vi', 'Tiếng Việt'],
-    ['en', 'Tiếng Anh (English)'],
-    ['ko', 'Tiếng Hàn (한국어)'],
-    ['ja', 'Tiếng Nhật (日本語)'],
-    ['zh-CN', 'Tiếng Trung (中文)'],
-    ['fr', 'Tiếng Pháp (Français)'],
-    ['de', 'Tiếng Đức (Deutsch)'],
-    ['es', 'Tiếng Tây Ban Nha']
+    ['en', 'Tiếng Anh'],
+    ['ko', 'Tiếng Hàn'],
+    ['ja', 'Tiếng Nhật']
+  ];
+  const QUICK_TGT = [
+    ['vi', 'Tiếng Việt'],
+    ['en', 'Tiếng Anh'],
+    ['ko', 'Tiếng Hàn'],
+    ['ja', 'Tiếng Nhật'],
+    ['zh-CN', 'Tiếng Trung'],
+    ['fr', 'Tiếng Pháp'],
+    ['de', 'Tiếng Đức'],
+    ['es', 'Tây Ban Nha']
   ];
 
-  let targetLang = opts.target || 'en';
-  const targetSel = h('select', { class: 'input word-select' },
-    ...LANGS.map(([code, name]) => h('option', { value: code, selected: code === targetLang }, name))
-  );
+  let srcLang = 'auto';
+  let tgtLang = opts.target || 'en';
+  let detectedLang = '';
+  let savedList = loadStore(GTRANS_HIST_KEY, []);
+  let showSaved = false;
+  let recognition = null;
+  let listening = false;
+
+  const waffle = createGoogleWaffle(os);
+  const srcTabsEl = h('div', { class: 'gt-lang-tabs' });
+  const tgtTabsEl = h('div', { class: 'gt-lang-tabs' });
   const srcArea = h('textarea', {
     class: 'gt-textarea',
-    placeholder: 'Nhập hoặc dán văn bản cần dịch (tự động nhận diện mọi ngôn ngữ)...',
+    maxlength: '5000',
+    placeholder: 'Nhập văn bản hoặc bấm 🎙️ Mic để nói...',
     value: opts.text || ''
   });
   const outArea = h('textarea', {
     class: 'gt-textarea gt-out',
     readonly: true,
-    placeholder: 'Bản dịch Google Dịch sẽ hiển thị ngay tại đây...'
+    placeholder: 'Bản dịch'
   });
-  const statusEl = h('span', { class: 'settings-hint' }, 'Tự động nhận diện ngôn ngữ gốc • Dùng API Google Translate trực tiếp');
+  const charCount = h('span', { class: 'gt-char-count' }, '0 / 5.000');
+  const statusEl = h('span', { class: 'settings-hint' }, 'Google Dịch trực tiếp • Tự động dịch khi gõ');
+  const savedDrawer = h('div', { class: 'gt-saved-drawer hidden' });
+
+  const fileIn = h('input', { type: 'file', accept: '.txt,.md,.csv,.json,.html', class: 'hidden' });
+  fileIn.addEventListener('change', async () => {
+    const f = fileIn.files?.[0];
+    if (!f) return;
+    srcArea.value = (await f.text()).slice(0, 4800);
+    updateCount();
+    doTranslate();
+    fileIn.value = '';
+  });
+
+  function updateCount() {
+    charCount.textContent = `${srcArea.value.length.toLocaleString('vi-VN')} / 5.000`;
+  }
+
+  function speak(txt, lang) {
+    if (!txt || !window.speechSynthesis) { os.toast('Trình duyệt không hỗ trợ đọc giọng nói', 'error'); return; }
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(txt);
+    const map = { vi: 'vi-VN', en: 'en-US', ko: 'ko-KR', ja: 'ja-JP', 'zh-CN': 'zh-CN', fr: 'fr-FR', de: 'de-DE', es: 'es-ES' };
+    u.lang = map[lang] || 'en-US';
+    window.speechSynthesis.speak(u);
+  }
+
+  function renderLangTabs() {
+    srcTabsEl.innerHTML = '';
+    for (const [code, label] of QUICK_SRC) {
+      const display = code === 'auto' && detectedLang ? `Phát hiện (${detectedLang.toUpperCase()})` : label;
+      srcTabsEl.appendChild(h('button', {
+        type: 'button',
+        class: `gt-lang-tab ${srcLang === code ? 'active' : ''}`,
+        onClick: () => { srcLang = code; renderLangTabs(); doTranslate(); }
+      }, display));
+    }
+    tgtTabsEl.innerHTML = '';
+    for (const [code, label] of QUICK_TGT.slice(0, 5)) {
+      tgtTabsEl.appendChild(h('button', {
+        type: 'button',
+        class: `gt-lang-tab ${tgtLang === code ? 'active' : ''}`,
+        onClick: () => { tgtLang = code; renderLangTabs(); doTranslate(); }
+      }, label));
+    }
+    const moreSel = h('select', {
+      class: 'gt-more-sel',
+      title: 'Ngôn ngữ khác',
+      onChange: (e) => { if (e.target.value) { tgtLang = e.target.value; renderLangTabs(); doTranslate(); } }
+    },
+      h('option', { value: '' }, '▾ Thêm'),
+      ...QUICK_TGT.slice(5).map(([c, l]) => h('option', { value: c, selected: tgtLang === c }, l))
+    );
+    tgtTabsEl.appendChild(moreSel);
+  }
+
+  function renderSaved() {
+    savedDrawer.innerHTML = '';
+    savedDrawer.appendChild(h('div', { class: 'gt-saved-head' },
+      h('strong', null, `★ Sổ từ vựng đã lưu (${savedList.length})`),
+      h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => { showSaved = false; savedDrawer.classList.add('hidden'); } }, 'Đóng')
+    ));
+    if (!savedList.length) {
+      savedDrawer.appendChild(h('p', { class: 'settings-hint', style: { padding: '10px 14px' } }, 'Chưa có câu dịch nào được gắn sao ★.'));
+      return;
+    }
+    const list = h('div', { class: 'gt-saved-list' });
+    for (const item of savedList) {
+      list.appendChild(h('div', { class: 'gt-saved-row' },
+        h('button', {
+          type: 'button', class: 'gt-saved-pick',
+          onClick: () => {
+            srcArea.value = item.src;
+            outArea.value = item.out;
+            tgtLang = item.tgt || tgtLang;
+            updateCount();
+            renderLangTabs();
+          }
+        },
+          h('strong', null, item.src.slice(0, 70)),
+          h('span', null, `${item.tgt.toUpperCase()}: ${item.out.slice(0, 90)}`)
+        ),
+        h('button', {
+          type: 'button', class: 'icon-btn', title: 'Xóa',
+          onClick: () => {
+            savedList = savedList.filter((x) => x.id !== item.id);
+            saveStore(GTRANS_HIST_KEY, savedList);
+            renderSaved();
+          }
+        }, iconEl('x', 13))
+      ));
+    }
+    savedDrawer.appendChild(list);
+  }
 
   async function doTranslate() {
     const text = srcArea.value.trim();
-    if (!text) { outArea.value = ''; return; }
+    if (!text) { outArea.value = ''; detectedLang = ''; renderLangTabs(); return; }
     statusEl.textContent = '⏳ Đang dịch qua Google Dịch...';
-    const res = await translateLive(text, targetSel.value);
+    const res = await translateLive(text, tgtLang);
     if (res) {
       outArea.value = res.translated;
-      statusEl.textContent = `✅ Đã dịch tự động (${res.sourceLang.toUpperCase()} → ${res.targetLang.toUpperCase()})`;
+      detectedLang = res.sourceLang || '';
+      renderLangTabs();
+      statusEl.textContent = `✅ Đã dịch (${(res.sourceLang || 'AUTO').toUpperCase()} → ${res.targetLang.toUpperCase()})`;
     } else {
       statusEl.textContent = '⚠️ Không kết nối được Google Dịch (kiểm tra mạng).';
     }
@@ -399,87 +584,137 @@ export function openGoogleTranslate(os, opts = {}) {
 
   let debounce = null;
   srcArea.addEventListener('input', () => {
+    updateCount();
     clearTimeout(debounce);
-    debounce = setTimeout(doTranslate, 420);
+    debounce = setTimeout(doTranslate, 380);
   });
-  targetSel.addEventListener('change', () => { targetLang = targetSel.value; doTranslate(); });
 
-  const speak = (txt, lang) => {
-    if (!txt || !window.speechSynthesis) { os.toast('Trình duyệt không hỗ trợ đọc giọng nói', 'error'); return; }
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(txt);
-    u.lang = lang === 'vi' ? 'vi-VN' : (lang === 'ko' ? 'ko-KR' : (lang === 'ja' ? 'ja-JP' : 'en-US'));
-    window.speechSynthesis.speak(u);
-  };
+  const micBtn = h('button', {
+    type: 'button', class: 'icon-btn', title: 'Dịch bằng giọng nói (Mic)',
+    onClick: () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { os.toast('Trình duyệt chưa hỗ trợ Mic giọng nói', 'error'); return; }
+      if (listening && recognition) { recognition.stop(); return; }
+      recognition = new SR();
+      recognition.lang = srcLang === 'en' ? 'en-US' : (srcLang === 'ko' ? 'ko-KR' : 'vi-VN');
+      listening = true;
+      micBtn.classList.add('is-listening');
+      os.toast('🎙️ Đang nghe giọng nói...');
+      recognition.onresult = (ev) => {
+        srcArea.value = Array.from(ev.results).map((r) => r[0].transcript).join('');
+        updateCount();
+      };
+      recognition.onend = () => { listening = false; micBtn.classList.remove('is-listening'); doTranslate(); };
+      recognition.onerror = () => { listening = false; micBtn.classList.remove('is-listening'); };
+      recognition.start();
+    }
+  }, '🎙️');
 
-  const toolbar = h('div', { class: 'app-toolbar' },
-    appIconEl('gtranslate', 24),
-    h('strong', null, 'Google Dịch'),
-    h('span', { class: 'settings-hint' }, 'Tự động →'),
-    targetSel,
-    h('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: doTranslate }, iconEl('zap', 14), 'Dịch ngay'),
+  const header = h('div', { class: 'gp-header' },
+    h('div', { class: 'gp-brand' }, appIconEl('gtranslate', 26), h('strong', null, 'Google Dịch')),
+    h('div', { class: 'gt-mode-pills' },
+      h('span', { class: 'gt-mode-pill active' }, 'Văn bản'),
+      h('button', { type: 'button', class: 'gt-mode-pill', onClick: () => fileIn.click() }, iconEl('upload', 13), 'Tải tệp (.txt/.md)'),
+      h('button', {
+        type: 'button', class: 'gt-mode-pill',
+        onClick: () => { showSaved = !showSaved; savedDrawer.classList.toggle('hidden', !showSaved); if (showSaved) renderSaved(); }
+      }, `★ Đã lưu (${savedList.length})`)
+    ),
+    h('div', { class: 'toolbar-spacer' }),
+    waffle.el,
+    h('a', { class: 'btn btn-ghost btn-sm', href: 'https://translate.google.com/', target: '_blank', rel: 'noopener noreferrer' }, iconEl('external', 13), 'Web ↗')
+  );
+
+  const langBar = h('div', { class: 'gt-pc-langbar' },
+    srcTabsEl,
     h('button', {
-      type: 'button', class: 'btn btn-ghost btn-sm',
+      type: 'button', class: 'gt-swap-btn', title: 'Hoán đổi ngôn ngữ',
       onClick: () => {
-        if (!outArea.value.trim()) return;
-        srcArea.value = outArea.value;
-        targetSel.value = targetSel.value === 'vi' ? 'en' : 'vi';
+        const prevTgt = tgtLang;
+        if (srcLang !== 'auto') tgtLang = srcLang;
+        else if (detectedLang) tgtLang = detectedLang;
+        srcLang = prevTgt;
+        if (outArea.value.trim()) {
+          srcArea.value = outArea.value;
+          updateCount();
+        }
+        renderLangTabs();
         doTranslate();
       }
-    }, iconEl('refresh', 13), 'Đảo chiều'),
-    h('div', { class: 'toolbar-spacer' }),
-    h('a', { class: 'btn btn-ghost btn-sm', href: 'https://translate.google.com/', target: '_blank', rel: 'noopener noreferrer' }, iconEl('external', 13), 'Web gốc ↗')
+    }, '⇄'),
+    tgtTabsEl
   );
 
-  const body = h('div', { class: 'gt-body' },
-    h('div', { class: 'gt-grid' },
-      h('div', { class: 'gt-pane' },
-        h('div', { class: 'gt-pane-head' },
-          h('strong', null, 'Văn bản gốc (Tự động nhận diện)'),
-          h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => { srcArea.value = ''; outArea.value = ''; } }, 'Xóa')
-        ),
-        srcArea
+  const splitGrid = h('div', { class: 'gt-pc-grid' },
+    h('div', { class: 'gt-pc-card' },
+      h('div', { class: 'gt-pc-card-top' },
+        srcArea,
+        h('button', {
+          type: 'button', class: 'icon-btn gt-clear-x', title: 'Xóa văn bản',
+          onClick: () => { srcArea.value = ''; outArea.value = ''; updateCount(); }
+        }, iconEl('x', 15))
       ),
-      h('div', { class: 'gt-pane' },
-        h('div', { class: 'gt-pane-head' },
-          h('strong', null, 'Bản dịch Google'),
-          h('div', { class: 'ns-k-acts' },
-            h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => speak(outArea.value, targetSel.value) }, iconEl('volume', 13), 'Đọc'),
-            h('button', {
-              type: 'button', class: 'btn btn-ghost btn-sm',
-              onClick: () => { navigator.clipboard?.writeText(outArea.value); os.toast('Đã sao chép bản dịch!'); }
-            }, iconEl('copy', 13), 'Chép'),
-            h('button', {
-              type: 'button', class: 'btn btn-ghost btn-sm',
-              onClick: () => {
-                if (!outArea.value.trim()) return;
-                const p = os.vfs.uniquePath('/Documents', 'ban_dich_google.md');
-                os.vfs.writeFile(p, `# Bản dịch Google\n\n## Gốc\n${srcArea.value}\n\n## Dịch (${targetSel.value})\n${outArea.value}\n`, 'text/markdown');
-                os.toast(`Đã lưu bản dịch vào ${p}`);
-              }
-            }, iconEl('save', 13), 'Lưu')
-          )
+      h('div', { class: 'gt-pc-card-foot' },
+        h('div', { class: 'gt-foot-acts' },
+          micBtn,
+          h('button', { type: 'button', class: 'icon-btn', title: 'Nghe văn bản gốc', onClick: () => speak(srcArea.value, detectedLang || (srcLang === 'auto' ? 'vi' : srcLang)) }, iconEl('volume', 15))
         ),
-        outArea
+        charCount
       )
     ),
-    h('div', { class: 'app-statusbar' }, statusEl)
+    h('div', { class: 'gt-pc-card gt-pc-card-out' },
+      h('div', { class: 'gt-pc-card-top' }, outArea),
+      h('div', { class: 'gt-pc-card-foot' },
+        h('div', { class: 'gt-foot-acts' },
+          h('button', { type: 'button', class: 'icon-btn', title: 'Nghe bản dịch', onClick: () => speak(outArea.value, tgtLang) }, iconEl('volume', 15)),
+          h('button', {
+            type: 'button', class: 'icon-btn', title: 'Sao chép bản dịch',
+            onClick: () => { navigator.clipboard?.writeText(outArea.value); os.toast('Đã sao chép bản dịch!'); }
+          }, iconEl('copy', 15)),
+          h('button', {
+            type: 'button', class: 'icon-btn', title: 'Lưu vào Sổ từ vựng ★',
+            onClick: () => {
+              if (!srcArea.value.trim() || !outArea.value.trim()) return;
+              savedList.unshift({ id: Date.now(), src: srcArea.value.trim(), out: outArea.value.trim(), tgt: tgtLang });
+              savedList = savedList.slice(0, 50);
+              saveStore(GTRANS_HIST_KEY, savedList);
+              if (showSaved) renderSaved();
+              os.toast('★ Đã lưu vào Sổ từ vựng Google Dịch!');
+            }
+          }, '★'),
+          h('button', {
+            type: 'button', class: 'btn btn-ghost btn-sm',
+            onClick: () => {
+              if (!outArea.value.trim()) return;
+              const p = os.vfs.uniquePath('/Documents', 'ban_dich_google.md');
+              os.vfs.writeFile(p, `# Bản dịch Google\n\n## Gốc\n${srcArea.value}\n\n## Dịch (${tgtLang})\n${outArea.value}\n`, 'text/markdown');
+              os.toast(`Đã lưu bản dịch vào ${p}`);
+            }
+          }, iconEl('save', 13), 'Lưu Drive')
+        ),
+        statusEl
+      )
+    )
   );
 
+  renderLangTabs();
+  updateCount();
   if (opts.text) setTimeout(doTranslate, 100);
+
   return os.wm.open({
     appId: 'gtranslate',
-    title: 'Google Dịch (Translate)',
+    title: 'Google Dịch',
     icon: 'globe',
-    width: 860,
-    height: 520,
+    width: 920,
+    height: 560,
     singleton: true,
-    content: h('div', { class: 'app-gapp' }, toolbar, body)
+    content: h('div', { class: 'gp-app gt-pc-app' }, fileIn, header, langBar, splitGrid, savedDrawer),
+    onClose: () => waffle.destroy()
   });
 }
 
 // ============================================================================
-// 3. GOOGLE MAPS (100% REAL LIVE INTERACTIVE EMBEDDED GOOGLE MAP)
+// 3. GOOGLE MAPS DESKTOP PC (FULL-BLEED MAP + ROAD/SATELLITE + DIRECTIONS)
 // ============================================================================
 export function openGoogleMaps(os, opts = {}) {
   const existing = os.wm.findByApp('gmaps');
@@ -490,130 +725,781 @@ export function openGoogleMaps(os, opts = {}) {
   }
 
   let query = opts.query || 'Hà Nội, Việt Nam';
-  let zoom = 13;
+  let zoom = 14;
+  let layer = 'road'; // 'road' | 'satellite'
+  let sidebarOpen = true;
+  let showDirections = false;
+  let savedPlaces = loadStore(GMAPS_SAVED_KEY, [
+    { name: 'Hà Nội, Việt Nam', tag: 'Thủ đô' },
+    { name: 'TP. Hồ Chí Minh', tag: 'Việt Nam' },
+    { name: 'Suwon, South Korea', tag: 'Hàn Quốc' },
+    { name: 'Đà Nẵng, Việt Nam', tag: 'Du lịch' }
+  ]);
 
+  const waffle = createGoogleWaffle(os);
   const searchIn = h('input', {
-    type: 'text',
-    class: 'input chrome-omnibox',
+    type: 'search',
+    class: 'gm-search-in',
     value: query,
-    placeholder: 'Tìm địa điểm trên Google Maps (vd: Hà Nội, Suwon, TP. Hồ Chí Minh, Đà Nẵng)...'
+    placeholder: 'Tìm kiếm trên Google Maps...'
   });
+  const dirFromIn = h('input', { type: 'text', class: 'input', placeholder: 'Điểm xuất phát (vd: Hà Nội)...' });
+  const dirToIn = h('input', { type: 'text', class: 'input', value: query, placeholder: 'Điểm đến (vd: Hải Phòng)...' });
+
   const mapFrame = h('iframe', {
-    class: 'browser-iframe',
-    src: buildGoogleMapsEmbedUrl(query, zoom),
+    class: 'gm-full-iframe',
+    src: buildGoogleMapsEmbedUrl(query, zoom, layer),
     referrerpolicy: 'no-referrer',
     allowfullscreen: true,
     title: 'Google Maps'
   });
 
-  function updateMap(nextQ = null, nextZoom = null) {
-    if (nextQ !== null) { query = nextQ.trim() || 'Hà Nội, Việt Nam'; searchIn.value = query; }
-    if (nextZoom !== null) zoom = Math.max(4, Math.min(19, nextZoom));
-    mapFrame.src = buildGoogleMapsEmbedUrl(query, zoom);
+  const placeTitleEl = h('h3', { class: 'gm-place-title' }, query);
+  const layerBtn = h('button', { type: 'button', class: 'gm-layer-fab' }, '🛰️ Vệ tinh');
+  const savedListEl = h('div', { class: 'gm-saved-list' });
+  const dirPanel = h('div', { class: 'gm-dir-panel hidden' });
+  const sidePanel = h('aside', { class: 'gm-side-panel' });
+
+  function updateMap(nextQ = null, nextZoom = null, nextLayer = null) {
+    if (nextQ !== null) {
+      query = nextQ.trim() || 'Hà Nội, Việt Nam';
+      searchIn.value = query;
+      dirToIn.value = query;
+      placeTitleEl.textContent = query;
+    }
+    if (nextZoom !== null) zoom = Math.max(4, Math.min(20, nextZoom));
+    if (nextLayer !== null) layer = nextLayer;
+    layerBtn.textContent = layer === 'road' ? '🛰️ Vệ tinh' : '🗺️ Bản đồ';
+    mapFrame.src = buildGoogleMapsEmbedUrl(query, zoom, layer);
   }
 
-  searchIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') updateMap(searchIn.value); });
+  function renderSavedPlaces() {
+    savedListEl.innerHTML = '';
+    for (const pl of savedPlaces) {
+      savedListEl.appendChild(h('div', { class: 'gm-saved-row' },
+        h('button', {
+          type: 'button', class: 'gm-saved-btn',
+          onClick: () => updateMap(pl.name, 14)
+        }, iconEl('globe', 14), h('span', null, pl.name), h('small', null, pl.tag || '')),
+        h('button', {
+          type: 'button', class: 'icon-btn', title: 'Xóa',
+          onClick: () => {
+            savedPlaces = savedPlaces.filter((x) => x.name !== pl.name);
+            saveStore(GMAPS_SAVED_KEY, savedPlaces);
+            renderSavedPlaces();
+          }
+        }, iconEl('x', 12))
+      ));
+    }
+  }
 
-  const quickPlaces = ['Hà Nội', 'TP. Hồ Chí Minh', 'Đà Nẵng', 'Suwon, South Korea', 'Seoul'];
-  const quickRow = h('div', { class: 'agy-ai-chips' },
-    ...quickPlaces.map((pl) => h('button', { type: 'button', class: 'term-chip', onClick: () => updateMap(pl, 13) }, pl)),
-    h('a', {
-      class: 'term-chip',
-      style: { textDecoration: 'none' },
-      href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`,
-      target: '_blank', rel: 'noopener noreferrer'
-    }, 'Chỉ đường Maps gốc ↗')
+  dirPanel.append(
+    h('div', { class: 'gm-dir-head' },
+      h('strong', null, 'Chỉ đường Google Maps'),
+      h('button', { type: 'button', class: 'icon-btn', onClick: () => { showDirections = false; dirPanel.classList.add('hidden'); } }, iconEl('x', 14))
+    ),
+    dirFromIn,
+    dirToIn,
+    h('div', { class: 'gm-dir-acts' },
+      h('button', {
+        type: 'button', class: 'btn btn-primary btn-sm',
+        onClick: () => {
+          const dest = dirToIn.value.trim() || query;
+          const orig = dirFromIn.value.trim();
+          updateMap(dest, 13);
+          const url = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}${orig ? `&origin=${encodeURIComponent(orig)}` : ''}`;
+          window.open(url, '_blank', 'noopener,noreferrer');
+        }
+      }, iconEl('external', 13), 'Bắt đầu chỉ đường ↗')
+    )
   );
 
-  const toolbar = h('div', { class: 'app-toolbar' },
-    appIconEl('gmaps', 24),
-    h('strong', null, 'Google Maps'),
+  layerBtn.addEventListener('click', () => updateMap(null, null, layer === 'road' ? 'satellite' : 'road'));
+  searchIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') updateMap(searchIn.value, 14); });
+
+  const searchCard = h('div', { class: 'gm-search-card' },
+    h('button', {
+      type: 'button', class: 'icon-btn', title: 'Ẩn/Hiện bảng thông tin',
+      onClick: () => { sidebarOpen = !sidebarOpen; sidePanel.classList.toggle('collapsed', !sidebarOpen); }
+    }, iconEl('layout', 15)),
     searchIn,
-    h('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: () => updateMap(searchIn.value) }, iconEl('search', 14), 'Tìm'),
-    h('button', { type: 'button', class: 'icon-btn', title: 'Phóng to', onClick: () => updateMap(null, zoom + 2) }, iconEl('zoomIn', 15)),
-    h('button', { type: 'button', class: 'icon-btn', title: 'Thu nhỏ', onClick: () => updateMap(null, zoom - 2) }, iconEl('zoomOut', 15))
+    h('button', { type: 'button', class: 'icon-btn', title: 'Tìm kiếm', onClick: () => updateMap(searchIn.value, 14) }, iconEl('search', 16)),
+    h('button', {
+      type: 'button', class: 'icon-btn gm-dir-ico', title: 'Chỉ đường',
+      onClick: () => { showDirections = !showDirections; sidebarOpen = true; sidePanel.classList.remove('collapsed'); dirPanel.classList.toggle('hidden', !showDirections); }
+    }, '↱')
+  );
+
+  sidePanel.append(
+    h('div', { class: 'gm-side-body' },
+      h('div', { class: 'gm-place-card' },
+        h('span', { class: 'fr-badge' }, 'Google Maps PC'),
+        placeTitleEl,
+        h('div', { class: 'gm-place-acts' },
+          h('button', {
+            type: 'button', class: 'btn btn-primary btn-sm',
+            onClick: () => { showDirections = true; dirPanel.classList.remove('hidden'); }
+          }, '↱ Chỉ đường'),
+          h('button', {
+            type: 'button', class: 'btn btn-ghost btn-sm',
+            onClick: () => {
+              if (!savedPlaces.some((p) => p.name.toLowerCase() === query.toLowerCase())) {
+                savedPlaces.unshift({ name: query, tag: 'Đã lưu' });
+                saveStore(GMAPS_SAVED_KEY, savedPlaces);
+                renderSavedPlaces();
+                os.toast(`★ Đã lưu "${query}" vào Google Maps!`);
+              }
+            }
+          }, '★ Lưu'),
+          h('a', {
+            class: 'btn btn-ghost btn-sm',
+            href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`,
+            target: '_blank', rel: 'noopener noreferrer'
+          }, iconEl('external', 12), 'Mở Maps ↗')
+        )
+      ),
+      dirPanel,
+      h('div', { class: 'gm-sec-lbl' }, 'Địa điểm đã lưu'),
+      savedListEl
+    )
+  );
+
+  const nearbyChips = ['Nhà hàng', 'Cà phê', 'Trạm xăng', 'Khách sạn', 'Bệnh viện', 'ATM', 'Siêu thị'];
+  const floatChips = h('div', { class: 'gm-float-chips' },
+    ...nearbyChips.map((cat) => h('button', {
+      type: 'button', class: 'gm-chip',
+      onClick: () => updateMap(`${cat} gần ${query.replace(/^.+gần\s+/i, '')}`, 15)
+    }, cat))
+  );
+
+  const zoomBox = h('div', { class: 'gm-zoom-fabs' },
+    h('button', { type: 'button', class: 'gm-zoom-btn', title: 'Phóng to', onClick: () => updateMap(null, zoom + 2) }, '+'),
+    h('button', { type: 'button', class: 'gm-zoom-btn', title: 'Thu nhỏ', onClick: () => updateMap(null, zoom - 2) }, '−')
+  );
+
+  const topRightBox = h('div', { class: 'gm-top-right' }, waffle.el);
+
+  renderSavedPlaces();
+  const root = h('div', { class: 'gm-pc-app' },
+    mapFrame,
+    h('div', { class: 'gm-overlay-top' }, searchCard, floatChips),
+    topRightBox,
+    sidePanel,
+    layerBtn,
+    zoomBox
   );
 
   return os.wm.open({
     appId: 'gmaps',
-    title: 'Google Maps — Bản đồ trực tiếp',
+    title: 'Google Maps',
     icon: 'globe',
-    width: 920,
-    height: 610,
+    width: 1020,
+    height: 640,
     singleton: true,
-    content: h('div', { class: 'app-gapp' }, toolbar, quickRow, h('div', { class: 'gapp-stage' }, mapFrame))
+    content: root,
+    onClose: () => waffle.destroy()
   });
 }
 
 // ============================================================================
-// 4. GOOGLE DRIVE, GMAIL & FULL GOOGLE WORKSPACE SUITE HUB (16 SERVICES)
+// 4. GOOGLE DRIVE DESKTOP PC & GMAIL DESKTOP PC (FULL REAL PC WORKSPACES)
 // ============================================================================
-export const GOOGLE_SERVICES = [
-  { id: 'drive', name: 'Google Drive', desc: 'Lưu trữ đám mây & đồng bộ tệp Google', url: 'https://drive.google.com/', localApp: 'explorer', localLabel: 'Mở Ổ đĩa 256MB cục bộ', color: '#1a73e8' },
-  { id: 'gmail', name: 'Gmail', desc: 'Hộp thư điện tử Google Mail', url: 'https://mail.google.com/', color: '#ea4335' },
-  { id: 'youtube', name: 'YouTube', desc: 'Xem & tìm video trực tiếp trên Win 11', localApp: 'youtube', localLabel: 'Mở App YouTube', url: 'https://www.youtube.com/', color: '#ff0000' },
-  { id: 'translate', name: 'Google Dịch', desc: 'Dịch văn bản sống ngay trong cửa sổ', localApp: 'gtranslate', localLabel: 'Mở App Google Dịch', url: 'https://translate.google.com/', color: '#4285f4' },
-  { id: 'maps', name: 'Google Maps', desc: 'Bản đồ tương tác trực tiếp ngay trong Win 11', localApp: 'gmaps', localLabel: 'Mở App Maps', url: 'https://maps.google.com/', color: '#34a853' },
-  { id: 'gemini', name: 'Google Gemini', desc: 'Trợ lý AI Google Gemini 2.5', localApp: 'gemini', localLabel: 'Mở App Gemini AI', url: 'https://gemini.google.com/', color: '#818cf8' },
-  { id: 'docs', name: 'Google Tài liệu (Docs)', desc: 'Soạn thảo văn bản trực tuyến', localApp: 'word', localLabel: 'Mở Word (.DOCX) cục bộ', url: 'https://docs.google.com/', color: '#2563eb' },
-  { id: 'sheets', name: 'Google Trang tính (Sheets)', desc: 'Bảng tính & công thức trực tuyến', localApp: 'sheet', localLabel: 'Mở Excel (.XLSX) cục bộ', url: 'https://sheets.google.com/', color: '#10b981' },
-  { id: 'slides', name: 'Google Trang trình bày', desc: 'Tạo slide thuyết trình trực tuyến', localApp: 'keynote', localLabel: 'Mở PowerPoint (.PPTX)', url: 'https://slides.google.com/', color: '#f59e0b' },
-  { id: 'photos', name: 'Google Photos', desc: 'Thư viện ảnh & sao lưu đám mây', localApp: 'viewer', localLabel: 'Mở Thư viện ảnh cục bộ', url: 'https://photos.google.com/', color: '#f43f5e' },
-  { id: 'calendar', name: 'Google Lịch', desc: 'Quản lý lịch biểu & nhắc việc', localApp: 'calendar', localLabel: 'Mở Lịch cục bộ', url: 'https://calendar.google.com/', color: '#38bdf8' },
-  { id: 'meet', name: 'Google Meet', desc: 'Họp video trực tuyến', url: 'https://meet.google.com/', color: '#0ea5e9' },
-  { id: 'keep', name: 'Google Keep', desc: 'Ghi chú nhanh đồng bộ tài khoản', localApp: 'notes', localLabel: 'Mở Ghi chú cục bộ', url: 'https://keep.google.com/', color: '#eab308' },
-  { id: 'forms', name: 'Google Biểu mẫu (Forms)', desc: 'Tạo khảo sát & thu thập dữ liệu', url: 'https://forms.google.com/', color: '#8b5cf6' },
-  { id: 'classroom', name: 'Google Classroom', desc: 'Lớp học & bài tập trực tuyến', url: 'https://classroom.google.com/', color: '#16a34a' },
-  { id: 'notebooklm', name: 'NotebookLM', desc: 'AI nghiên cứu tài liệu của Google', url: 'https://notebooklm.google.com/', color: '#6366f1' }
-];
+function openDesktopGmail(os) {
+  const existing = os.wm.findByApp('gmail');
+  if (existing) {
+    if (existing.minimized) os.wm.restore(existing.pid);
+    os.wm.focus(existing.pid);
+    return existing;
+  }
 
-export function openGoogleDriveHub(os, focusId = 'drive') {
-  const focusSvc = GOOGLE_SERVICES.find((s) => s.id === focusId) || GOOGLE_SERVICES[0];
-  const appId = focusId === 'gmail' ? 'gmail' : 'gdrive';
-  const title = focusId === 'gmail' ? 'Gmail & Dịch vụ Google' : 'Google Drive & Tiện ích Google (16 dịch vụ)';
+  const defaultMails = [
+    {
+      id: 'm1', folder: 'inbox', cat: 'primary', starred: true, unread: true,
+      from: 'Google Workspace Team', email: 'workspace-noreply@google.com',
+      subject: 'Chào mừng bạn đến với Gmail trên Windows 11 Pro',
+      body: 'Xin chào!\n\nGiao diện Gmail Desktop PC của bạn đã sẵn sàng với đầy đủ Hộp thư đến, Thư gắn sao, Đã gửi, Thư nháp và trình Soạn thư nổi góc dưới phải.\n\n• Bấm "Soạn thư" để viết email mới — có nút gửi trực tiếp qua tài khoản Gmail thật của bạn (mail.google.com) hoặc lưu ngay vào Thư nháp / Đã gửi.\n• Bấm "Mở Gmail thật ↗" trên góc phải để mở ngay hộp thư Google đã đăng nhập trên điện thoại của bạn.',
+      ts: Date.now() - 1800_000
+    },
+    {
+      id: 'm2', folder: 'inbox', cat: 'primary', starred: false, unread: true,
+      from: 'Google Drive', email: 'drive-shares@google.com',
+      subject: 'Ổ đĩa 256MB IndexedDB đã đồng bộ thành công',
+      body: 'Mọi tệp Word (.docx), Excel (.xlsx), PowerPoint (.pptx), ảnh và mã nguồn của bạn trong Google Drive PC đều được lưu bền vững ngay trên thiết bị.\n\nBạn có thể mở ứng dụng Google Drive bằng nút 9 chấm (⋮⋮⋮) ở góc trên bên phải.',
+      ts: Date.now() - 7200_000
+    },
+    {
+      id: 'm3', folder: 'inbox', cat: 'social', starred: false, unread: false,
+      from: 'YouTube', email: 'noreply@youtube.com',
+      subject: 'Video thịnh hành Việt Nam hôm nay đã cập nhật',
+      body: 'Mở ứng dụng YouTube Desktop PC để xem video không bị reload khi thu nhỏ và tìm kiếm tự do bất kỳ bài hát hay kênh nào.',
+      ts: Date.now() - 28000_000
+    },
+    {
+      id: 'm4', folder: 'inbox', cat: 'promo', starred: false, unread: false,
+      from: 'Google AI Studio', email: 'ai-studio@google.com',
+      subject: 'Lấy Gemini API Key miễn phí cho trợ lý AI',
+      body: 'Bạn có thể tạo khóa Gemini API miễn phí tại https://aistudio.google.com/apikey và dán vào mục API Key của ứng dụng Gemini để trò chuyện không giới hạn.',
+      ts: Date.now() - 86400_000
+    }
+  ];
 
-  const toolbar = h('div', { class: 'app-toolbar' },
-    appIconEl(appId, 24),
-    h('strong', null, title),
-    h('div', { class: 'toolbar-spacer' }),
-    h('a', { class: 'btn btn-primary btn-sm', href: focusSvc.url, target: '_blank', rel: 'noopener noreferrer' }, iconEl('external', 13), `Mở ${focusSvc.name} ↗`),
-    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => os.openApp('settings', { tab: 'storage' }) }, iconEl('save', 13), 'Ổ đĩa & Sao lưu')
-  );
+  let mails = loadStore(GMAIL_STORE_KEY, defaultMails);
+  let activeFolder = 'inbox'; // 'inbox' | 'starred' | 'sent' | 'drafts' | 'trash'
+  let activeCat = 'primary';  // 'primary' | 'social' | 'promo'
+  let selectedId = mails[0]?.id || null;
+  let searchQ = '';
+  let composeOpen = false;
 
-  const hero = h('div', { class: 'gs-hero' },
-    h('div', null,
-      h('h3', null, `Trung tâm Dịch vụ Google (${GOOGLE_SERVICES.length} tiện ích)`),
-      h('p', null, 'Các dịch vụ đăng nhập tài khoản Google (Drive, Gmail, Docs, Sheets, Photos, Meet...) được Google bảo mật chặn nhúng iframe nên sẽ mở thẳng trên tab Google chính thức với tài khoản bạn đã đăng nhập; còn YouTube, Google Dịch, Google Maps, Google Search & Gemini chạy trực tiếp ngay trong cửa sổ Windows 11!')
+  const waffle = createGoogleWaffle(os);
+  const searchIn = h('input', { type: 'search', class: 'gm-pc-search-in', placeholder: 'Tìm kiếm trong thư...' });
+  const sidebarEl = h('aside', { class: 'gmail-sidebar' });
+  const catTabsEl = h('div', { class: 'gmail-cats' });
+  const listEl = h('div', { class: 'gmail-list' });
+  const readerEl = h('div', { class: 'gmail-reader' });
+  const composeBox = h('div', { class: 'gmail-compose hidden' });
+
+  const toIn = h('input', { type: 'email', class: 'input', placeholder: 'Người nhận (vd: ten@gmail.com)' });
+  const subIn = h('input', { type: 'text', class: 'input', placeholder: 'Chủ đề' });
+  const bodyIn = h('textarea', { class: 'gmail-compose-body', placeholder: 'Nhập nội dung thư...' });
+
+  const persistMails = () => saveStore(GMAIL_STORE_KEY, mails);
+
+  function openCompose(prefill = {}) {
+    composeOpen = true;
+    if (prefill.to !== undefined) toIn.value = prefill.to;
+    if (prefill.subject !== undefined) subIn.value = prefill.subject;
+    if (prefill.body !== undefined) bodyIn.value = prefill.body;
+    composeBox.classList.remove('hidden');
+    toIn.focus();
+  }
+
+  function filteredMails() {
+    return mails.filter((m) => {
+      if (activeFolder === 'starred') {
+        if (!m.starred || m.folder === 'trash') return false;
+      } else if (m.folder !== activeFolder) return false;
+      if (activeFolder === 'inbox' && activeCat && (m.cat || 'primary') !== activeCat) return false;
+      if (searchQ) {
+        const hay = `${m.from} ${m.email} ${m.subject} ${m.body}`.toLowerCase();
+        if (!hay.includes(searchQ)) return false;
+      }
+      return true;
+    }).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  }
+
+  function renderSidebar() {
+    const count = (f) => mails.filter((m) => (f === 'starred' ? m.starred && m.folder !== 'trash' : m.folder === f)).length;
+    const unreadInbox = mails.filter((m) => m.folder === 'inbox' && m.unread).length;
+    const items = [
+      { id: 'inbox', label: 'Hộp thư đến', icon: 'doc', badge: unreadInbox || count('inbox') },
+      { id: 'starred', label: 'Có gắn dấu sao', icon: 'sparkles', badge: count('starred') },
+      { id: 'sent', label: 'Đã gửi', icon: 'play', badge: count('sent') },
+      { id: 'drafts', label: 'Thư nháp', icon: 'file', badge: count('drafts') },
+      { id: 'trash', label: 'Thùng rác', icon: 'trash', badge: count('trash') }
+    ];
+    sidebarEl.innerHTML = '';
+    sidebarEl.appendChild(h('button', {
+      type: 'button', class: 'gmail-compose-fab',
+      onClick: () => openCompose({ to: '', subject: '', body: '' })
+    }, '✏️ Soạn thư'));
+
+    for (const it of items) {
+      sidebarEl.appendChild(h('button', {
+        type: 'button',
+        class: `yt-side-btn gmail-nav-btn ${activeFolder === it.id ? 'active' : ''}`,
+        onClick: () => { activeFolder = it.id; renderAll(); }
+      },
+        iconEl(it.icon, 15),
+        h('span', { style: { flex: '1' } }, it.label),
+        it.badge ? h('small', { class: 'gmail-badge' }, String(it.badge)) : null
+      ));
+    }
+  }
+
+  function renderCats() {
+    catTabsEl.innerHTML = '';
+    catTabsEl.classList.toggle('hidden', activeFolder !== 'inbox');
+    if (activeFolder !== 'inbox') return;
+    for (const [id, label] of [['primary', 'Chính'], ['social', 'Mạng xã hội'], ['promo', 'Quảng cáo']]) {
+      catTabsEl.appendChild(h('button', {
+        type: 'button',
+        class: `gmail-cat-tab ${activeCat === id ? 'active' : ''}`,
+        onClick: () => { activeCat = id; renderAll(); }
+      }, label));
+    }
+  }
+
+  function renderList() {
+    const items = filteredMails();
+    listEl.innerHTML = '';
+    if (!items.length) {
+      listEl.appendChild(h('div', { class: 'empty-state' }, iconEl('doc', 28), h('p', null, 'Không có thư nào trong mục này.')));
+      return;
+    }
+    for (const m of items) {
+      listEl.appendChild(h('div', {
+        class: `gmail-row ${m.id === selectedId ? 'selected' : ''} ${m.unread ? 'unread' : ''}`,
+        onClick: () => {
+          selectedId = m.id;
+          if (m.unread) { m.unread = false; persistMails(); }
+          renderAll();
+        }
+      },
+        h('button', {
+          type: 'button', class: `gmail-star-btn ${m.starred ? 'on' : ''}`, title: 'Gắn dấu sao',
+          onClick: (e) => { e.stopPropagation(); m.starred = !m.starred; persistMails(); renderAll(); }
+        }, m.starred ? '★' : '☆'),
+        h('div', { class: 'gmail-row-body' },
+          h('div', { class: 'gmail-row-top' },
+            h('strong', null, m.from || m.email),
+            h('span', { class: 'gmail-date' }, formatDateTime(m.ts).slice(0, 11))
+          ),
+          h('div', { class: 'gmail-row-subj' }, m.subject || '(Không có chủ đề)'),
+          h('div', { class: 'gmail-row-snip' }, String(m.body || '').replace(/\s+/g, ' ').slice(0, 75))
+        )
+      ));
+    }
+  }
+
+  function renderReader() {
+    readerEl.innerHTML = '';
+    const m = mails.find((x) => x.id === selectedId);
+    if (!m) {
+      readerEl.appendChild(h('div', { class: 'empty-state' }, iconEl('doc', 34), h('p', null, 'Chọn một thư ở danh sách bên trái để đọc.')));
+      return;
+    }
+    readerEl.append(
+      h('div', { class: 'gmail-read-head' },
+        h('h2', null, m.subject || '(Không có chủ đề)'),
+        h('div', { class: 'gmail-read-acts' },
+          h('button', {
+            type: 'button', class: 'btn btn-ghost btn-sm',
+            onClick: () => openCompose({ to: m.email || '', subject: `Re: ${m.subject}`, body: `\n\n--- Thư gốc ---\n${m.body}` })
+          }, '↩ Trả lời'),
+          h('button', {
+            type: 'button', class: 'btn btn-ghost btn-sm',
+            onClick: () => {
+              const p = os.vfs.uniquePath('/Documents', `email_${Date.now().toString().slice(-4)}.md`);
+              os.vfs.writeFile(p, `# ${m.subject}\nTừ: ${m.from} <${m.email}>\n\n${m.body}`, 'text/markdown');
+              os.toast(`Đã lưu thư vào Drive (${p})`);
+            }
+          }, iconEl('save', 13), 'Lưu Drive'),
+          h('button', {
+            type: 'button', class: 'btn btn-ghost btn-sm',
+            onClick: () => {
+              if (m.folder === 'trash') mails = mails.filter((x) => x.id !== m.id);
+              else m.folder = 'trash';
+              selectedId = null;
+              persistMails();
+              renderAll();
+            }
+          }, iconEl('trash', 13), m.folder === 'trash' ? 'Xóa vĩnh viễn' : 'Xóa')
+        )
+      ),
+      h('div', { class: 'gmail-read-meta' },
+        h('span', { class: 'gmail-avatar' }, (m.from || 'G').slice(0, 1).toUpperCase()),
+        h('div', null,
+          h('strong', null, m.from || 'Không rõ'),
+          h('div', { class: 'settings-hint' }, `<${m.email || 'user@gmail.com'}> • ${formatDateTime(m.ts)}`)
+        )
+      ),
+      h('div', { class: 'gmail-read-text' }, m.body || '')
+    );
+  }
+
+  function renderAll() { renderSidebar(); renderCats(); renderList(); renderReader(); }
+
+  composeBox.append(
+    h('div', { class: 'gmail-compose-head' },
+      h('strong', null, 'Thư mới'),
+      h('button', { type: 'button', class: 'icon-btn', onClick: () => { composeOpen = false; composeBox.classList.add('hidden'); } }, iconEl('x', 14))
+    ),
+    h('div', { class: 'gmail-compose-fields' }, toIn, subIn, bodyIn),
+    h('div', { class: 'gmail-compose-foot' },
+      h('button', {
+        type: 'button', class: 'btn btn-primary btn-sm',
+        onClick: () => {
+          const to = toIn.value.trim();
+          const subject = subIn.value.trim() || '(Không có chủ đề)';
+          const body = bodyIn.value.trim();
+          if (!to && !body) { os.toast('Hãy nhập người nhận hoặc nội dung thư', 'error'); return; }
+          mails.unshift({ id: `m_${Date.now()}`, folder: 'sent', cat: 'primary', starred: false, unread: false, from: `Đến: ${to || 'Bản thân'}`, email: to, subject, body, ts: Date.now() });
+          persistMails();
+          composeBox.classList.add('hidden');
+          activeFolder = 'sent';
+          selectedId = mails[0].id;
+          renderAll();
+          if (to) {
+            const gmailWeb = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+            window.open(gmailWeb, '_blank', 'noopener,noreferrer');
+            os.toast('✅ Đã lưu vào Đã gửi & mở trang gửi thật trên Gmail!');
+          } else {
+            os.toast('✅ Đã lưu vào mục Đã gửi!');
+          }
+        }
+      }, iconEl('play', 13), 'Gửi qua Gmail'),
+      h('button', {
+        type: 'button', class: 'btn btn-ghost btn-sm',
+        onClick: () => {
+          mails.unshift({ id: `d_${Date.now()}`, folder: 'drafts', cat: 'primary', starred: false, unread: false, from: `Nháp → ${toIn.value.trim() || '...'}`, email: toIn.value.trim(), subject: subIn.value.trim() || '(Thư nháp)', body: bodyIn.value, ts: Date.now() });
+          persistMails();
+          composeBox.classList.add('hidden');
+          activeFolder = 'drafts';
+          renderAll();
+          os.toast('Đã lưu thư nháp!');
+        }
+      }, iconEl('save', 13), 'Lưu nháp')
     )
   );
 
-  const grid = h('div', { class: 'gs-grid' },
-    ...GOOGLE_SERVICES.map((svc) => h('div', { class: `gs-card ${svc.id === focusId ? 'is-focus' : ''}` },
-      h('div', { class: 'gs-card-top' },
-        h('span', { class: 'gs-dot', style: { background: svc.color } }),
-        h('strong', null, svc.name)
-      ),
-      h('p', null, svc.desc),
-      h('div', { class: 'gs-card-acts' },
-        svc.localApp ? h('button', {
-          type: 'button', class: 'btn btn-primary btn-sm',
-          onClick: () => os.openApp(svc.localApp)
-        }, iconEl('zap', 12), svc.localLabel) : null,
-        h('a', {
-          class: `btn ${svc.localApp ? 'btn-ghost' : 'btn-primary'} btn-sm`,
-          href: svc.url, target: '_blank', rel: 'noopener noreferrer'
-        }, iconEl('external', 12), 'Mở Google ↗')
-      )
-    ))
+  searchIn.addEventListener('input', () => { searchQ = searchIn.value.trim().toLowerCase(); renderList(); });
+
+  const header = h('div', { class: 'gp-header' },
+    h('div', { class: 'gp-brand' }, appIconEl('gmail', 26), h('strong', null, 'Gmail')),
+    h('div', { class: 'gm-pc-search-wrap' }, iconEl('search', 15), searchIn),
+    h('div', { class: 'yt-pc-head-right' },
+      waffle.el,
+      h('a', { class: 'btn btn-primary btn-sm', href: 'https://mail.google.com/', target: '_blank', rel: 'noopener noreferrer' }, iconEl('external', 13), 'Mở Gmail thật ↗')
+    )
   );
 
+  renderAll();
   return os.wm.open({
-    appId,
-    title,
-    icon: 'cloud',
-    width: 920,
-    height: 610,
+    appId: 'gmail',
+    title: 'Gmail',
+    icon: 'doc',
+    width: 1020,
+    height: 635,
     singleton: true,
-    content: h('div', { class: 'app-gapp' }, toolbar, h('div', { class: 'gs-scroll' }, hero, grid))
+    content: h('div', { class: 'gp-app gmail-pc-app' },
+      header,
+      h('div', { class: 'gmail-pc-body' },
+        sidebarEl,
+        h('div', { class: 'gmail-list-col' }, catTabsEl, listEl),
+        readerEl
+      ),
+      composeBox
+    ),
+    onClose: () => waffle.destroy()
   });
+}
+
+function openDesktopGoogleDrive(os) {
+  const existing = os.wm.findByApp('gdrive');
+  if (existing) {
+    if (existing.minimized) os.wm.restore(existing.pid);
+    os.wm.focus(existing.pid);
+    return existing;
+  }
+
+  let activeSection = 'home'; // 'home' | 'mydrive' | 'recent' | 'starred' | 'trash'
+  let curDir = '/Documents';
+  let typeFilter = 'all'; // 'all' | 'doc' | 'sheet' | 'slide' | 'img' | 'code'
+  let viewMode = 'grid'; // 'grid' | 'list'
+  let searchQ = '';
+  let starredPaths = new Set(loadStore(GDRIVE_STARS_KEY, []));
+
+  const waffle = createGoogleWaffle(os);
+  const searchIn = h('input', { type: 'search', class: 'gm-pc-search-in', placeholder: 'Tìm trong Drive...' });
+  const sidebarEl = h('aside', { class: 'gd-sidebar' });
+  const mainHeadEl = h('div', { class: 'gd-main-head' });
+  const filterBar = h('div', { class: 'gd-filter-bar' });
+  const filesStage = h('div', { class: 'gd-files-stage' });
+  const newMenu = h('div', { class: 'gd-new-menu hidden' });
+
+  const uploadIn = h('input', { type: 'file', multiple: true, class: 'hidden' });
+  uploadIn.addEventListener('change', async () => {
+    const targetDir = activeSection === 'mydrive' ? curDir : '/Documents';
+    let okCount = 0;
+    for (const file of Array.from(uploadIn.files || [])) {
+      try {
+        const dest = os.vfs.uniquePath(targetDir, file.name);
+        if (isBinaryFileName(file.name) || isImageFile(file.name)) {
+          const dataUrl = await new Promise((res, rej) => {
+            const r = new FileReader();
+            r.onload = () => res(r.result);
+            r.onerror = () => rej(new Error('Lỗi đọc tệp'));
+            r.readAsDataURL(file);
+          });
+          os.vfs.writeFile(dest, String(dataUrl), file.type || guessMime(file.name));
+        } else {
+          os.vfs.writeFile(dest, await file.text(), file.type || guessMime(file.name));
+        }
+        okCount++;
+      } catch (err) { os.toast(err.message, 'error'); }
+    }
+    uploadIn.value = '';
+    if (okCount) { os.toast(`✅ Đã tải ${okCount} tệp lên Google Drive (${targetDir})!`); renderAll(); }
+  });
+
+  const saveStars = () => saveStore(GDRIVE_STARS_KEY, Array.from(starredPaths));
+
+  function collectAllFiles() {
+    const out = [];
+    const walk = (dir) => {
+      let list = [];
+      try { list = os.vfs.ls(dir); } catch { return; }
+      for (const it of list) {
+        if (it.path === '/Trash') continue;
+        if (it.type === 'dir') walk(it.path);
+        else out.push(it);
+      }
+    };
+    walk('/');
+    return out;
+  }
+
+  function fileBadgeInfo(item) {
+    if (item.type === 'dir') return { cls: 'gd-ico-folder', ico: 'folder', tag: 'Thư mục' };
+    const ext = getExt(item.name);
+    if (['docx', 'ndoc', 'doc', 'md', 'txt', 'pdf'].includes(ext)) return { cls: 'gd-ico-doc', ico: 'doc', tag: ext.toUpperCase() };
+    if (['xlsx', 'csv', 'xls'].includes(ext)) return { cls: 'gd-ico-sheet', ico: 'table', tag: ext.toUpperCase() };
+    if (['pptx', 'ppt', 'json'].includes(ext) && item.name.includes('keynote') || ext === 'pptx') return { cls: 'gd-ico-slide', ico: 'slide', tag: 'PPTX' };
+    if (isImageFile(item.name)) return { cls: 'gd-ico-img', ico: 'image', tag: 'Ảnh' };
+    if (['js', 'py', 'html', 'css', 'json', 'ts'].includes(ext)) return { cls: 'gd-ico-code', ico: 'fileCode', tag: ext.toUpperCase() };
+    return { cls: 'gd-ico-file', ico: 'file', tag: (ext || 'FILE').toUpperCase() };
+  }
+
+  function matchesType(item) {
+    if (typeFilter === 'all' || item.type === 'dir') return true;
+    const ext = getExt(item.name);
+    if (typeFilter === 'doc') return ['docx', 'ndoc', 'doc', 'md', 'txt', 'pdf'].includes(ext);
+    if (typeFilter === 'sheet') return ['xlsx', 'csv', 'xls'].includes(ext);
+    if (typeFilter === 'slide') return ext === 'pptx' || item.name.endsWith('.keynote.json');
+    if (typeFilter === 'img') return isImageFile(item.name);
+    if (typeFilter === 'code') return ['js', 'py', 'html', 'css', 'json', 'ts'].includes(ext);
+    return true;
+  }
+
+  function buildNewMenu() {
+    newMenu.innerHTML = '';
+    const actions = [
+      { label: 'Tải tệp từ máy lên', ico: 'upload', fn: () => uploadIn.click() },
+      {
+        label: 'Thư mục mới', ico: 'folderPlus',
+        fn: async () => {
+          const name = await os.prompt('Thư mục mới trên Drive', 'Nhập tên thư mục:', 'Thu_muc_moi');
+          if (!name) return;
+          const base = activeSection === 'mydrive' ? curDir : '/Documents';
+          try { os.vfs.mkdir(normalizePath(name, base), true); activeSection = 'mydrive'; curDir = base; renderAll(); }
+          catch (err) { os.toast(err.message, 'error'); }
+        }
+      },
+      { label: 'Google Tài liệu (Word .DOCX)', ico: 'doc', fn: () => os.openApp('word') },
+      { label: 'Google Trang tính (Excel .XLSX)', ico: 'table', fn: () => os.openApp('sheet') },
+      { label: 'Google Trang trình bày (Slide .PPTX)', ico: 'slide', fn: () => os.openApp('keynote') }
+    ];
+    for (const a of actions) {
+      newMenu.appendChild(h('button', {
+        type: 'button', class: 'gd-new-item',
+        onClick: (e) => { e.stopPropagation(); newMenu.classList.add('hidden'); a.fn(); }
+      }, iconEl(a.ico, 15), h('span', null, a.label)));
+    }
+  }
+
+  function renderSidebar() {
+    const st = os.vfs.getUsageStats();
+    const pct = Math.min(100, Math.max(1, Math.round((st.totalBytes / st.quotaBytes) * 100)));
+    const navs = [
+      { id: 'home', label: 'Trang chủ', ico: 'home' },
+      { id: 'mydrive', label: 'Drive của tôi', ico: 'harddrive' },
+      { id: 'recent', label: 'Gần đây', ico: 'timer' },
+      { id: 'starred', label: 'Có gắn dấu sao', ico: 'sparkles' },
+      { id: 'trash', label: 'Thùng rác', ico: 'trash' }
+    ];
+
+    sidebarEl.innerHTML = '';
+    const newBtnWrap = h('div', { class: 'gd-new-wrap' },
+      h('button', {
+        type: 'button', class: 'gd-new-fab',
+        onClick: (e) => { e.stopPropagation(); buildNewMenu(); newMenu.classList.toggle('hidden'); }
+      }, iconEl('plus', 17), 'Mới'),
+      newMenu
+    );
+    sidebarEl.appendChild(newBtnWrap);
+
+    for (const n of navs) {
+      sidebarEl.appendChild(h('button', {
+        type: 'button',
+        class: `yt-side-btn ${activeSection === n.id ? 'active' : ''}`,
+        onClick: () => { activeSection = n.id; if (n.id === 'mydrive') curDir = '/'; renderAll(); }
+      }, iconEl(n.ico, 16), h('span', null, n.label)));
+    }
+
+    sidebarEl.appendChild(h('div', { class: 'gd-storage-box' },
+      h('div', { class: 'gd-storage-lbl' }, iconEl('cloud', 14), h('span', null, 'Bộ nhớ Drive')),
+      h('div', { class: 'gd-storage-track' }, h('div', { class: 'gd-storage-fill', style: { width: `${pct}%` } })),
+      h('small', null, `Đã dùng ${formatBytes(st.totalBytes)} / ${formatBytes(st.quotaBytes)}`),
+      h('button', {
+        type: 'button', class: 'btn btn-ghost btn-sm', style: { marginTop: '6px', width: '100%' },
+        onClick: () => os.openApp('settings', { tab: 'storage' })
+      }, 'Sao lưu / Khôi phục')
+    ));
+  }
+
+  function renderFilterBar() {
+    filterBar.innerHTML = '';
+    const types = [
+      ['all', 'Tất cả'],
+      ['doc', 'Tài liệu / PDF'],
+      ['sheet', 'Bảng tính'],
+      ['slide', 'Trang trình bày'],
+      ['img', 'Hình ảnh'],
+      ['code', 'Mã nguồn']
+    ];
+    for (const [id, label] of types) {
+      filterBar.appendChild(h('button', {
+        type: 'button',
+        class: `term-chip ${typeFilter === id ? 'active' : ''}`,
+        onClick: () => { typeFilter = id; renderAll(); }
+      }, label));
+    }
+  }
+
+  function renderMain() {
+    let items = [];
+    let heading = 'Chào mừng bạn đến với Google Drive';
+
+    if (activeSection === 'home') {
+      items = collectAllFiles().sort((a, b) => (b.modifiedAt || 0) - (a.modifiedAt || 0));
+      heading = 'Trang chủ Drive — Tệp đề xuất';
+    } else if (activeSection === 'mydrive') {
+      try { items = os.vfs.ls(curDir).filter((x) => x.path !== '/Trash'); } catch { items = []; }
+      heading = curDir === '/' ? 'Drive của tôi' : `Drive của tôi ${curDir}`;
+    } else if (activeSection === 'recent') {
+      items = collectAllFiles().sort((a, b) => (b.modifiedAt || 0) - (a.modifiedAt || 0));
+      heading = 'Tệp mở gần đây';
+    } else if (activeSection === 'starred') {
+      items = collectAllFiles().filter((f) => starredPaths.has(f.path));
+      heading = 'Có gắn dấu sao ★';
+    } else if (activeSection === 'trash') {
+      try { items = os.vfs.ls('/Trash'); } catch { items = []; }
+      heading = 'Thùng rác Drive';
+    }
+
+    if (searchQ) items = items.filter((it) => it.name.toLowerCase().includes(searchQ) || it.path.toLowerCase().includes(searchQ));
+    items = items.filter(matchesType);
+
+    mainHeadEl.innerHTML = '';
+    mainHeadEl.append(
+      h('div', { class: 'gd-head-left' },
+        activeSection === 'mydrive' && curDir !== '/' ? h('button', {
+          type: 'button', class: 'icon-btn', title: 'Lên thư mục cha',
+          onClick: () => { curDir = splitPath(curDir).dir || '/'; renderAll(); }
+        }, iconEl('chevLeft', 16)) : null,
+        h('h2', null, heading)
+      ),
+      h('div', { class: 'gd-head-right' },
+        activeSection === 'trash' && items.length ? h('button', {
+          type: 'button', class: 'btn btn-ghost btn-sm',
+          onClick: () => { os.vfs.emptyTrash(); os.toast('Đã dọn sạch thùng rác Drive!'); renderAll(); }
+        }, iconEl('trash', 13), 'Dọn thùng rác') : null,
+        h('button', {
+          type: 'button', class: 'icon-btn', title: viewMode === 'grid' ? 'Chuyển dạng danh sách' : 'Chuyển dạng lưới',
+          onClick: () => { viewMode = viewMode === 'grid' ? 'list' : 'grid'; renderMain(); }
+        }, iconEl(viewMode === 'grid' ? 'list' : 'grid', 16))
+      )
+    );
+
+    filesStage.innerHTML = '';
+    filesStage.className = `gd-files-stage gd-view-${viewMode}`;
+
+    if (!items.length) {
+      filesStage.appendChild(h('div', { class: 'empty-state' },
+        iconEl('cloud', 34),
+        h('p', null, 'Chưa có tệp nào phù hợp. Bấm "+ Mới" bên trái để tải tệp từ máy hoặc tạo Tài liệu / Bảng tính / Slide mới!')
+      ));
+      return;
+    }
+
+    for (const item of items) {
+      const info = fileBadgeInfo(item);
+      const isStar = starredPaths.has(item.path);
+      let thumbEl = h('div', { class: `gd-file-thumb ${info.cls}` }, iconEl(info.ico, viewMode === 'grid' ? 32 : 18));
+      if (viewMode === 'grid' && item.type === 'file' && isImageFile(item.name)) {
+        try {
+          const data = os.vfs.readFile(item.path);
+          if (String(data).startsWith('data:image/')) {
+            thumbEl = h('img', { class: 'gd-img-thumb', src: data, alt: item.name });
+          }
+        } catch { /* ignore */ }
+      }
+
+      const openItem = () => {
+        if (item.type === 'dir') { activeSection = 'mydrive'; curDir = item.path; renderAll(); }
+        else os.openPath(item.path);
+      };
+
+      filesStage.appendChild(h('div', { class: 'gd-file-card', onClick: openItem },
+        thumbEl,
+        h('div', { class: 'gd-file-info' },
+          h('strong', { class: 'gd-file-name', title: item.path }, item.name),
+          h('small', { class: 'gd-file-meta' }, `${info.tag} • ${item.type === 'dir' ? `${item.size} mục` : formatBytes(item.size)}`)
+        ),
+        h('div', { class: 'gd-file-acts', onClick: (e) => e.stopPropagation() },
+          item.type === 'file' ? h('button', {
+            type: 'button', class: `gmail-star-btn ${isStar ? 'on' : ''}`, title: 'Gắn dấu sao',
+            onClick: () => {
+              if (isStar) starredPaths.delete(item.path); else starredPaths.add(item.path);
+              saveStars();
+              renderMain();
+            }
+          }, isStar ? '★' : '☆') : null,
+          activeSection === 'trash'
+            ? h('button', {
+              type: 'button', class: 'icon-btn', title: 'Khôi phục',
+              onClick: () => { os.vfs.restoreFromTrash(item.name); os.toast(`Đã khôi phục ${item.name}`); renderAll(); }
+            }, iconEl('refresh', 13))
+            : h('button', {
+              type: 'button', class: 'icon-btn', title: 'Chuyển vào thùng rác',
+              onClick: () => { os.vfs.moveToTrash(item.path); os.toast(`Đã chuyển ${item.name} vào Thùng rác`); renderAll(); }
+            }, iconEl('trash', 13))
+        )
+      ));
+    }
+  }
+
+  function renderAll() { renderSidebar(); renderFilterBar(); renderMain(); }
+
+  searchIn.addEventListener('input', () => { searchQ = searchIn.value.trim().toLowerCase(); renderMain(); });
+  const closeNewMenu = () => newMenu.classList.add('hidden');
+  document.addEventListener('click', closeNewMenu);
+  const unsubVfs = os.vfs.subscribe(() => renderAll());
+
+  const header = h('div', { class: 'gp-header' },
+    h('div', { class: 'gp-brand' }, appIconEl('gdrive', 26), h('strong', null, 'Drive')),
+    h('div', { class: 'gm-pc-search-wrap' }, iconEl('search', 15), searchIn),
+    h('div', { class: 'yt-pc-head-right' },
+      waffle.el,
+      h('a', { class: 'btn btn-primary btn-sm', href: 'https://drive.google.com/', target: '_blank', rel: 'noopener noreferrer' }, iconEl('external', 13), 'Mở Drive đám mây ↗')
+    )
+  );
+
+  renderAll();
+  return os.wm.open({
+    appId: 'gdrive',
+    title: 'Google Drive',
+    icon: 'cloud',
+    width: 1020,
+    height: 635,
+    singleton: true,
+    content: h('div', { class: 'gp-app gd-pc-app' },
+      uploadIn,
+      header,
+      h('div', { class: 'gd-pc-body' },
+        sidebarEl,
+        h('div', { class: 'gd-main-col' }, mainHeadEl, filterBar, filesStage)
+      )
+    ),
+    onClose: () => {
+      document.removeEventListener('click', closeNewMenu);
+      waffle.destroy();
+      unsubVfs();
+    }
+  });
+}
+
+export function openGoogleDriveHub(os, focusId = 'drive') {
+  if (focusId === 'gmail') return openDesktopGmail(os);
+  return openDesktopGoogleDrive(os);
 }
