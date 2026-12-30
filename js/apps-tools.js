@@ -4,6 +4,7 @@ import {
   h, iconEl, evalMath, formatBytes, formatDateTime, isImageFile, sha256Hex, WALLPAPERS
 } from './utils.js';
 import { normalizePath, splitPath } from './vfs.js';
+import { SMOOTH_PRESETS, OPENAI_COLORS, DEFAULT_ISLANDS } from './smooth-core.js';
 
 export { WALLPAPERS };
 
@@ -642,9 +643,12 @@ export function openTaskManager(os) {
 
   function render() {
     const wins = os.wm.getAll();
-    const totalRam = wins.reduce((sum, w) => sum + w.memMb, 140);
-    const cpuEst = Math.min(92, Math.max(6, Math.round(8 + wins.length * 6.5 + (Math.random() * 8 - 3))));
-    const ramPct = Math.min(95, Math.round((totalRam / 2048) * 100));
+    const tel = os.smooth?.telemetry;
+    const cpuEst = tel ? tel.cpu : Math.min(92, Math.max(6, Math.round(8 + wins.length * 6.5)));
+    const ramPct = tel ? tel.ramPct : Math.min(95, Math.round((wins.reduce((s, w) => s + w.memMb, 140) / 2048) * 100));
+    const gpuPct = tel ? tel.gpu : 9;
+    const gpuTemp = tel ? tel.gpuTemp : 42;
+    const ramGb = tel ? `${tel.ramGb} GB` : `${wins.reduce((s, w) => s + w.memMb, 140)} MB`;
     cpuHistory.push(cpuEst); cpuHistory.shift();
     ramHistory.push(ramPct); ramHistory.shift();
     drawChart();
@@ -652,28 +656,35 @@ export function openTaskManager(os) {
     const st = os.vfs.getUsageStats();
     metricsRow.innerHTML = '';
     metricsRow.append(
-      h('div', { class: 'tm-metric-card' }, h('small', null, 'CPU ảo'), h('strong', { style: { color: '#f59e0b' } }, `${cpuEst}%`)),
-      h('div', { class: 'tm-metric-card' }, h('small', null, 'RAM ước tính'), h('strong', { style: { color: '#38bdf8' } }, `${totalRam} MB`)),
-      h('div', { class: 'tm-metric-card' }, h('small', null, 'Tiến trình'), h('strong', null, `${wins.length} ứng dụng`)),
+      h('div', { class: 'tm-metric-card' }, h('small', null, 'CPU tổng'), h('strong', { style: { color: '#f59e0b' } }, `${cpuEst}%`)),
+      h('div', { class: 'tm-metric-card' }, h('small', null, 'RAM (16 GB)'), h('strong', { style: { color: '#38bdf8' } }, `${ramPct}% • ${ramGb}`)),
+      h('div', { class: 'tm-metric-card' }, h('small', null, 'GPU • Nhiệt độ'), h('strong', { style: { color: '#10b981' } }, `${gpuPct}% • ${gpuTemp}°C`)),
       h('div', { class: 'tm-metric-card' }, h('small', null, 'Ổ đĩa VFS'), h('strong', null, formatBytes(st.totalBytes)))
     );
 
+    const perApp = tel?.perApp?.length
+      ? tel.perApp
+      : [{ pid: 0, name: 'Smooth Pro Shell', cpu: 0.5, memMb: 26, system: true }, ...wins.map((w) => ({ pid: w.pid, name: w.title, cpu: 2.2, memMb: w.memMb, system: false }))];
+
     procTable.innerHTML = '';
-    procTable.appendChild(h('div', { class: 'tm-row tm-head' },
-      h('span', null, 'PID'), h('span', null, 'Ứng dụng'), h('span', null, 'RAM'), h('span', null, 'Hành động')
+    procTable.appendChild(h('div', { class: 'tm-row tm-head tm-row-5' },
+      h('span', null, 'PID'), h('span', null, 'Ứng dụng'), h('span', null, 'CPU'), h('span', null, 'RAM'), h('span', null, 'Hành động')
     ));
-    for (const w of wins) {
-      procTable.appendChild(h('div', { class: 'tm-row' },
-        h('span', { class: 'mono' }, String(w.pid)),
-        h('span', { class: 'tm-name' }, w.title),
-        h('span', { class: 'mono' }, `${w.memMb} MB`),
-        h('div', { class: 'tm-acts' },
-          h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => os.wm.focus(w.pid) }, 'Mở'),
-          h('button', {
-            type: 'button', class: 'btn btn-danger btn-sm',
-            onClick: () => { os.wm.close(w.pid); os.toast(`Đã đóng tiến trình PID ${w.pid}`); }
-          }, 'Đóng')
-        )
+    for (const p of perApp) {
+      procTable.appendChild(h('div', { class: 'tm-row tm-row-5' },
+        h('span', { class: 'mono' }, p.system ? 'SYS' : String(p.pid)),
+        h('span', { class: 'tm-name' }, p.name),
+        h('span', { class: 'mono', style: { color: p.cpu > 10 ? '#f59e0b' : 'var(--text)' } }, `${p.cpu}%`),
+        h('span', { class: 'mono' }, `${p.memMb} MB`),
+        p.system
+          ? h('span', { class: 'sp-sys-tag' }, 'Nhân OS')
+          : h('div', { class: 'tm-acts' },
+            h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => os.wm.focus(p.pid) }, 'Mở'),
+            h('button', {
+              type: 'button', class: 'btn btn-danger btn-sm',
+              onClick: () => { os.wm.close(p.pid); os.toast(`Đã đóng tiến trình PID ${p.pid}`); }
+            }, 'Đóng')
+          )
       ));
     }
   }
@@ -682,8 +693,12 @@ export function openTaskManager(os) {
     metricsRow,
     h('div', { class: 'tm-chart-wrap' },
       h('div', { class: 'tm-chart-legend' },
-        h('span', { style: { color: '#f59e0b' } }, '● CPU ảo'),
-        h('span', { style: { color: '#38bdf8' } }, '● RAM ảo')
+        h('span', { style: { color: '#f59e0b' } }, '● CPU (%)'),
+        h('span', { style: { color: '#38bdf8' } }, '● RAM (%)'),
+        h('button', {
+          type: 'button', class: 'btn btn-ghost btn-sm', style: { marginLeft: 'auto' },
+          onClick: () => os.smooth?.togglePanel('smooth-ai-panel')
+        }, iconEl('bot', 13), 'Xem Hạn mức AI')
       ),
       chartCanvas
     ),
@@ -695,10 +710,10 @@ export function openTaskManager(os) {
 
   const win = os.wm.open({
     appId: 'taskmgr',
-    title: 'Trình quản lý tác vụ',
+    title: 'Giám sát hoạt động (CPU / RAM / GPU)',
     icon: 'activity',
-    width: 680,
-    height: 500,
+    width: 720,
+    height: 520,
     singleton: true,
     content: root,
     onClose: () => { clearInterval(timer); unsub(); }
@@ -811,25 +826,59 @@ export function openViewer(os, opts = {}) {
 // ============================================================================
 // 10. SYSTEM SETTINGS
 // ============================================================================
-export function openSettings(os) {
-  let activeTab = 'appearance';
+export function openSettings(os, opts = {}) {
   const tabsDef = [
-    { id: 'appearance', label: 'Giao diện' },
+    { id: 'appearance', label: 'Giao diện & Kính' },
+    { id: 'taskbar', label: 'Taskbar & Ô Home' },
+    { id: 'ai', label: 'Hạn mức AI' },
     { id: 'system', label: 'Hệ thống' },
     { id: 'security', label: 'Bảo mật' },
-    { id: 'storage', label: 'Lưu trữ & Sao lưu' }
+    { id: 'storage', label: 'Lưu trữ & Sao lưu' },
+    { id: 'diagnostics', label: 'Chẩn đoán' }
   ];
+  let activeTab = tabsDef.some((t) => t.id === opts?.tab) ? opts.tab : 'appearance';
+  let previewRevertTimer = null;
+  let previewBackup = null;
+  let previewSecLeft = 0;
 
   const navEl = h('nav', { class: 'settings-nav' });
   const contentEl = h('div', { class: 'settings-content' });
 
   const accents = [
-    { id: 'amber', label: 'Hổ phách', color: '#f59e0b' },
+    { id: 'violet', label: 'Tím lam', color: '#8b5cf6' },
     { id: 'sky', label: 'Xanh dương', color: '#0ea5e9' },
+    { id: 'amber', label: 'Hổ phách', color: '#f59e0b' },
     { id: 'emerald', label: 'Ngọc lục bảo', color: '#10b981' },
-    { id: 'rose', label: 'Đỏ hồng', color: '#f43f5e' },
-    { id: 'violet', label: 'Tím lam', color: '#8b5cf6' }
+    { id: 'rose', label: 'Đỏ hồng', color: '#f43f5e' }
   ];
+
+  function cancelPresetPreview(revert = true) {
+    if (previewRevertTimer) { clearInterval(previewRevertTimer); previewRevertTimer = null; }
+    if (revert && previewBackup) {
+      os.updateSettings(previewBackup);
+      os.toast('Đã hoàn tác về giao diện trước đó.');
+    }
+    previewBackup = null;
+    previewSecLeft = 0;
+  }
+
+  function tryPreset15s(preset) {
+    if (!previewBackup) previewBackup = { ...os.getSettings() };
+    if (previewRevertTimer) clearInterval(previewRevertTimer);
+    os.updateSettings(preset.patch);
+    previewSecLeft = 15;
+    os.toast(`Đang dùng thử "${preset.name}" — giữ thay đổi trong 15 giây!`);
+    renderBody();
+    previewRevertTimer = setInterval(() => {
+      previewSecLeft -= 1;
+      const lbl = contentEl.querySelector('#sp-preview-countdown');
+      if (lbl) lbl.textContent = `${previewSecLeft}s`;
+      if (previewSecLeft <= 0) {
+        cancelPresetPreview(true);
+        renderBody();
+      }
+    }, 1000);
+  }
 
   function renderNav() {
     navEl.innerHTML = '';
@@ -846,26 +895,85 @@ export function openSettings(os) {
     const cfg = os.getSettings();
     contentEl.innerHTML = '';
 
+    if (previewBackup) {
+      contentEl.appendChild(h('div', { class: 'sp-try-banner' },
+        h('span', null, 'Đang xem trước preset (tự hoàn tác sau ', h('strong', { id: 'sp-preview-countdown', class: 'mono' }, `${previewSecLeft}s`), ')'),
+        h('div', { class: 'sp-pop-acts' },
+          h('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: () => { cancelPresetPreview(false); os.toast('Đã lưu preset mới!'); renderBody(); } }, 'Giữ thay đổi'),
+          h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => { cancelPresetPreview(true); renderBody(); } }, 'Hoàn tác')
+        )
+      ));
+    }
+
     if (activeTab === 'appearance') {
       const picFiles = os.vfs.ls('/Pictures').filter((f) => f.type === 'file' && isImageFile(f.name));
       const widgetCb = h('input', {
         type: 'checkbox', checked: cfg.showWidgets !== false,
         onChange: () => os.updateSettings({ showWidgets: widgetCb.checked })
       });
+      const autoAccCb = h('input', {
+        type: 'checkbox', checked: Boolean(cfg.autoAccent),
+        onChange: () => { os.updateSettings({ autoAccent: autoAccCb.checked }); renderBody(); }
+      });
+      const nlCb = h('input', {
+        type: 'checkbox', checked: Boolean(cfg.nightLight),
+        onChange: () => { os.updateSettings({ nightLight: nlCb.checked }); renderBody(); }
+      });
+
       contentEl.append(
         h('h3', { class: 'settings-heading' }, 'Phong cách hệ điều hành'),
         h('div', { class: 'settings-row' },
           h('button', {
-            type: 'button', class: `btn ${cfg.layout !== 'macos' ? 'btn-primary' : 'btn-ghost'}`,
-            onClick: () => { os.updateSettings({ layout: 'win11' }); renderBody(); }
-          }, iconEl('layout', 15), 'Windows 11 Glass'),
+            type: 'button', class: `btn ${cfg.layout === 'smoothpro' ? 'btn-primary' : 'btn-ghost'}`,
+            onClick: () => { os.updateSettings({ layout: 'smoothpro' }); renderBody(); }
+          }, iconEl('sparkles', 15), 'Smooth Pro (Đảo kính nổi)'),
           h('button', {
             type: 'button', class: `btn ${cfg.layout === 'macos' ? 'btn-primary' : 'btn-ghost'}`,
             onClick: () => { os.updateSettings({ layout: 'macos' }); renderBody(); }
-          }, iconEl('os', 15), 'macOS Dock + Thanh Menu')
+          }, iconEl('os', 15), 'macOS Dock + Menu'),
+          h('button', {
+            type: 'button', class: `btn ${cfg.layout === 'win11' ? 'btn-primary' : 'btn-ghost'}`,
+            onClick: () => { os.updateSettings({ layout: 'win11' }); renderBody(); }
+          }, iconEl('layout', 15), 'Windows 11 Glass')
         ),
-        h('label', { class: 'settings-toggle' }, widgetCb, h('span', null, 'Hiển thị Desktop Widgets (Đồng hồ, Thời tiết, Ghi chú nhanh)')),
-        h('h3', { class: 'settings-heading' }, 'Chế độ hiển thị'),
+        h('h3', { class: 'settings-heading' }, 'Preset bố cục (Thử nhanh 15 giây)'),
+        h('div', { class: 'sp-preset-grid' },
+          ...SMOOTH_PRESETS.map((p) => h('div', { class: 'sp-preset-card' },
+            h('strong', null, p.name),
+            h('small', null, p.desc),
+            h('div', { class: 'sp-pop-acts' },
+              h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => tryPreset15s(p) }, 'Thử 15s'),
+              h('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: () => { cancelPresetPreview(false); os.updateSettings(p.patch); os.toast(`Đã áp dụng "${p.name}"`); renderBody(); } }, 'Áp dụng')
+            )
+          ))
+        ),
+        h('h3', { class: 'settings-heading' }, 'Nền kính, Độ đục & Hiệu ứng chuyển động'),
+        h('label', { class: 'qs-slider-row' },
+          h('span', { class: 'sp-set-sl-lbl' }, 'Độ đục kính'),
+          h('input', { type: 'range', min: '20', max: '96', value: String(cfg.glassOpacity ?? 60), onInput: (e) => { os.updateSettings({ glassOpacity: Number(e.target.value) }); e.target.nextSibling.textContent = `${e.target.value}%`; } }),
+          h('span', { class: 'qs-slider-val mono' }, `${cfg.glassOpacity ?? 60}%`)
+        ),
+        h('label', { class: 'qs-slider-row' },
+          h('span', { class: 'sp-set-sl-lbl' }, 'Độ nhòe Blur'),
+          h('input', { type: 'range', min: '0', max: '40', value: String(cfg.glassBlur ?? 26), onInput: (e) => { os.updateSettings({ glassBlur: Number(e.target.value) }); e.target.nextSibling.textContent = `${e.target.value}px`; } }),
+          h('span', { class: 'qs-slider-val mono' }, `${cfg.glassBlur ?? 26}px`)
+        ),
+        h('label', { class: 'qs-slider-row' },
+          h('span', { class: 'sp-set-sl-lbl' }, 'Bo góc đảo'),
+          h('input', { type: 'range', min: '8', max: '28', value: String(cfg.barRadius ?? 20), onInput: (e) => { os.updateSettings({ barRadius: Number(e.target.value) }); e.target.nextSibling.textContent = `${e.target.value}px`; } }),
+          h('span', { class: 'qs-slider-val mono' }, `${cfg.barRadius ?? 20}px`)
+        ),
+        h('div', { class: 'settings-row', style: { marginTop: '8px' } },
+          ...[['spring', 'Nảy lò xo mượt'], ['calm', 'Êm dịu (không nảy)'], ['reduced', 'Giảm chuyển động']].map(([id, lbl]) =>
+            h('button', {
+              type: 'button', class: `btn btn-sm ${(cfg.motionStyle || 'spring') === id ? 'btn-primary' : 'btn-ghost'}`,
+              onClick: () => { os.updateSettings({ motionStyle: id }); renderBody(); }
+            }, lbl)
+          )
+        ),
+        h('label', { class: 'settings-toggle' }, widgetCb, h('span', null, 'Hiển thị Desktop Widgets (Đồng hồ, Thời tiết, Skill ghim, Ghi chú)')),
+        h('label', { class: 'settings-toggle' }, nlCb, h('span', null, 'Bật Ánh sáng đêm (Night Light lọc ánh sáng xanh)')),
+        h('h3', { class: 'settings-heading' }, 'Chế độ Sáng / Tối & Màu nhấn'),
         h('div', { class: 'settings-row' },
           h('button', {
             type: 'button', class: `btn ${cfg.theme === 'dark' ? 'btn-primary' : 'btn-ghost'}`,
@@ -876,12 +984,12 @@ export function openSettings(os) {
             onClick: () => { os.updateSettings({ theme: 'light' }); renderBody(); }
           }, iconEl('sun', 15), 'Chế độ sáng')
         ),
-        h('h3', { class: 'settings-heading' }, 'Màu nhấn hệ thống'),
+        h('label', { class: 'settings-toggle' }, autoAccCb, h('span', null, 'Tự động chọn màu nhấn theo hình nền')),
         h('div', { class: 'accent-grid' },
           ...accents.map((a) => h('button', {
             type: 'button',
-            class: `accent-chip ${cfg.accent === a.id ? 'active' : ''}`,
-            onClick: () => { os.updateSettings({ accent: a.id }); renderBody(); }
+            class: `accent-chip ${!cfg.autoAccent && cfg.accent === a.id ? 'active' : ''}`,
+            onClick: () => { os.updateSettings({ accent: a.id, autoAccent: false }); renderBody(); }
           }, h('span', { class: 'accent-dot', style: { background: a.color } }), a.label))
         ),
         h('h3', { class: 'settings-heading' }, 'Hình nền màn hình chính'),
@@ -905,9 +1013,122 @@ export function openSettings(os) {
           )
         ) : null
       );
+    } else if (activeTab === 'taskbar') {
+      const islands = Array.isArray(cfg.islands) && cfg.islands.length
+        ? cfg.islands.map((x) => ({ ...x }))
+        : DEFAULT_ISLANDS.map((x) => ({ ...x }));
+
+      const moveIsland = (idx, dir) => {
+        const next = idx + dir;
+        if (next < 0 || next >= islands.length) return;
+        const [moved] = islands.splice(idx, 1);
+        islands.splice(next, 0, moved);
+        os.updateSettings({ islands });
+        renderBody();
+      };
+      const toggleIsland = (idx) => {
+        islands[idx].visible = !islands[idx].visible;
+        os.updateSettings({ islands });
+        renderBody();
+      };
+
+      const nameBarCb = h('input', { type: 'checkbox', checked: cfg.showNameOnBar !== false, onChange: () => os.updateSettings({ showNameOnBar: nameBarCb.checked }) });
+      const nameHomeCb = h('input', { type: 'checkbox', checked: cfg.showNameInHome !== false, onChange: () => os.updateSettings({ showNameInHome: nameHomeCb.checked }) });
+      const gpuCb = h('input', { type: 'checkbox', checked: cfg.showGpuWidget !== false, onChange: () => os.updateSettings({ showGpuWidget: gpuCb.checked }) });
+      const midCb = h('input', { type: 'checkbox', checked: Boolean(cfg.middleClickClose), onChange: () => os.updateSettings({ middleClickClose: midCb.checked }) });
+
+      contentEl.append(
+        h('h3', { class: 'settings-heading' }, 'Vị trí & Căn lề Thanh Đảo kính Smooth Pro'),
+        h('div', { class: 'settings-row' },
+          h('button', { type: 'button', class: `btn btn-sm ${(cfg.barPosition || 'bottom') === 'bottom' ? 'btn-primary' : 'btn-ghost'}`, onClick: () => { os.updateSettings({ barPosition: 'bottom' }); renderBody(); } }, 'Cạnh dưới'),
+          h('button', { type: 'button', class: `btn btn-sm ${cfg.barPosition === 'top' ? 'btn-primary' : 'btn-ghost'}`, onClick: () => { os.updateSettings({ barPosition: 'top' }); renderBody(); } }, 'Cạnh trên'),
+          h('button', { type: 'button', class: `btn btn-sm ${(cfg.barAlign || 'center') === 'center' ? 'btn-primary' : 'btn-ghost'}`, onClick: () => { os.updateSettings({ barAlign: 'center' }); renderBody(); } }, 'Căn giữa cả hàng'),
+          h('button', { type: 'button', class: `btn btn-sm ${cfg.barAlign === 'left' ? 'btn-primary' : 'btn-ghost'}`, onClick: () => { os.updateSettings({ barAlign: 'left' }); renderBody(); } }, 'Căn trái')
+        ),
+        h('h3', { class: 'settings-heading' }, 'Chế độ Ô Home & Lời chào'),
+        h('div', { class: 'settings-row' },
+          ...[['greeting', 'Lời chào'], ['icon', 'Chỉ icon'], ['hideEmpty', 'Ẩn khi trống'], ['hidden', 'Ẩn hoàn toàn']].map(([id, lbl]) =>
+            h('button', {
+              type: 'button', class: `btn btn-sm ${(cfg.homePillMode || 'greeting') === id ? 'btn-primary' : 'btn-ghost'}`,
+              onClick: () => { os.updateSettings({ homePillMode: id }); renderBody(); }
+            }, lbl)
+          )
+        ),
+        h('label', { class: 'settings-toggle' }, nameBarCb, h('span', null, 'Hiện tên người dùng trên Taskbar / Ô Home')),
+        h('label', { class: 'settings-toggle' }, nameHomeCb, h('span', null, 'Hiện tên người dùng trong tiêu đề Bảng Home')),
+        h('label', { class: 'settings-toggle' }, gpuCb, h('span', null, 'Hiển thị chỉ số GPU trên Cụm tài nguyên (Smooth Pro 1.2)')),
+        h('label', { class: 'settings-toggle' }, midCb, h('span', null, 'Nhấp chuột giữa vào app trên thanh để đóng mọi cửa sổ của app đó')),
+        h('h3', { class: 'settings-heading' }, 'Sắp xếp & Ẩn/Hiện từng Đảo kính trên thanh'),
+        h('div', { class: 'sp-island-list' },
+          ...islands.map((isl, idx) => h('div', { class: 'sp-island-row' },
+            h('label', { class: 'sp-island-chk' },
+              h('input', { type: 'checkbox', checked: isl.visible !== false, onChange: () => toggleIsland(idx) }),
+              h('span', null, isl.label)
+            ),
+            h('div', { class: 'sp-pop-acts' },
+              h('button', { type: 'button', class: 'icon-btn', disabled: idx === 0, title: 'Chuyển sang trái', onClick: () => moveIsland(idx, -1) }, iconEl('chevLeft', 14)),
+              h('button', { type: 'button', class: 'icon-btn', disabled: idx === islands.length - 1, title: 'Chuyển sang phải', onClick: () => moveIsland(idx, 1) }, iconEl('chevRight', 14))
+            )
+          ))
+        )
+      );
+    } else if (activeTab === 'ai') {
+      const sources = os.smooth?.ai?.getAll() || [];
+      contentEl.append(
+        h('h3', { class: 'settings-heading' }, 'Kiểu bảng Hạn mức AI'),
+        h('div', { class: 'settings-row' },
+          ...[['bars', 'Thanh ngang'], ['rings', 'Vòng tròn'], ['tiles', 'Thẻ'], ['compact', 'Thu gọn']].map(([id, lbl]) =>
+            h('button', {
+              type: 'button', class: `btn btn-sm ${(cfg.aiPanelLayout || 'bars') === id ? 'btn-primary' : 'btn-ghost'}`,
+              onClick: () => { os.updateSettings({ aiPanelLayout: id }); renderBody(); }
+            }, lbl)
+          )
+        ),
+        h('h3', { class: 'settings-heading' }, 'Kiểu hiển thị trên Taskbar'),
+        h('div', { class: 'settings-row' },
+          ...[['rings', 'Vòng tròn'], ['logos', 'Chỉ Logo'], ['logo_pct', 'Logo + %'], ['name_pct', 'Tên + %']].map(([id, lbl]) =>
+            h('button', {
+              type: 'button', class: `btn btn-sm ${(cfg.aiBarStyle || 'rings') === id ? 'btn-primary' : 'btn-ghost'}`,
+              onClick: () => { os.updateSettings({ aiBarStyle: id }); renderBody(); }
+            }, lbl)
+          )
+        ),
+        h('h3', { class: 'settings-heading' }, 'Antigravity trên Taskbar & Hình dáng Logo'),
+        h('div', { class: 'settings-row' },
+          ...[['auto', 'Tự động (sát hạn nhất)'], ['gemini', 'Gemini'], ['claude_gpt', 'Claude & GPT']].map(([id, lbl]) =>
+            h('button', {
+              type: 'button', class: `btn btn-sm ${(cfg.aiAgyGroup || 'auto') === id ? 'btn-primary' : 'btn-ghost'}`,
+              onClick: () => { os.updateSettings({ aiAgyGroup: id }); renderBody(); }
+            }, lbl)
+          ),
+          h('button', {
+            type: 'button', class: 'btn btn-ghost btn-sm',
+            onClick: () => { os.updateSettings({ aiLogoShape: cfg.aiLogoShape === 'square' ? 'circle' : 'square' }); renderBody(); }
+          }, `Logo: ${cfg.aiLogoShape === 'square' ? 'Vuông' : 'Tròn'}`)
+        ),
+        h('h3', { class: 'settings-heading' }, '7 Màu sắc OpenAI / Codex'),
+        h('div', { class: 'accent-grid' },
+          ...OPENAI_COLORS.map((c) => h('button', {
+            type: 'button',
+            class: `accent-chip ${(cfg.aiOpenAIColor || 'emerald') === c.id ? 'active' : ''}`,
+            onClick: () => { os.updateSettings({ aiOpenAIColor: c.id }); renderBody(); }
+          }, h('span', { class: 'accent-dot', style: { background: c.hex } }), c.label))
+        ),
+        h('h3', { class: 'settings-heading' }, 'Nguồn dữ liệu đang theo dõi'),
+        ...sources.map((src) => {
+          const cb = h('input', {
+            type: 'checkbox', checked: src.enabled !== false,
+            onChange: () => { os.smooth.ai.toggleSource(src.id, cb.checked); renderBody(); }
+          });
+          return h('label', { class: 'settings-toggle' }, cb, h('span', null, `${src.name} — ${src.subtitle || `${src.windows.length} khung hạn mức`}`));
+        }),
+        h('div', { class: 'settings-row', style: { marginTop: '10px' } },
+          h('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: () => os.smooth?.togglePanel('smooth-ai-panel') }, iconEl('bot', 14), 'Mở Bảng Hạn mức AI & Thêm nguồn JSON')
+        )
+      );
     } else if (activeTab === 'system') {
       const userIn = h('input', { type: 'text', class: 'input', value: cfg.username || 'Người dùng', maxlength: '40' });
-      const hostIn = h('input', { type: 'text', class: 'input', value: cfg.hostname || 'novaos-pc', maxlength: '32' });
+      const hostIn = h('input', { type: 'text', class: 'input', value: cfg.hostname || 'macbook-nova', maxlength: '32' });
       const autoMaxCb = h('input', {
         type: 'checkbox', checked: cfg.autoMaxMobile !== false,
         onChange: () => os.updateSettings({ autoMaxMobile: autoMaxCb.checked })
@@ -926,7 +1147,7 @@ export function openSettings(os) {
             type: 'button', class: 'btn btn-primary',
             onClick: () => {
               const u = userIn.value.trim() || 'Người dùng';
-              const hn = hostIn.value.trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'novaos-pc';
+              const hn = hostIn.value.trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'macbook-nova';
               os.updateSettings({ username: u, hostname: hn });
               os.toast('Đã lưu thông tin hệ thống');
             }
@@ -935,7 +1156,11 @@ export function openSettings(os) {
         ),
         h('h3', { class: 'settings-heading' }, 'Hành vi cửa sổ & Âm thanh'),
         h('label', { class: 'settings-toggle' }, autoMaxCb, h('span', null, 'Tự phóng to cửa sổ trên màn hình điện thoại nhỏ')),
-        h('label', { class: 'settings-toggle' }, soundCb, h('span', null, 'Bật âm thanh phản hồi hệ thống'))
+        h('label', { class: 'settings-toggle' }, soundCb, h('span', null, 'Bật âm thanh phản hồi hệ thống')),
+        h('h3', { class: 'settings-heading' }, 'Phím tắt Smooth Pro'),
+        h('div', { class: 'sp-shortcuts-box mono' },
+          'Ctrl+K: Spotlight thông minh (timer, yt, gh, clip, ai)\nAlt+H: Bảng Home tiếng Việt\nAlt+V / Ctrl+Shift+V: Lịch sử Clipboard & Mã QR\nAlt+I: Bảng Hạn mức AI\nAlt+A: Cài đặt nhanh tiếng Việt\nAlt+S: Kích hoạt nhanh 40 Skill\nAlt+X: Công cụ hệ thống (Win+X)\nAlt+Tab: Chuyển cửa sổ (lọc, bấm 1–9, Del đóng)'
+        )
       );
     } else if (activeTab === 'security') {
       const pinIn = h('input', { type: 'password', inputmode: 'numeric', maxlength: '12', class: 'input', placeholder: 'Nhập mã PIN mới (4–12 ký tự)...' });
@@ -963,7 +1188,13 @@ export function openSettings(os) {
             onClick: () => { os.updateSettings({ pinHash: '' }); os.toast('Đã gỡ bỏ mã PIN'); renderBody(); }
           }, 'Gỡ mã PIN') : null,
           h('button', { type: 'button', class: 'btn btn-ghost', onClick: () => os.lockScreen() }, iconEl('lock', 15), 'Khóa màn hình ngay')
-        )
+        ),
+        h('h3', { class: 'settings-heading' }, 'Quyền riêng tư cục bộ'),
+        h('p', { class: 'settings-desc' }, 'Mọi dữ liệu (Clipboard, Việc cần làm, Lịch, Ghi chú, Tệp VFS, Hạn mức AI) được lưu 100% cục bộ trên trình duyệt của bạn, không yêu cầu tài khoản, không theo dõi.'),
+        h('button', {
+          type: 'button', class: 'btn btn-ghost btn-sm',
+          onClick: () => { os.smooth?.clipboard.clearUnpinned(); os.toast('Đã xóa các mục Clipboard chưa ghim'); }
+        }, iconEl('trash', 14), 'Xóa lịch sử Clipboard chưa ghim')
       );
     } else if (activeTab === 'storage') {
       const st = os.vfs.getUsageStats();
@@ -1020,6 +1251,32 @@ export function openSettings(os) {
           }
         }, iconEl('refresh', 15), 'Đặt lại máy tính ảo về mặc định')
       );
+    } else if (activeTab === 'diagnostics') {
+      const st = os.vfs.getUsageStats();
+      const sz = os.scaler.getSize();
+      const tel = os.smooth?.telemetry;
+      const summary = [
+        `Hệ điều hành: macOS Nova 4.0 • Smooth Pro Edition`,
+        `Bố cục: ${cfg.layout} | Vị trí bar: ${cfg.barPosition || 'bottom'} | Theme: ${cfg.theme} | Accent: ${cfg.accent}`,
+        `Màn hình ảo: ${sz.w}×${sz.h} (Chế độ: ${os.scaler.mode}, Zoom: ${os.scaler.zoom.toFixed(2)}x, DPR: ${window.devicePixelRatio || 1})`,
+        `Vật liệu kính: Độ đục ${cfg.glassOpacity ?? 60}%, Blur ${cfg.glassBlur ?? 26}px, Bo góc ${cfg.barRadius ?? 20}px, Motion: ${cfg.motionStyle || 'spring'}`,
+        `Tài nguyên: CPU ${tel?.cpu ?? 0}% (Shell ~0.5%) | RAM ${tel?.ramPct ?? 0}% (${tel?.ramGb ?? 0} GB) | GPU ${tel?.gpu ?? 0}% (${tel?.gpuTemp ?? 40}°C)`,
+        `Cửa sổ mở: ${os.wm.getAll().length} | VFS: ${formatBytes(st.totalBytes)} (${st.files} tệp, ${st.dirs} thư mục)`,
+        `Bluetooth: ${os.smooth?.bt.getConnected().length ?? 0} đang kết nối | AI Sources: ${os.smooth?.ai.getEnabled().length ?? 0} | Clipboard: ${os.smooth?.clipboard.getAll().length ?? 0} mục`,
+        `Khả năng trình duyệt: EyeDropper=${typeof window.EyeDropper === 'function'}, WebBluetooth=${Boolean(navigator.bluetooth)}, Online=${navigator.onLine}`
+      ].join('\n');
+
+      contentEl.append(
+        h('h3', { class: 'settings-heading' }, 'Chẩn đoán hệ thống Smooth Pro'),
+        h('pre', { class: 'sp-diag-pre mono' }, summary),
+        h('div', { class: 'settings-row' },
+          h('button', {
+            type: 'button', class: 'btn btn-primary btn-sm',
+            onClick: () => { navigator.clipboard?.writeText(summary).catch(() => {}); os.smooth?.clipboard.add({ content: summary, meta: 'Báo cáo Chẩn đoán' }); os.toast('Đã sao chép bản chẩn đoán hệ thống!'); }
+          }, iconEl('copy', 14), 'Sao chép báo cáo chẩn đoán'),
+          h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => renderBody() }, iconEl('refresh', 14), 'Cập nhật ngay')
+        )
+      );
     }
   }
 
@@ -1029,11 +1286,12 @@ export function openSettings(os) {
 
   return os.wm.open({
     appId: 'settings',
-    title: 'Cài đặt hệ thống',
+    title: 'Cài đặt hệ thống • Smooth Pro',
     icon: 'settings',
-    width: 780,
-    height: 540,
+    width: 820,
+    height: 560,
     singleton: true,
-    content: root
+    content: root,
+    onClose: () => cancelPresetPreview(false)
   });
 }

@@ -452,9 +452,61 @@ export class ShellSession {
 
         case 'layout': {
           const val = (args[0] || '').toLowerCase();
-          if (val !== 'win11' && val !== 'macos') return { error: 'Cú pháp: layout win11 | macos' };
+          if (!['win11', 'macos', 'smoothpro'].includes(val)) return { error: 'Cú pháp: layout smoothpro | macos | win11' };
           this.os?.updateSettings?.({ layout: val });
-          return { output: `Đã chuyển phong cách desktop sang ${val === 'macos' ? 'macOS Dock + Thanh Menu' : 'Windows 11 Glass'}.` };
+          const lbl = val === 'smoothpro' ? 'Smooth Pro (Đảo kính nổi)' : (val === 'macos' ? 'macOS Dock + Thanh Menu' : 'Windows 11 Glass');
+          return { output: `Đã chuyển phong cách desktop sang ${lbl}.` };
+        }
+
+        case 'ai': {
+          this.os?.smooth?.togglePanel?.('smooth-ai-panel');
+          const sources = this.os?.smooth?.ai?.getEnabled?.() || [];
+          if (!sources.length) return { output: 'Đã mở bảng Hạn mức AI.' };
+          return {
+            output: 'Hạn mức AI còn lại:\n' + sources.map((s) =>
+              `  ${s.name.padEnd(18)} ` + s.windows.map((w) => `${w.label}: ${w.remainingPct}%`).join(' | ')
+            ).join('\n')
+          };
+        }
+
+        case 'bt':
+        case 'bluetooth': {
+          this.os?.smooth?.togglePanel?.('smooth-bt-panel');
+          const devs = this.os?.smooth?.bt?.getAll?.() || [];
+          if (!devs.length) return { output: 'Đã mở bảng Bluetooth.' };
+          return {
+            output: 'Thiết bị Bluetooth:\n' + devs.map((d) =>
+              `  ${d.connected ? '●' : '○'} ${d.name.padEnd(24)} ${String(d.battery).padStart(3)}%`
+            ).join('\n')
+          };
+        }
+
+        case 'clip':
+        case 'clipboard': {
+          this.os?.smooth?.openClipboardModal?.();
+          return { output: 'Đã mở Lịch sử Clipboard & Mã QR (Alt+V).' };
+        }
+
+        case 'timer':
+        case 'focus': {
+          const { parseTimerDuration } = await import('./smooth-core.js');
+          const sec = parseTimerDuration(args.join(' ') || (cmd === 'focus' ? '25m' : '10m'));
+          if (!sec) return { error: `Cú pháp: ${cmd} <thời_gian> (vd: ${cmd} 10p, ${cmd} 1h 30)` };
+          this.os?.smooth?.startTimer?.(sec, cmd === 'focus');
+          return { output: `Đã bật ${cmd === 'focus' ? 'Tập trung' : 'Hẹn giờ'} ${Math.round(sec / 60)} phút trên Ô Home.` };
+        }
+
+        case 'shot':
+        case 'screenshot': {
+          this.os?.smooth?.captureDesktopScreenshot?.();
+          return { output: 'Đã chụp màn hình và đưa vào Ô Home + /Pictures + Clipboard.' };
+        }
+
+        case 'night': {
+          const cur = Boolean(this.os?.getSettings?.().nightLight);
+          const next = args[0] ? args[0].toLowerCase() === 'on' : !cur;
+          this.os?.updateSettings?.({ nightLight: next });
+          return { output: `Ánh sáng đêm (Night Light): ${next ? 'BẬT' : 'TẮT'}.` };
         }
 
         case 'widgets': {
@@ -506,9 +558,9 @@ export class ShellSession {
             output: [
               '       .:/:-.          ' + `${cfg.username || 'Người dùng'}@${cfg.hostname || 'macbook-nova'}`,
               '     .:++++++/         ' + '------------------------------',
-              '   ./+++++++++/.       ' + 'OS       : macOS Nova 3.0 Sequoia',
+              '   ./+++++++++/.       ' + 'OS       : macOS Nova 4.0 Smooth Pro',
               '  .+++++++++++++.      ' + 'Chip     : Nova Silicon M4 + x86 v86 VM',
-              '  .++++++++++++/       ' + `Màn hình : ${sz.w}x${sz.h} Retina`,
+              '  .++++++++++++/       ' + `Màn hình : ${sz.w}x${sz.h} Retina (${cfg.layout || 'smoothpro'})`,
               '   ./+++++++++/        ' + `Runtime  : Python 3.12 (WASM) + Node/JS`,
               '     .:/++/:.          ' + `Tiến trình: ${procs} cửa sổ • SSD: ${formatBytes(st.totalBytes)}`
             ].join('\n')

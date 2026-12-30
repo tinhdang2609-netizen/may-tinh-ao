@@ -96,6 +96,8 @@ const sh = new ShellSession({
     bootTime: Date.now()
   }
 });
+assert.equal((await sh.execute('layout smoothpro')).error, undefined);
+assert.equal(layoutState, 'smoothpro');
 assert.equal((await sh.execute('layout win11')).error, undefined);
 assert.equal(layoutState, 'win11');
 assert.equal((await sh.execute('layout macos')).error, undefined);
@@ -106,9 +108,11 @@ assert.equal((await sh.execute('pcmode on')).error, undefined);
 assert.equal(pcModeState, 'pc');
 assert.equal((await sh.execute('calc 2^10')).output, '1024');
 assert.ok((await sh.execute('ls /Documents | grep .csv')).output.includes('Chi_tieu_thang.csv'));
-assert.ok((await sh.execute('neofetch')).output.includes('macOS Nova 3.0'));
+assert.ok((await sh.execute('neofetch')).output.includes('macOS Nova 4.0 Smooth Pro'));
 assert.ok((await sh.execute('skills topik')).output.includes('so-tay-topik'));
 assert.ok((await sh.execute('agents')).output.includes('virtual-pc-builder'));
+assert.equal((await sh.execute('timer 10p')).error, undefined);
+assert.equal((await sh.execute('focus 25')).error, undefined);
 
 // 7. Skill & Agent Hub Parity Check (40 Skills + 19 Custom Agents + Auto-Router + 1-Tap Pin/Activate)
 const {
@@ -136,17 +140,79 @@ const actHub = activateSkill({ openApp: (id, o) => { fallbackHub = `${id}:${o?.s
 assert.equal(actHub.action, 'hub');
 assert.equal(fallbackHub, 'skillhub:ponytail');
 
-// 8. Static Integrity Check (DOM IDs + Stroke Icons + All 26 App Icons + Linux ISO)
+// 8. Smooth Pro 4.0 Core Engine Unit Tests
+const {
+  parseTimerDuration, parseQuickEvent, extractOtpCode, hexToColorInfo,
+  solarToLunarVN, generateQrMatrix, qrToSvg,
+  ClipboardStore, AIQuotaStore, BluetoothStore, HomeTodoStore, normalizeCustomQuota
+} = await import('../js/smooth-core.js');
+
+assert.equal(parseTimerDuration('10'), 600);
+assert.equal(parseTimerDuration('1h 30'), 5400);
+assert.equal(parseTimerDuration('timer 15p'), 900);
+assert.equal(parseTimerDuration('45s'), 45);
+assert.equal(parseTimerDuration('01:30'), 90);
+
+const evVn = parseQuickEvent('Khám răng 15:00 ngày mai', new Date(2026, 11, 30));
+assert.equal(evVn.title, 'Khám răng');
+assert.equal(evVn.date, '2026-12-31');
+assert.equal(evVn.time, '15:00');
+const evEn = parseQuickEvent('Dentist at 3 pm tomorrow', new Date(2026, 11, 30));
+assert.equal(evEn.time, '15:00');
+
+assert.equal(extractOtpCode('Mã xác thực của bạn là 482 913'), '482 913');
+assert.equal(extractOtpCode('https://example.com/123456'), null);
+
+const cInfo = hexToColorInfo('#38bdf8');
+assert.equal(cInfo.hex, '#38bdf8');
+assert.equal(cInfo.rgb, 'rgb(56, 189, 248)');
+
+assert.equal(solarToLunarVN(17, 2, 2026).label, '1/1 ÂL');
+assert.equal(solarToLunarVN(30, 12, 2026).label, '22/11 ÂL');
+
+const qr = generateQrMatrix('https://tinhdang2609-netizen.github.io/may-tinh-ao/');
+assert.equal(qr.size, 29);
+assert.equal(qr.modules[0][0], 1);
+assert.equal(qr.modules[qr.size - 8][8], 1);
+assert.ok(qrToSvg('https://example.com').includes('<svg'));
+
+const clipStore = new ClipboardStore(makeMemoryStorage());
+const addedColor = clipStore.add({ content: '#f59e0b' });
+assert.equal(addedColor.type, 'color');
+assert.equal(clipStore.togglePin(addedColor.id), true);
+assert.ok(clipStore.filter('#f59e0b', 'color').length === 1);
+
+const aiStore = new AIQuotaStore(makeMemoryStorage());
+assert.equal(aiStore.getEnabled().length, 3);
+const agyTight = aiStore.getPrimaryWindow(aiStore.getAll()[0], 'auto');
+assert.equal(agyTight.group, 'claude_gpt');
+const agyGem = aiStore.getPrimaryWindow(aiStore.getAll()[0], 'gemini');
+assert.equal(agyGem.group, 'gemini');
+const normQ = normalizeCustomQuota({ name: 'Budget', windows: [{ label: 'Tokens', used: 40, of: 200 }] });
+assert.equal(normQ[0].windows[0].remainingPct, 80);
+
+const btStore = new BluetoothStore(makeMemoryStorage());
+assert.ok(btStore.getConnected().length >= 2);
+btStore.setEnabled(false);
+assert.equal(btStore.getConnected().length, 0);
+btStore.setEnabled(true);
+
+const tdStore = new HomeTodoStore(makeMemoryStorage());
+const td = tdStore.add('Kiểm thử Smooth Pro');
+assert.ok(tdStore.getAll().some((x) => x.id === td.id));
+
+// 9. Static Integrity Check (DOM IDs + Stroke Icons + All 26 App Icons + Linux ISO)
 assert.ok(fs.existsSync('images/linux4.iso') && fs.statSync('images/linux4.iso').size > 1_000_000, 'Expected images/linux4.iso (>1MB)');
 const html = fs.readFileSync('index.html', 'utf8');
 const domIds = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
 const mainJs = fs.readFileSync('js/main.js', 'utf8');
+const smoothUiJs = fs.readFileSync('js/smooth-ui.js', 'utf8');
 const refs = [...mainJs.matchAll(/getElementById\(["']([^"']+)["']\)|put\(["']([^"']+)["']/g)].map((m) => m[1] || m[2]);
 const missingIds = refs.filter((r) => !domIds.has(r));
-assert.deepEqual(missingIds, [], `Missing DOM IDs: ${missingIds.join(', ')}`);
+assert.deepEqual(missingIds, [], `Missing DOM IDs in main.js: ${missingIds.join(', ')}`);
 
 const strokeSet = new Set(STROKE_ICON_KEYS);
-const jsFiles = ['js/main.js', 'js/wm.js', 'js/trackpad.js', 'js/apps-core.js', 'js/apps-office.js', 'js/apps-media.js', 'js/apps-tools.js', 'js/apps-pro.js', 'js/skills-hub.js'];
+const jsFiles = ['js/main.js', 'js/wm.js', 'js/trackpad.js', 'js/apps-core.js', 'js/apps-office.js', 'js/apps-media.js', 'js/apps-tools.js', 'js/apps-pro.js', 'js/skills-hub.js', 'js/smooth-core.js', 'js/smooth-ui.js'];
 const allJs = jsFiles.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
 const usedStroke = [...allJs.matchAll(/iconEl\(["']([^"']+)["']/g)].map((m) => m[1]);
 const missingStroke = [...new Set(usedStroke.filter((k) => !strokeSet.has(k)))];
@@ -157,5 +223,6 @@ assert.equal(appIds.length, 26, 'Expected 26 apps in APP_CATALOG');
 for (const id of appIds) {
   assert.ok(APP_ICON_KEYS.includes(id), `Missing rich color icon for app: ${id}`);
 }
+assert.ok(smoothUiJs.includes('SmoothProController'));
 
-console.log(`ALL VERIFICATION CHECKS PASSED: 26 apps, 40 skills, 19 agents, 6 live web apps, ${refs.length} DOM refs, ${usedStroke.length} icon calls.`);
+console.log(`ALL VERIFICATION CHECKS PASSED: 26 apps, 40 skills, 19 agents, 6 live web apps, Smooth Pro 4.0 core+UI, ${refs.length} DOM refs, ${usedStroke.length} icon calls.`);

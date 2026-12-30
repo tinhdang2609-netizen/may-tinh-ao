@@ -1,5 +1,6 @@
-// macOS Nova 3.0 Kernel — True 1280x800 MacBook PC Display, Virtual Trackpad & Cursor,
-// Draggable Desktop Icons, Linux x86 VM, Python 3.12, Keynote, Mac App Store, Launchpad, Spotlight
+// macOS Nova 4.0 Smooth Pro Kernel — Floating Glass Islands, Dynamic Home Pill, AI Limits,
+// Bluetooth Battery Rings, Per-App CPU/RAM/GPU, Smart Clipboard + QR, True 1280x800 PC Display,
+// Virtual Trackpad, Linux x86 VM, Python 3.12, 26 Apps & 40 Skills
 
 import { VirtualFS, normalizePath } from './vfs.js';
 import { WindowManager } from './wm.js';
@@ -18,6 +19,12 @@ import {
   SKILLS_AGENTS_CATALOG, LIVE_WEB_APPS, PINNED_SKILLS_KEY,
   getPinnedSkills, togglePinnedSkill, activateSkill
 } from './skills-hub.js';
+import { SmoothProController } from './smooth-ui.js';
+import {
+  DEFAULT_ISLANDS, WALLPAPER_ACCENT_MAP, START_FOLDERS_KEY,
+  CLIPBOARD_KEY, AI_QUOTA_KEY, BT_DEVICES_KEY, HOME_TODOS_KEY,
+  parseTimerDuration
+} from './smooth-core.js';
 
 const SETTINGS_KEY = 'novaos_settings_v3';
 const STICKY_KEY = 'novaos_sticky_v1';
@@ -26,10 +33,12 @@ const INSTALLED_KEY = 'novaos_installed_v1';
 
 const DEFAULT_SETTINGS = {
   theme: 'dark',
-  accent: 'sky',
-  layout: 'macos',
+  accent: 'violet',
+  autoAccent: false,
+  layout: 'smoothpro', // 'smoothpro' | 'macos' | 'win11'
+  v4SmoothProMigrated: true,
   pcMode: 'pc', // 'pc' (true 1280x800 MacBook display) | 'native'
-  wallpaper: 'sequoia',
+  wallpaper: 'monterey',
   customWallpaper: '',
   showWidgets: true,
   username: 'Người dùng',
@@ -38,7 +47,29 @@ const DEFAULT_SETTINGS = {
   volume: 65,
   soundEnabled: true,
   autoMaxMobile: true,
-  pinHash: ''
+  pinHash: '',
+  // Smooth Pro Appearance, Bar, Home & AI Limits Settings
+  glassOpacity: 60,
+  glassBlur: 26,
+  barRadius: 20,
+  barPosition: 'bottom', // 'bottom' | 'top'
+  barAlign: 'center', // 'center' | 'left'
+  motionStyle: 'spring', // 'spring' | 'calm' | 'reduced'
+  nightLight: false,
+  nightLightWarmth: 32,
+  quietMode: false,
+  powerMode: 'balanced', // 'efficiency' | 'balanced' | 'performance'
+  homePillMode: 'greeting', // 'greeting' | 'icon' | 'hideEmpty' | 'hidden'
+  showNameOnBar: true,
+  showNameInHome: true,
+  showGpuWidget: true,
+  middleClickClose: false,
+  aiPanelLayout: 'bars', // 'bars' | 'rings' | 'tiles' | 'compact'
+  aiBarStyle: 'rings', // 'rings' | 'logos' | 'logo_pct' | 'name_pct'
+  aiLogoShape: 'circle', // 'circle' | 'square'
+  aiOpenAIColor: 'emerald',
+  aiAgyGroup: 'auto', // 'auto' | 'gemini' | 'claude_gpt'
+  islands: DEFAULT_ISLANDS
 };
 
 function loadJSON(key, fallback) {
@@ -52,15 +83,28 @@ function loadJSON(key, fallback) {
 class NovaOS {
   constructor() {
     this.bootTime = Date.now();
-    this.settings = { ...DEFAULT_SETTINGS, ...loadJSON(SETTINGS_KEY, {}) };
+    const savedCfg = loadJSON(SETTINGS_KEY, {});
+    this.settings = { ...DEFAULT_SETTINGS, ...savedCfg };
+    // Upgrade returning v3 users once into Smooth Pro 4.0 showcase layout while keeping personal data
+    if (!savedCfg.v4SmoothProMigrated) {
+      this.settings.layout = 'smoothpro';
+      this.settings.v4SmoothProMigrated = true;
+      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings)); } catch { /* ignore */ }
+    }
     this.iconPositions = loadJSON(ICON_POS_KEY, {});
     this.installedStoreApps = loadJSON(INSTALLED_KEY, []);
+    this.startFolders = loadJSON(START_FOLDERS_KEY, [
+      { id: 'fld-office', name: 'Văn phòng', apps: ['word', 'sheet', 'keynote', 'notes', 'calendar'] },
+      { id: 'fld-dev', name: 'Lập trình & AI', apps: ['editor', 'terminal', 'linuxvm', 'skillhub'] }
+    ]);
+    this.activeStartFolderId = null;
     this.vfs = new VirtualFS();
     this.fileClipboard = null;
     this.notifications = [];
     this.calViewDate = new Date();
     this.selectedDesktopKey = null;
     this.startCategory = 'Tất cả';
+    this.tvSelectedIdx = 0;
 
     // Initialize 1280x800 MacBook PC Display Scaler & Virtual Trackpad
     this.scaler = new StageScaler(
@@ -120,6 +164,7 @@ class NovaOS {
     };
 
     this._initStaticIcons();
+    this.smooth = new SmoothProController(this);
     this._applySettings();
     this._bindChrome();
     this._initWidgets();
@@ -127,6 +172,8 @@ class NovaOS {
     this._renderStartMenu('');
     this._renderLaunchpad('');
     this._renderTaskbar();
+    this.smooth.renderBars();
+    this.smooth.renderQuickSettingsEnhanced();
     this._startClocks();
     this._runBootSplash();
 
@@ -141,6 +188,7 @@ class NovaOS {
     });
     this.wm.subscribe(() => {
       this._renderTaskbar();
+      this.smooth.renderBars();
       this._updateSysWidget();
       this._syncActiveAppMenu();
       if (!document.getElementById('task-view').classList.contains('hidden')) this._renderTaskView();
@@ -155,8 +203,8 @@ class NovaOS {
     setTimeout(() => {
       splash.classList.add('fade-out');
       setTimeout(() => splash.remove(), 340);
-      this.toast('macOS Nova 3.0 sẵn sàng — chạm "Chuột Trackpad" bên dưới nếu muốn di chuột như MacBook!');
-    }, 900);
+      this.toast('macOS Nova 4.0 Smooth Pro sẵn sàng — chạm Ô Home, AI, Pin Bluetooth hoặc Alt+V Clipboard!');
+    }, 850);
   }
 
   getSettings() { return this.settings; }
@@ -170,6 +218,8 @@ class NovaOS {
       this._renderTaskbar();
       this._renderDesktop();
     }
+    this.smooth?.renderBars();
+    this.smooth?.renderQuickSettingsEnhanced();
   }
 
   setPcDisplayMode(mode) {
@@ -225,10 +275,26 @@ class NovaOS {
 
   _applySettings() {
     const cfg = this.settings;
-    const isMac = cfg.layout !== 'win11';
-    document.documentElement.dataset.theme = cfg.theme === 'light' ? 'light' : 'dark';
-    document.documentElement.dataset.accent = cfg.accent || 'sky';
-    document.documentElement.dataset.layout = isMac ? 'macos' : 'win11';
+    const layout = ['smoothpro', 'macos', 'win11'].includes(cfg.layout) ? cfg.layout : 'smoothpro';
+    const resolvedAccent = cfg.autoAccent && !cfg.customWallpaper
+      ? (WALLPAPER_ACCENT_MAP[cfg.wallpaper] || cfg.accent || 'violet')
+      : (cfg.accent || 'violet');
+
+    const root = document.documentElement;
+    root.dataset.theme = cfg.theme === 'light' ? 'light' : 'dark';
+    root.dataset.accent = resolvedAccent;
+    root.dataset.layout = layout;
+    root.dataset.motion = cfg.motionStyle || 'spring';
+    root.dataset.barPos = cfg.barPosition === 'top' ? 'top' : 'bottom';
+    root.dataset.barAlign = cfg.barAlign === 'left' ? 'left' : 'center';
+
+    // Smooth Pro Glass Material CSS Variables
+    const opacity = Math.max(20, Math.min(96, Number(cfg.glassOpacity ?? 60))) / 100;
+    const blur = Math.max(0, Math.min(40, Number(cfg.glassBlur ?? 26)));
+    const radius = Math.max(8, Math.min(28, Number(cfg.barRadius ?? 20)));
+    root.style.setProperty('--sp-glass-alpha', opacity.toFixed(2));
+    root.style.setProperty('--sp-glass-blur', `${blur}px`);
+    root.style.setProperty('--sp-bar-radius', `${radius}px`);
 
     const wpEl = document.getElementById('desktop-wallpaper');
     const lockBg = document.getElementById('lock-bg');
@@ -239,19 +305,16 @@ class NovaOS {
     lockBg.style.backgroundImage = bgVal;
 
     document.getElementById('desktop-widgets').classList.toggle('hidden', cfg.showWidgets === false);
-    document.getElementById('qs-widgets').classList.toggle('active', cfg.showWidgets !== false);
-    document.getElementById('qs-layout').classList.toggle('active', isMac);
-    document.getElementById('qs-layout-label').textContent = isMac ? 'Kiểu macOS' : 'Kiểu Windows 11';
 
     const bright = Math.max(35, Math.min(100, Number(cfg.brightness) || 100));
     document.getElementById('brightness-overlay').style.opacity = String((((100 - bright) / 100) * 0.72).toFixed(2));
-    document.getElementById('qs-brightness').value = String(bright);
-    document.getElementById('qs-bright-val').textContent = `${bright}%`;
+
+    // Smooth Pro Night Light warm screen filter
+    const nlEl = document.getElementById('night-light-overlay');
+    const nlWarmth = Math.max(10, Math.min(55, Number(cfg.nightLightWarmth ?? 32))) / 100;
+    nlEl.style.opacity = cfg.nightLight ? nlWarmth.toFixed(2) : '0';
 
     const vol = Math.max(0, Math.min(100, Number(cfg.volume) ?? 65));
-    document.getElementById('qs-volume').value = String(vol);
-    document.getElementById('qs-vol-val').textContent = `${vol}%`;
-
     const uname = cfg.username || 'Người dùng';
     const initial = uname.trim().charAt(0).toUpperCase() || 'N';
     document.getElementById('start-user-name').textContent = uname;
@@ -260,9 +323,6 @@ class NovaOS {
     document.getElementById('lock-username').textContent = uname;
     document.getElementById('lock-avatar').textContent = initial;
 
-    document.getElementById('qs-theme').classList.toggle('active', cfg.theme === 'dark');
-    document.getElementById('qs-theme-label').textContent = cfg.theme === 'dark' ? 'Giao diện tối' : 'Giao diện sáng';
-    document.getElementById('qs-sound').classList.toggle('active', cfg.soundEnabled !== false && vol > 0);
     const volIconSlot = document.getElementById('tray-vol-icon');
     volIconSlot.innerHTML = '';
     volIconSlot.appendChild(iconEl(cfg.soundEnabled !== false && vol > 0 ? 'volume' : 'volumeMute', 15));
@@ -280,11 +340,14 @@ class NovaOS {
     put('power-logo', 'macMark', 48);
     put('about-mac-emblem', 'macMark', 44);
     put('mb-apple', 'macMark', 16);
+    put('mb-clip-btn', 'clipboard', 14);
     put('mb-skills-icon', 'sparkles', 13);
     put('mb-battery-icon', 'battery', 16);
     put('mb-wifi-icon', navigator.onLine ? 'wifi' : 'wifiOff', 14);
     put('mb-spotlight', 'search', 14);
     put('mb-quick', 'controlCenter', 15);
+    put('pc-ico-home', 'home', 13);
+    put('pc-ico-clip', 'clipboard', 13);
     put('pc-ico-skills', 'sparkles', 13);
     put('pc-ico-cursor', 'cursor', 14);
     put('btn-start', 'grid', 20);
@@ -300,14 +363,6 @@ class NovaOS {
     put('tray-wifi-icon', navigator.onLine ? 'wifi' : 'wifiOff', 15);
     put('tray-vol-icon', 'volume', 15);
     put('tray-bell-icon', 'bell', 15);
-    put('qs-wifi-icon', navigator.onLine ? 'wifi' : 'wifiOff', 18);
-    put('qs-theme-icon', 'moon', 18);
-    put('qs-layout-icon', 'layout', 18);
-    put('qs-widgets-icon', 'widget', 18);
-    put('qs-fs-icon', 'maximize', 18);
-    put('qs-sound-icon', 'volume', 18);
-    put('qs-bright-icon', 'sun', 16);
-    put('qs-vol-icon', 'volume', 16);
     put('cal-prev', 'chevLeft', 16);
     put('cal-next', 'chevRight', 16);
   }
@@ -374,9 +429,9 @@ class NovaOS {
     const specs = document.getElementById('about-mac-specs');
     specs.innerHTML = '';
     const rows = [
+      ['Phiên bản', 'macOS Nova 4.0 • Smooth Pro'],
       ['Chip', 'Nova Silicon M4 + v86 x86 VM'],
       ['Bộ nhớ', '16 GB Unified RAM'],
-      ['macOS', 'macOS Nova 3.0 Sequoia'],
       ['Màn hình', `${sz.w} × ${sz.h} Retina`],
       ['Runtime', 'Linux x86 + Python 3.12 + JS'],
       ['Ổ đĩa SSD ảo', `${formatBytes(st.totalBytes)} (${st.files} tệp)`]
@@ -391,8 +446,8 @@ class NovaOS {
     sticky.addEventListener('input', () => {
       try { localStorage.setItem(STICKY_KEY, sticky.value); } catch { /* ignore */ }
     });
-    document.getElementById('widget-weather-card').addEventListener('click', () => this.openApp('weather'));
-    document.getElementById('widget-sys-card').addEventListener('click', () => this.openApp('taskmgr'));
+    document.getElementById('widget-weather-card').addEventListener('click', (e) => { e.stopPropagation(); this.smooth.togglePanel('smooth-weather-panel'); });
+    document.getElementById('widget-sys-card').addEventListener('click', (e) => { e.stopPropagation(); this.smooth.openResourcesPanel('cpu'); });
     document.getElementById('w-skills-manage').addEventListener('click', () => this.openSkillLauncher());
     this._renderPinnedSkillsWidget();
 
@@ -588,36 +643,148 @@ class NovaOS {
     });
   }
 
+  _saveStartFolders() {
+    try { localStorage.setItem(START_FOLDERS_KEY, JSON.stringify(this.startFolders)); } catch { /* ignore */ }
+  }
+
   _renderStartMenu(query) {
     const q = String(query || '').trim().toLowerCase();
     const catWrap = document.getElementById('start-cat-tabs');
     const grid = document.getElementById('start-apps-grid');
     const filesSec = document.getElementById('start-files-section');
     const filesList = document.getElementById('start-files-list');
+    const heading = document.getElementById('start-apps-heading');
 
-    const cats = ['Tất cả', 'Văn phòng', 'Lập trình', 'Đa phương tiện', 'Tiện ích', 'Giải trí', 'Hệ thống'];
+    const cats = ['Tất cả', 'Thư mục', 'Văn phòng', 'Lập trình', 'Đa phương tiện', 'Tiện ích', 'Giải trí', 'Hệ thống'];
     catWrap.innerHTML = '';
     for (const c of cats) {
       catWrap.appendChild(h('button', {
         type: 'button',
         class: `start-cat-pill ${this.startCategory === c && !q ? 'active' : ''}`,
-        onClick: () => { this.startCategory = c; document.getElementById('start-search').value = ''; this._renderStartMenu(''); }
+        onClick: () => {
+          this.startCategory = c;
+          this.activeStartFolderId = null;
+          document.getElementById('start-search').value = '';
+          this._renderStartMenu('');
+        }
       }, c));
     }
 
     grid.innerHTML = '';
-    const matchedApps = this.getVisibleCatalog().filter((a) => {
-      if (q) return a.name.toLowerCase().includes(q) || a.id.includes(q) || a.category.toLowerCase().includes(q);
-      return this.startCategory === 'Tất cả' || a.category === this.startCategory;
-    });
-    document.getElementById('start-apps-heading').textContent = q
+    const catalog = this.getVisibleCatalog();
+
+    // Inside an open Start App Folder (Smooth Pro 1.1.0!)
+    if (!q && this.activeStartFolderId) {
+      const fld = this.startFolders.find((f) => f.id === this.activeStartFolderId);
+      if (fld) {
+        heading.innerHTML = '';
+        heading.append(
+          h('button', {
+            type: 'button', class: 'btn btn-ghost btn-sm', style: { marginRight: '8px' },
+            onClick: () => { this.activeStartFolderId = null; this._renderStartMenu(''); }
+          }, iconEl('chevLeft', 13), 'Quay lại'),
+          h('strong', null, `📁 ${fld.name} (${fld.apps.length})`),
+          h('button', {
+            type: 'button', class: 'btn btn-ghost btn-sm', style: { marginLeft: 'auto' },
+            onClick: async () => {
+              const nm = await this.prompt('Đổi tên thư mục Start', 'Nhập tên thư mục mới:', fld.name);
+              if (nm) { fld.name = nm; this._saveStartFolders(); this._renderStartMenu(''); }
+            }
+          }, 'Đổi tên')
+        );
+        for (const aid of fld.apps) {
+          const app = catalog.find((a) => a.id === aid);
+          if (!app) continue;
+          grid.appendChild(h('button', {
+            type: 'button', class: 'start-app-tile',
+            onClick: () => this.openApp(app.id),
+            onContextmenu: (e) => {
+              e.preventDefault(); e.stopPropagation();
+              this.showContextMenu(e.clientX, e.clientY, [
+                { label: 'Mở', icon: 'external', action: () => this.openApp(app.id) },
+                {
+                  label: 'Đưa ra khỏi thư mục', icon: 'x',
+                  action: () => { fld.apps = fld.apps.filter((x) => x !== app.id); this._saveStartFolders(); this._renderStartMenu(''); }
+                }
+              ]);
+            }
+          }, appIconEl(app.id, 38), h('span', { class: 'start-app-name' }, app.name)));
+        }
+        filesSec.classList.add('hidden');
+        return;
+      }
+      this.activeStartFolderId = null;
+    }
+
+    // Show Start Folders when on "Tất cả" or "Thư mục" tab
+    if (!q && (this.startCategory === 'Tất cả' || this.startCategory === 'Thư mục')) {
+      for (const fld of this.startFolders) {
+        const previewApps = fld.apps.map((id) => catalog.find((a) => a.id === id)).filter(Boolean).slice(0, 4);
+        grid.appendChild(h('button', {
+          type: 'button', class: 'start-app-tile start-folder-tile',
+          onClick: () => { this.activeStartFolderId = fld.id; this._renderStartMenu(''); },
+          onContextmenu: (e) => {
+            e.preventDefault(); e.stopPropagation();
+            this.showContextMenu(e.clientX, e.clientY, [
+              { label: 'Mở thư mục', icon: 'folder', action: () => { this.activeStartFolderId = fld.id; this._renderStartMenu(''); } },
+              {
+                label: 'Đổi tên thư mục', icon: 'edit',
+                action: async () => {
+                  const nm = await this.prompt('Đổi tên thư mục', 'Tên mới:', fld.name);
+                  if (nm) { fld.name = nm; this._saveStartFolders(); this._renderStartMenu(''); }
+                }
+              },
+              {
+                label: 'Giải tán thư mục', icon: 'trash', danger: true,
+                action: () => { this.startFolders = this.startFolders.filter((x) => x.id !== fld.id); this._saveStartFolders(); this._renderStartMenu(''); }
+              }
+            ]);
+          }
+        },
+          h('span', { class: 'start-folder-preview' }, ...previewApps.map((a) => appIconEl(a.id, 16))),
+          h('span', { class: 'start-app-name' }, fld.name)
+        ));
+      }
+    }
+
+    const matchedApps = this.startCategory === 'Thư mục' && !q
+      ? []
+      : catalog.filter((a) => {
+        if (q) return a.name.toLowerCase().includes(q) || a.id.includes(q) || a.category.toLowerCase().includes(q);
+        return this.startCategory === 'Tất cả' || a.category === this.startCategory;
+      });
+    heading.textContent = q
       ? `Ứng dụng phù hợp (${matchedApps.length})`
-      : `${this.startCategory} (${matchedApps.length})`;
+      : `${this.startCategory} (${matchedApps.length}${this.startCategory === 'Tất cả' ? ` • ${this.startFolders.length} thư mục` : ''})`;
 
     for (const app of matchedApps) {
       grid.appendChild(h('button', {
         type: 'button', class: 'start-app-tile',
-        onClick: () => this.openApp(app.id)
+        onClick: () => this.openApp(app.id),
+        onContextmenu: (e) => {
+          e.preventDefault(); e.stopPropagation();
+          const menu = [{ label: 'Mở', icon: 'external', action: () => this.openApp(app.id) }];
+          for (const fld of this.startFolders) {
+            if (!fld.apps.includes(app.id)) {
+              menu.push({
+                label: `Thêm vào thư mục "${fld.name}"`, icon: 'folderPlus',
+                action: () => { fld.apps.push(app.id); this._saveStartFolders(); this.toast(`Đã thêm ${app.name} vào "${fld.name}"`); this._renderStartMenu(''); }
+              });
+            }
+          }
+          menu.push({
+            label: 'Tạo thư mục Start mới...', icon: 'plus',
+            action: async () => {
+              const nm = await this.prompt('Tạo thư mục trong Start', 'Nhập tên thư mục mới:', 'Nhóm của tôi');
+              if (nm) {
+                this.startFolders.push({ id: `fld-${Date.now().toString(36)}`, name: nm, apps: [app.id] });
+                this._saveStartFolders();
+                this._renderStartMenu('');
+              }
+            }
+          });
+          this.showContextMenu(e.clientX, e.clientY, menu);
+        }
       }, appIconEl(app.id, 38), h('span', { class: 'start-app-name' }, app.name)));
     }
 
@@ -648,27 +815,97 @@ class NovaOS {
     setTimeout(() => inp.focus(), 20);
   }
 
+  _buildSpotlightSmartCommands(q) {
+    const ql = q.toLowerCase();
+    const cmds = [];
+    const closeSpot = () => document.getElementById('spotlight-backdrop').classList.add('hidden');
+
+    if (/^(timer|hẹn\s*giờ|hen\s*gio)\b/.test(ql)) {
+      const sec = parseTimerDuration(q) || 600;
+      cmds.push({
+        icon: 'timer', title: `Đặt hẹn giờ ${Math.round(sec / 60)} phút`, sub: 'Chạy trực tiếp trên Ô Home Smooth Pro',
+        run: () => { closeSpot(); this.smooth.startTimer(sec, false); }
+      });
+    }
+    if (/^(focus|tập\s*trung|tap\s*trung)\b/.test(ql)) {
+      const sec = parseTimerDuration(q) || 1500;
+      cmds.push({
+        icon: 'target', title: `Bắt đầu Tập trung ${Math.round(sec / 60)} phút`, sub: 'Tự động bật Im lặng & đếm ngược trên Ô Home',
+        run: () => { closeSpot(); this.smooth.startTimer(sec, true); }
+      });
+    }
+    if (/^yt\s+(.+)/i.test(q)) {
+      const term = q.replace(/^yt\s+/i, '').trim();
+      cmds.push({
+        icon: 'globe', title: `Tìm YouTube: "${term}"`, sub: 'Mở tìm kiếm YouTube ngay',
+        run: () => { closeSpot(); window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(term)}`, '_blank', 'noopener'); }
+      });
+    }
+    if (/^gh\s+(.+)/i.test(q)) {
+      const term = q.replace(/^gh\s+/i, '').trim();
+      cmds.push({
+        icon: 'globe', title: `Tìm GitHub: "${term}"`, sub: 'Mở tìm kiếm kho mã GitHub',
+        run: () => { closeSpot(); window.open(`https://github.com/search?q=${encodeURIComponent(term)}`, '_blank', 'noopener'); }
+      });
+    }
+    if (/^(clip|clipboard|khay|dán)/.test(ql)) {
+      cmds.push({ icon: 'clipboard', title: 'Mở Lịch sử Clipboard (Alt+V)', sub: 'Tìm chữ, ảnh, mã QR, mã màu & OTP đã sao chép', run: () => { closeSpot(); this.smooth.openClipboardModal(); } });
+    }
+    if (/^(ai|quota|hạn\s*mức|han\s*muc|claude|codex|antigravity)/.test(ql)) {
+      cmds.push({ icon: 'bot', title: 'Mở Bảng Hạn mức AI còn lại', sub: 'Xem Antigravity, Claude Code, Codex & nguồn JSON', run: () => { closeSpot(); this.smooth.togglePanel('smooth-ai-panel'); } });
+    }
+    if (/^(bt|bluetooth|pin\s*tai|chuột)/.test(ql)) {
+      cmds.push({ icon: 'bluetooth', title: 'Mở Thiết bị Bluetooth & Pin', sub: 'Xem vòng tròn pin chuột, tai nghe, bàn phím', run: () => { closeSpot(); this.smooth.togglePanel('smooth-bt-panel'); } });
+    }
+    if (/^(shot|chụp|chup|screenshot)/.test(ql)) {
+      cmds.push({ icon: 'screenshot', title: 'Chụp màn hình ngay', sub: 'Bay vào Ô Home & lưu vào /Pictures + Clipboard', run: () => { closeSpot(); this.smooth.captureDesktopScreenshot(); } });
+    }
+    if (/^(color|màu|mau|pick)/.test(ql)) {
+      cmds.push({ icon: 'eyedropper', title: 'Mở Bộ chọn màu Smooth Pro', sub: 'Lấy mã HEX / RGB / HSL và lưu Clipboard', run: () => { closeSpot(); this.smooth.openColorPicker(); } });
+    }
+    if (/^(night|đêm|dem|lọc\s*xanh)/.test(ql)) {
+      cmds.push({ icon: 'sun', title: 'Bật / Tắt Ánh sáng đêm (Night Light)', sub: 'Lọc ánh sáng xanh dịu mắt ban đêm', run: () => { closeSpot(); this.updateSettings({ nightLight: !this.settings.nightLight }); } });
+    }
+    if (/^(taskbar|đảo|home|smooth)/.test(ql)) {
+      cmds.push({ icon: 'sliders', title: 'Cài đặt Taskbar, Ô Home & Đảo kính', sub: 'Tùy chỉnh bố cục, độ đục kính, preset Smooth Pro', run: () => { closeSpot(); this.openApp('settings', { tab: 'taskbar' }); } });
+    }
+    return cmds;
+  }
+
   _renderSpotlight(raw) {
     const q = String(raw || '').trim();
     const resEl = document.getElementById('spotlight-results');
     resEl.innerHTML = '';
+    this._spotlightFirstAction = null;
+
+    const addRow = (el, action) => {
+      if (!this._spotlightFirstAction) this._spotlightFirstAction = action;
+      resEl.appendChild(el);
+    };
 
     if (q) {
+      // Smooth Pro Smart Commands first!
+      for (const cmd of this._buildSpotlightSmartCommands(q)) {
+        addRow(h('button', {
+          type: 'button', class: 'spot-row spot-math',
+          onClick: cmd.run
+        }, iconEl(cmd.icon, 22), h('div', { class: 'spot-meta' }, h('strong', null, cmd.title), h('small', null, cmd.sub))), cmd.run);
+      }
+
       const mathExpr = q.startsWith('=') ? q.slice(1).trim() : q;
       if (/[0-9]/.test(mathExpr) && /[+\-*/^%()]/.test(mathExpr)) {
         try {
           const val = evalMath(mathExpr, true);
-          resEl.appendChild(h('button', {
-            type: 'button', class: 'spot-row spot-math',
-            onClick: () => {
-              navigator.clipboard?.writeText(String(val));
-              document.getElementById('spotlight-backdrop').classList.add('hidden');
-              this.toast(`Đã sao chép kết quả: ${val}`);
-            }
-          },
+          const act = () => {
+            navigator.clipboard?.writeText(String(val));
+            this.smooth?.clipboard.add({ content: String(val), meta: `Tính nhanh: ${mathExpr}` });
+            document.getElementById('spotlight-backdrop').classList.add('hidden');
+            this.toast(`Đã sao chép kết quả: ${val}`);
+          };
+          addRow(h('button', { type: 'button', class: 'spot-row spot-math', onClick: act },
             appIconEl('calculator', 28),
             h('div', { class: 'spot-meta' }, h('strong', { class: 'mono' }, `= ${val.toLocaleString('vi-VN')}`), h('small', null, `Tính nhanh: ${mathExpr} (bấm để sao chép)`))
-          ));
+          ), act);
         } catch { /* not math */ }
       }
     }
@@ -676,35 +913,30 @@ class NovaOS {
     const ql = q.toLowerCase();
     const apps = this.getVisibleCatalog().filter((a) => !ql || a.name.toLowerCase().includes(ql) || a.id.includes(ql) || a.category.toLowerCase().includes(ql)).slice(0, 7);
     for (const app of apps) {
-      resEl.appendChild(h('button', {
-        type: 'button', class: 'spot-row',
-        onClick: () => { document.getElementById('spotlight-backdrop').classList.add('hidden'); this.openApp(app.id); }
-      }, appIconEl(app.id, 28), h('div', { class: 'spot-meta' }, h('strong', null, app.name), h('small', null, app.category))));
+      const act = () => { document.getElementById('spotlight-backdrop').classList.add('hidden'); this.openApp(app.id); };
+      addRow(h('button', { type: 'button', class: 'spot-row', onClick: act },
+        appIconEl(app.id, 28), h('div', { class: 'spot-meta' }, h('strong', null, app.name), h('small', null, app.category))
+      ), act);
     }
 
     if (ql) {
       const skillMatches = routeSkillQuery(q).matches.slice(0, 5);
       for (const sk of skillMatches) {
-        resEl.appendChild(h('button', {
-          type: 'button', class: 'spot-row',
-          onClick: () => {
-            document.getElementById('spotlight-backdrop').classList.add('hidden');
-            activateSkill(this, sk);
-          }
-        },
+        const act = () => { document.getElementById('spotlight-backdrop').classList.add('hidden'); activateSkill(this, sk); };
+        addRow(h('button', { type: 'button', class: 'spot-row', onClick: act },
           appIconEl('skillhub', 26),
           h('div', { class: 'spot-meta' },
             h('strong', null, `${sk.name} (${sk.id})`),
             h('small', null, `${sk.liveUrl ? 'Chạm chạy Web App ngay' : 'Chạm chép lệnh kích hoạt'} • ${sk.group}`)
           )
-        ));
+        ), act);
       }
 
       for (const f of this.vfs.search(ql, '/').slice(0, 6)) {
-        resEl.appendChild(h('button', {
-          type: 'button', class: 'spot-row',
-          onClick: () => { document.getElementById('spotlight-backdrop').classList.add('hidden'); this.openPath(f.path); }
-        }, iconEl(f.type === 'dir' ? 'folder' : 'file', 20), h('div', { class: 'spot-meta' }, h('strong', null, f.name), h('small', null, f.path))));
+        const act = () => { document.getElementById('spotlight-backdrop').classList.add('hidden'); this.openPath(f.path); };
+        addRow(h('button', { type: 'button', class: 'spot-row', onClick: act },
+          iconEl(f.type === 'dir' ? 'folder' : 'file', 20), h('div', { class: 'spot-meta' }, h('strong', null, f.name), h('small', null, f.path))
+        ), act);
       }
     }
     if (!resEl.childNodes.length) resEl.appendChild(h('div', { class: 'empty-state' }, h('p', null, 'Không tìm thấy kết quả nào khớp.')));
@@ -883,30 +1115,52 @@ class NovaOS {
     }
   }
 
-  _renderTaskView() {
+  openTaskView() {
+    this.closeFlyouts();
+    const tv = document.getElementById('task-view');
+    const wasHidden = tv.classList.contains('hidden');
+    tv.classList.toggle('hidden');
+    if (wasHidden) {
+      const inp = document.getElementById('tv-filter-input');
+      if (inp) { inp.value = ''; setTimeout(() => inp.focus(), 20); }
+      this.tvSelectedIdx = 0;
+      this._renderTaskView('');
+    }
+  }
+
+  _renderTaskView(filterRaw = null) {
+    const inp = document.getElementById('tv-filter-input');
+    const q = String(filterRaw !== null ? filterRaw : (inp?.value || '')).trim().toLowerCase();
     const grid = document.getElementById('task-view-grid');
     grid.innerHTML = '';
-    const wins = this.wm.getAll();
+    const allWins = this.wm.getAll();
+    const wins = q ? allWins.filter((w) => w.title.toLowerCase().includes(q) || w.appId.toLowerCase().includes(q)) : allWins;
+    this._tvVisibleWins = wins;
+
     if (!wins.length) {
-      grid.appendChild(h('div', { class: 'empty-state' }, iconEl('layers', 38), h('p', null, 'Chưa có cửa sổ ứng dụng nào đang mở.')));
+      grid.appendChild(h('div', { class: 'empty-state' }, iconEl('layers', 38), h('p', null, q ? `Không có cửa sổ nào khớp "${q}".` : 'Chưa có cửa sổ ứng dụng nào đang mở.')));
       return;
     }
-    for (const w of wins) {
+    if (this.tvSelectedIdx >= wins.length) this.tvSelectedIdx = Math.max(0, wins.length - 1);
+
+    wins.forEach((w, i) => {
       grid.appendChild(h('div', {
-        class: `tv-card ${w.pid === this.wm.activePid ? 'active' : ''}`,
+        class: `tv-card ${w.pid === this.wm.activePid ? 'active' : ''} ${i === this.tvSelectedIdx ? 'selected' : ''}`,
+        onMouseenter: () => { this.tvSelectedIdx = i; },
         onClick: () => { document.getElementById('task-view').classList.add('hidden'); this.wm.focus(w.pid); }
       },
         h('div', { class: 'tv-card-head' },
+          i < 9 ? h('kbd', { class: 'tv-num-kbd' }, String(i + 1)) : null,
           appIconEl(w.appId, 24),
           h('strong', null, w.title),
           h('button', {
-            type: 'button', class: 'icon-btn', 'aria-label': 'Đóng cửa sổ',
+            type: 'button', class: 'icon-btn danger', 'aria-label': 'Đóng cửa sổ',
             onClick: (e) => { e.stopPropagation(); this.wm.close(w.pid); this._renderTaskView(); }
           }, iconEl('x', 14))
         ),
         h('div', { class: 'tv-card-meta' }, `PID ${w.pid} • ${w.minimized ? 'Thu nhỏ' : 'Đang mở'} • ${w.memMb} MB`)
       ));
-    }
+    });
   }
 
   _renderCalendar() {
@@ -956,6 +1210,7 @@ class NovaOS {
           const pct = `${Math.round(bat.level * 100)}%`;
           document.getElementById('mb-battery-pct').textContent = pct;
           document.getElementById('qs-battery-info').textContent = `Pin thiết bị: ${pct}${bat.charging ? ' (Đang sạc)' : ''}`;
+          this.smooth?.renderQuickSettingsEnhanced();
         };
         upd();
         bat.addEventListener('levelchange', upd);
@@ -969,6 +1224,7 @@ class NovaOS {
     const target = document.getElementById(id);
     const wasHidden = target.classList.contains('hidden');
     for (const fid of flyouts) document.getElementById(fid).classList.add('hidden');
+    this.smooth?.closeAllPanels();
     document.getElementById('context-menu').classList.add('hidden');
     document.getElementById('spotlight-backdrop').classList.add('hidden');
     document.getElementById('skill-launcher').classList.add('hidden');
@@ -978,8 +1234,10 @@ class NovaOS {
       target.classList.remove('hidden');
       if (id === 'start-menu') {
         const s = document.getElementById('start-search');
-        s.value = ''; this._renderStartMenu('');
+        s.value = ''; this.activeStartFolderId = null; this._renderStartMenu('');
         setTimeout(() => s.focus(), 30);
+      } else if (id === 'quick-settings') {
+        if (this.smooth) { this.smooth.qsSubView = null; this.smooth.renderQuickSettingsEnhanced(); }
       } else if (id === 'calendar-popup') { this.calViewDate = new Date(); this._renderCalendar(); }
       else if (id === 'notif-center') this._renderNotifCenter();
     }
@@ -989,6 +1247,7 @@ class NovaOS {
     for (const fid of ['start-menu', 'quick-settings', 'calendar-popup', 'notif-center', 'context-menu', 'spotlight-backdrop', 'skill-launcher', 'about-mac-backdrop']) {
       document.getElementById(fid).classList.add('hidden');
     }
+    this.smooth?.closeAllPanels();
     document.getElementById('btn-start').setAttribute('aria-expanded', 'false');
   }
 
@@ -1126,9 +1385,18 @@ class NovaOS {
     localStorage.removeItem(ICON_POS_KEY);
     localStorage.removeItem(INSTALLED_KEY);
     localStorage.removeItem(PINNED_SKILLS_KEY);
+    localStorage.removeItem(START_FOLDERS_KEY);
+    localStorage.removeItem(CLIPBOARD_KEY);
+    localStorage.removeItem(AI_QUOTA_KEY);
+    localStorage.removeItem(BT_DEVICES_KEY);
+    localStorage.removeItem(HOME_TODOS_KEY);
     this.settings = { ...DEFAULT_SETTINGS };
     this.iconPositions = {};
     this.installedStoreApps = [];
+    this.startFolders = [
+      { id: 'fld-office', name: 'Văn phòng', apps: ['word', 'sheet', 'keynote', 'notes', 'calendar'] },
+      { id: 'fld-dev', name: 'Lập trình & AI', apps: ['editor', 'terminal', 'linuxvm', 'skillhub'] }
+    ];
     document.getElementById('w-sticky-text').value = '';
     this.scaler.setMode('pc');
     this._applySettings();
@@ -1136,7 +1404,9 @@ class NovaOS {
     this._renderTaskbar();
     this._renderLaunchpad('');
     this._renderPinnedSkillsWidget();
-    this.toast('Đã khôi phục macOS Nova 3.0 về cài đặt gốc.');
+    this.smooth?.renderBars();
+    this.smooth?.renderQuickSettingsEnhanced();
+    this.toast('Đã khôi phục macOS Nova 4.0 Smooth Pro về cài đặt gốc.');
   }
 
   _bindChrome() {
@@ -1159,21 +1429,29 @@ class NovaOS {
     document.getElementById('pc-btn-fs').addEventListener('click', () => this.toggleFullscreen());
 
     // macOS Top Menu Bar Dropdowns
-    document.getElementById('mb-apple').addEventListener('click', (e) => {
+    const mbApple = document.getElementById('mb-apple');
+    mbApple.addEventListener('click', (e) => {
       e.stopPropagation();
       this.openTopDropdown(e.currentTarget, [
         { label: 'Giới thiệu về máy Mac này', icon: 'info', action: () => this.openAboutMac() },
         { divider: true },
+        { label: 'Bảng Home Smooth Pro (Alt+H)', icon: 'home', action: () => this.smooth.togglePanel('smooth-home-panel') },
+        { label: 'Hạn mức AI còn lại (Alt+I)', icon: 'bot', action: () => this.smooth.togglePanel('smooth-ai-panel') },
+        { label: 'Lịch sử Clipboard (Alt+V)', icon: 'clipboard', action: () => this.smooth.openClipboardModal() },
         { label: 'Cài đặt hệ thống...', icon: 'settings', action: () => this.openApp('settings') },
         { label: 'Mac App Store (Cài ứng dụng)', icon: 'store', action: () => this.openApp('appstore') },
         { label: 'Máy ảo Linux x86 (WASM)', icon: 'cpu', action: () => this.openApp('linuxvm') },
         { label: 'Launchpad (Tất cả ứng dụng)', icon: 'grid', action: () => this.openLaunchpad() },
-        { label: 'Mission Control (Đa nhiệm)', icon: 'layers', action: () => { document.getElementById('task-view').classList.remove('hidden'); this._renderTaskView(); } },
+        { label: 'Chuyển cửa sổ (Alt+Tab)', icon: 'layers', action: () => this.openTaskView() },
         { divider: true },
         { label: 'Khóa màn hình', icon: 'lock', action: () => this.lockScreen() },
         { label: 'Khởi động lại...', icon: 'refresh', action: () => this.restartSystem() },
         { label: 'Tắt máy...', icon: 'power', danger: true, action: () => this.shutdownSystem() }
       ]);
+    });
+    mbApple.addEventListener('contextmenu', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      this.smooth.openWinXMenu(e.clientX, e.clientY);
     });
 
     document.getElementById('mb-menu-file').addEventListener('click', (e) => {
@@ -1191,6 +1469,7 @@ class NovaOS {
         { label: 'Bảng tính Numbers mới (.csv)', icon: 'table', action: () => this.openApp('sheet', { path: '' }) },
         { label: 'Bài thuyết trình Keynote mới', icon: 'slide', action: () => this.openApp('keynote', { path: '' }) },
         { divider: true },
+        { label: 'Chụp màn hình nhanh', icon: 'screenshot', action: () => this.smooth.captureDesktopScreenshot() },
         { label: 'Đóng cửa sổ đang chọn', icon: 'x', action: () => { if (this.wm.activePid) this.wm.close(this.wm.activePid); } }
       ]);
     });
@@ -1198,6 +1477,8 @@ class NovaOS {
     document.getElementById('mb-menu-edit').addEventListener('click', (e) => {
       e.stopPropagation();
       this.openTopDropdown(e.currentTarget, [
+        { label: 'Lịch sử Clipboard & Mã QR (Alt+V)', icon: 'clipboard', action: () => this.smooth.openClipboardModal() },
+        { label: 'Chọn màu màn hình (Color Picker)', icon: 'eyedropper', action: () => this.smooth.openColorPicker() },
         { label: 'Tìm kiếm Spotlight (Ctrl+K)', icon: 'search', action: () => this.openSpotlight() },
         { label: 'Bật / Tắt Chuột Trackpad ảo', icon: 'cursor', action: () => { this.trackpad.toggle(); this._syncPcBar(); } },
         { label: 'Mở Code Studio (Python & JS)', icon: 'fileCode', action: () => this.openApp('editor') },
@@ -1209,12 +1490,14 @@ class NovaOS {
       e.stopPropagation();
       this.openTopDropdown(e.currentTarget, [
         { label: this.settings.theme === 'dark' ? 'Chuyển Giao diện sáng' : 'Chuyển Giao diện tối', icon: 'moon', action: () => this.updateSettings({ theme: this.settings.theme === 'dark' ? 'light' : 'dark' }) },
+        { label: this.settings.nightLight ? 'Tắt Ánh sáng đêm' : 'Bật Ánh sáng đêm (Night Light)', icon: 'sun', action: () => this.updateSettings({ nightLight: !this.settings.nightLight }) },
         { label: this.settings.showWidgets === false ? 'Hiện Widgets màn hình' : 'Ẩn Widgets màn hình', icon: 'widget', action: () => this.updateSettings({ showWidgets: this.settings.showWidgets === false }) },
         { label: 'Sắp xếp gọn biểu tượng Desktop', icon: 'grid', action: () => this.tidyDesktopIcons() },
-        { label: 'Đổi hình nền macOS...', icon: 'image', action: () => this.openApp('settings') },
         { label: 'Bật / Tắt toàn màn hình', icon: 'maximize', action: () => this.toggleFullscreen() },
         { divider: true },
-        { label: 'Đổi sang chế độ Windows 11', icon: 'layout', action: () => this.updateSettings({ layout: 'win11' }) }
+        { label: 'Chế độ Smooth Pro (Đảo kính nổi)', icon: 'sparkles', action: () => this.updateSettings({ layout: 'smoothpro' }) },
+        { label: 'Chế độ macOS Nova (Dock + Menu)', icon: 'os', action: () => this.updateSettings({ layout: 'macos' }) },
+        { label: 'Chế độ Windows 11 Glass', icon: 'layout', action: () => this.updateSettings({ layout: 'win11' }) }
       ]);
     });
 
@@ -1227,7 +1510,7 @@ class NovaOS {
         { label: 'Xếp nửa trái màn hình', icon: 'layout', action: () => { if (pid) this.wm.snap(pid, 'left'); } },
         { label: 'Xếp nửa phải màn hình', icon: 'layout', action: () => { if (pid) this.wm.snap(pid, 'right'); } },
         { divider: true },
-        { label: 'Mission Control (Đa nhiệm)', icon: 'layers', action: () => { document.getElementById('task-view').classList.remove('hidden'); this._renderTaskView(); } },
+        { label: 'Đa nhiệm & Lọc cửa sổ (Alt+Tab)', icon: 'layers', action: () => this.openTaskView() },
         { label: 'Thu gọn tất cả về Desktop', icon: 'os', action: () => this.wm.minimizeAll() }
       ]);
     });
@@ -1235,12 +1518,14 @@ class NovaOS {
     document.getElementById('mb-skills').addEventListener('click', (e) => { e.stopPropagation(); this.openSkillLauncher(); });
     document.getElementById('mb-spotlight').addEventListener('click', (e) => { e.stopPropagation(); this.openSpotlight(); });
     document.getElementById('mb-quick').addEventListener('click', (e) => { e.stopPropagation(); this.toggleFlyout('quick-settings'); });
-    document.getElementById('mb-clock').addEventListener('click', (e) => { e.stopPropagation(); this.toggleFlyout('calendar-popup'); });
+    document.getElementById('mb-clock').addEventListener('click', (e) => { e.stopPropagation(); this.smooth.togglePanel('smooth-home-panel'); });
 
-    document.getElementById('btn-start').addEventListener('click', (e) => { e.stopPropagation(); this.toggleFlyout('start-menu'); });
+    const btnStart = document.getElementById('btn-start');
+    btnStart.addEventListener('click', (e) => { e.stopPropagation(); this.toggleFlyout('start-menu'); });
+    btnStart.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); this.smooth.openWinXMenu(e.clientX, e.clientY); });
     document.getElementById('btn-search-tb').addEventListener('click', (e) => { e.stopPropagation(); this.openSpotlight(); });
     document.getElementById('btn-quick-settings').addEventListener('click', (e) => { e.stopPropagation(); this.toggleFlyout('quick-settings'); });
-    document.getElementById('btn-clock').addEventListener('click', (e) => { e.stopPropagation(); this.toggleFlyout('calendar-popup'); });
+    document.getElementById('btn-clock').addEventListener('click', (e) => { e.stopPropagation(); this.smooth.togglePanel('smooth-home-panel'); });
     document.getElementById('btn-notif-center').addEventListener('click', (e) => { e.stopPropagation(); this.toggleFlyout('notif-center'); });
     document.getElementById('btn-show-desktop').addEventListener('click', () => { this.closeFlyouts(); this.wm.minimizeAll(); });
     document.getElementById('btn-open-full-cal').addEventListener('click', () => this.openApp('calendar'));
@@ -1261,7 +1546,14 @@ class NovaOS {
       if (e.target.id === 'about-mac-backdrop') e.target.classList.add('hidden');
     });
 
-    document.getElementById('spotlight-input').addEventListener('input', (e) => this._renderSpotlight(e.target.value));
+    const spotIn = document.getElementById('spotlight-input');
+    spotIn.addEventListener('input', (e) => this._renderSpotlight(e.target.value));
+    spotIn.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && this._spotlightFirstAction) {
+        e.preventDefault();
+        this._spotlightFirstAction();
+      }
+    });
     document.getElementById('spotlight-backdrop').addEventListener('click', (e) => {
       if (e.target.id === 'spotlight-backdrop') e.target.classList.add('hidden');
     });
@@ -1283,23 +1575,49 @@ class NovaOS {
       if (e.target.id === 'skill-launcher') e.target.classList.add('hidden');
     });
 
-    document.getElementById('btn-task-view').addEventListener('click', () => {
-      this.closeFlyouts();
-      const tv = document.getElementById('task-view');
-      tv.classList.toggle('hidden');
-      if (!tv.classList.contains('hidden')) this._renderTaskView();
-    });
+    // Enhanced Alt+Tab Task View (filter + 1-9 jump + Del close)
+    document.getElementById('btn-task-view').addEventListener('click', () => this.openTaskView());
     document.getElementById('btn-close-task-view').addEventListener('click', () => document.getElementById('task-view').classList.add('hidden'));
     document.getElementById('btn-close-all-windows').addEventListener('click', () => { this.wm.closeAll(); this._renderTaskView(); });
+    const tvFilter = document.getElementById('tv-filter-input');
+    tvFilter.addEventListener('input', (e) => { this.tvSelectedIdx = 0; this._renderTaskView(e.target.value); });
+    tvFilter.addEventListener('keydown', (e) => {
+      const wins = this._tvVisibleWins || [];
+      if (!wins.length) return;
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const pick = wins[this.tvSelectedIdx] || wins[0];
+        document.getElementById('task-view').classList.add('hidden');
+        this.wm.focus(pick.pid);
+      } else if (e.key === 'Delete' && !tvFilter.value) {
+        e.preventDefault();
+        const pick = wins[this.tvSelectedIdx];
+        if (pick) { this.wm.close(pick.pid); this._renderTaskView(); }
+      } else if (/^[1-9]$/.test(e.key) && !tvFilter.value) {
+        const pick = wins[Number(e.key) - 1];
+        if (pick) {
+          e.preventDefault();
+          document.getElementById('task-view').classList.add('hidden');
+          this.wm.focus(pick.pid);
+        }
+      }
+    });
 
-    document.getElementById('start-search').addEventListener('input', (e) => this._renderStartMenu(e.target.value));
+    const startIn = document.getElementById('start-search');
+    startIn.addEventListener('input', (e) => this._renderStartMenu(e.target.value));
+    startIn.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && startIn.value.trim()) {
+        const cmds = this._buildSpotlightSmartCommands(startIn.value.trim());
+        if (cmds.length) { e.preventDefault(); this.closeFlyouts(); cmds[0].run(); }
+      }
+    });
     document.getElementById('start-user-btn').addEventListener('click', () => this.openApp('settings'));
     document.getElementById('btn-start-lock').addEventListener('click', () => this.lockScreen());
     document.getElementById('btn-start-restart').addEventListener('click', () => this.restartSystem());
     document.getElementById('btn-start-shutdown').addEventListener('click', () => this.shutdownSystem());
 
     document.getElementById('btn-power-on').addEventListener('click', () => {
-      document.getElementById('power-status').textContent = 'Đang khởi động macOS Nova 3.0...';
+      document.getElementById('power-status').textContent = 'Đang khởi động macOS Nova 4.0 Smooth Pro...';
       document.getElementById('power-spinner').classList.remove('hidden');
       document.getElementById('btn-power-on').classList.add('hidden');
       setTimeout(() => {
@@ -1325,15 +1643,6 @@ class NovaOS {
       playTone('startup', (this.settings.volume ?? 65) / 100, this.settings.soundEnabled !== false);
     });
 
-    document.getElementById('qs-theme').addEventListener('click', () => this.updateSettings({ theme: this.settings.theme === 'dark' ? 'light' : 'dark' }));
-    document.getElementById('qs-layout').addEventListener('click', () => this.updateSettings({ layout: this.settings.layout === 'win11' ? 'macos' : 'win11' }));
-    document.getElementById('qs-widgets').addEventListener('click', () => this.updateSettings({ showWidgets: this.settings.showWidgets === false }));
-    document.getElementById('qs-fullscreen').addEventListener('click', () => this.toggleFullscreen());
-    document.getElementById('qs-sound').addEventListener('click', () => this.updateSettings({ soundEnabled: this.settings.soundEnabled === false }));
-    document.getElementById('qs-brightness').addEventListener('input', (e) => this.updateSettings({ brightness: Number(e.target.value) }));
-    document.getElementById('qs-volume').addEventListener('input', (e) => this.updateSettings({ volume: Number(e.target.value) }));
-    document.getElementById('qs-open-settings').addEventListener('click', () => this.openApp('settings'));
-
     document.getElementById('cal-prev').addEventListener('click', () => { this.calViewDate.setMonth(this.calViewDate.getMonth() - 1); this._renderCalendar(); });
     document.getElementById('cal-next').addEventListener('click', () => { this.calViewDate.setMonth(this.calViewDate.getMonth() + 1); this._renderCalendar(); });
     document.getElementById('btn-clear-notifs').addEventListener('click', () => {
@@ -1344,13 +1653,13 @@ class NovaOS {
 
     const syncNet = () => {
       const online = navigator.onLine;
-      document.getElementById('qs-wifi').classList.toggle('active', online);
-      document.getElementById('qs-wifi-label').textContent = online ? 'Wi-Fi Đã kết nối' : 'Ngoại tuyến';
       const ico = online ? 'wifi' : 'wifiOff';
-      for (const [id, sz] of [['tray-wifi-icon', 15], ['mb-wifi-icon', 14], ['qs-wifi-icon', 18]]) {
+      for (const [id, sz] of [['tray-wifi-icon', 15], ['mb-wifi-icon', 14]]) {
         const el = document.getElementById(id);
         if (el) { el.innerHTML = ''; el.appendChild(iconEl(ico, sz)); }
       }
+      this.smooth?.renderBars();
+      this.smooth?.renderQuickSettingsEnhanced();
     };
     window.addEventListener('online', syncNet);
     window.addEventListener('offline', syncNet);
@@ -1363,7 +1672,7 @@ class NovaOS {
       if (e.button !== 0 || e.pointerType !== 'mouse') return;
       if (e.target.closest('.os-window, .desk-icon, .widget-card')) return;
       const startPt = this.scaler.toStage(e.clientX, e.clientY);
-      const topOff = this.settings.layout !== 'win11' ? 28 : 0;
+      const topOff = this.settings.layout === 'macos' ? 28 : 0;
       const sx = startPt.x, sy = startPt.y - topOff;
       const onMove = (ev) => {
         const pt = this.scaler.toStage(ev.clientX, ev.clientY);
@@ -1420,31 +1729,38 @@ class NovaOS {
           }
         },
         { label: 'Sắp xếp gọn biểu tượng', icon: 'grid', action: () => this.tidyDesktopIcons() },
-        { label: 'Lấy thông tin máy Mac này', icon: 'info', action: () => this.openAboutMac() },
+        { label: 'Chụp màn hình (bay vào Ô Home)', icon: 'screenshot', action: () => this.smooth.captureDesktopScreenshot() },
+        { label: 'Chọn màu màn hình', icon: 'eyedropper', action: () => this.smooth.openColorPicker() },
         { divider: true },
-        { label: 'Thay đổi Hình nền...', icon: 'image', action: () => this.openApp('settings') },
+        { label: 'Bảng Home Smooth Pro', icon: 'home', action: () => this.smooth.togglePanel('smooth-home-panel') },
+        { label: 'Bảng Hạn mức AI', icon: 'bot', action: () => this.smooth.togglePanel('smooth-ai-panel') },
+        { label: 'Lịch sử Clipboard (Alt+V)', icon: 'clipboard', action: () => this.smooth.openClipboardModal() },
+        { label: 'Cài đặt Giao diện & Đảo kính...', icon: 'sliders', action: () => this.openApp('settings') },
+        { divider: true },
         { label: this.settings.showWidgets === false ? 'Hiện Widgets màn hình' : 'Ẩn Widgets màn hình', icon: 'widget', action: () => this.updateSettings({ showWidgets: this.settings.showWidgets === false }) },
-        { label: 'Mở Launchpad (Tất cả ứng dụng)', icon: 'grid', action: () => this.openLaunchpad() },
-        { divider: true },
         { label: 'Mở Terminal tại Desktop', icon: 'terminal', action: () => this.openApp('terminal', { cwd: '/Desktop' }) },
-        { label: 'Mở Máy ảo Linux x86', icon: 'cpu', action: () => this.openApp('linuxvm') }
+        { label: 'Lấy thông tin máy tính này', icon: 'info', action: () => this.openAboutMac() }
       ]);
     });
 
     document.addEventListener('click', (e) => {
-      if (!e.target.closest('.flyout, #taskbar, #macos-menubar, #context-menu, .spotlight-box, .about-mac-card, #virtual-trackpad, #pc-bar')) this.closeFlyouts();
+      if (!e.target.closest('.flyout, #taskbar, #smooth-bar, #macos-menubar, #context-menu, .spotlight-box, .sp-clip-box, .sp-cp-box, .about-mac-card, #virtual-trackpad, #pc-bar')) this.closeFlyouts();
     });
 
     document.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); this.openSkillLauncher(); }
-      else if (e.altKey && e.key.toLowerCase() === 's') { e.preventDefault(); this.openSkillLauncher(); }
-      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); this.openSpotlight(); }
-      else if (e.altKey && e.key === 'Tab') {
-        e.preventDefault();
-        const tv = document.getElementById('task-view');
-        tv.classList.toggle('hidden');
-        if (!tv.classList.contains('hidden')) this._renderTaskView();
-      } else if (e.key === 'Escape') {
+      if (this.smooth?.handleClipboardKeydown(e)) return;
+      const k = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && k === 'k') { e.preventDefault(); this.openSkillLauncher(); }
+      else if ((e.ctrlKey || e.metaKey) && e.shiftKey && k === 'v') { e.preventDefault(); this.smooth.openClipboardModal(); }
+      else if (e.altKey && k === 'v') { e.preventDefault(); this.smooth.openClipboardModal(); }
+      else if (e.altKey && k === 's') { e.preventDefault(); this.openSkillLauncher(); }
+      else if (e.altKey && k === 'h') { e.preventDefault(); this.smooth.togglePanel('smooth-home-panel'); }
+      else if (e.altKey && k === 'a') { e.preventDefault(); this.toggleFlyout('quick-settings'); }
+      else if (e.altKey && k === 'i') { e.preventDefault(); this.smooth.togglePanel('smooth-ai-panel'); }
+      else if (e.altKey && k === 'x') { e.preventDefault(); this.smooth.openWinXMenu(90, 520); }
+      else if ((e.ctrlKey || e.metaKey) && k === 'k') { e.preventDefault(); this.openSpotlight(); }
+      else if (e.altKey && e.key === 'Tab') { e.preventDefault(); this.openTaskView(); }
+      else if (e.key === 'Escape') {
         this.closeFlyouts();
         document.getElementById('launchpad').classList.add('hidden');
         document.getElementById('task-view').classList.add('hidden');

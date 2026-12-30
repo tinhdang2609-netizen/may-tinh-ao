@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark" data-accent="sky" data-layout="macos">
+<html lang="vi" data-theme="dark" data-accent="violet" data-layout="smoothpro" data-motion="spring" data-bar-pos="bottom">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
-  <meta name="description" content="macOS Nova 3.0 — Máy tính Mac PC ảo chân thực với màn hình MacBook 1280×800, chuột ảo & Trackpad, Linux x86 WebAssembly thật, Python 3.12, App Store cài ứng dụng, Keynote, Pages, Numbers và 25 ứng dụng.">
-  <title>macOS Nova 3.0 — Máy Tính Mac PC Ảo</title>
+  <meta name="description" content="macOS Nova 4.0 Smooth Pro — Máy tính ảo đa giao diện (Smooth Pro Đảo Kính, macOS Nova, Windows 11): Hạn mức AI (Antigravity, Claude, Codex), Pin Bluetooth vòng tròn, Biểu đồ CPU/RAM/GPU từng ứng dụng, Ô Home tiếng Việt, Lịch sử Clipboard + QR, Linux x86 WASM & 40 Skill.">
+  <title>macOS Nova 4.0 — Smooth Pro Virtual PC</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b1332'/%3E%3Crect x='10' y='10' width='44' height='44' rx='12' fill='%23e0f2fe'/%3E%3Cpath d='M10 22A12 12 0 0 1 22 10h12c-3 9-4.5 16-4.5 22h5c-1 7-1.5 14-1 22H22A12 12 0 0 1 10 42V22Z' fill='%230284c7'/%3E%3Cpath d='M22 23v6M42 23v6' stroke='%230f172a' stroke-width='3.5' stroke-linecap='round'/%3E%3Cpath d='M20 40c4 5 20 5 24 0' stroke='%230f172a' stroke-width='3.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,34 +14,40 @@
 </head>
 <body>
   <div id="brightness-overlay" aria-hidden="true"></div>
+  <div id="night-light-overlay" aria-hidden="true"></div>
 
-  <!-- Authentic MacBook Boot Splash -->
-  <div id="boot-splash" class="boot-splash" aria-label="Đang khởi động macOS Nova">
+  <!-- Authentic MacBook / Smooth Pro Boot Splash -->
+  <div id="boot-splash" class="boot-splash" aria-label="Đang khởi động macOS Nova Smooth Pro">
     <div class="boot-emblem" id="boot-emblem"></div>
     <div class="boot-bar-track"><div class="boot-bar-fill" id="boot-bar-fill"></div></div>
-    <div class="boot-caption">macOS Nova 3.0 • Đang khởi tạo màn hình MacBook...</div>
+    <div class="boot-caption">macOS Nova 4.0 • Smooth Pro Shell đang khởi tạo...</div>
   </div>
 
   <!-- PC Viewport + Scalable 1280x800 MacBook Display Stage -->
   <div id="pc-viewport" class="pc-viewport">
     <div id="pc-stage" class="pc-stage">
-      <!-- Authentic macOS Top Menu Bar -->
+      <!-- Authentic macOS Top Menu Bar (with integrated Smooth Pro Dynamic Pill, CPU/RAM, AI Limits & Bluetooth Rings) -->
       <header id="macos-menubar" class="macos-menubar" aria-label="Thanh Menu macOS">
         <div class="mb-left">
-          <button type="button" class="mb-btn mb-apple" id="mb-apple" title="Menu hệ thống macOS" aria-label="Menu macOS"></button>
+          <button type="button" class="mb-btn mb-apple" id="mb-apple" title="Menu hệ thống macOS (Chuột phải: Win+X)" aria-label="Menu macOS"></button>
           <strong class="mb-active-app" id="mb-active-app">Finder</strong>
           <button type="button" class="mb-btn mb-hide-sm" id="mb-menu-file">Tệp</button>
           <button type="button" class="mb-btn mb-hide-sm" id="mb-menu-edit">Sửa</button>
           <button type="button" class="mb-btn mb-hide-sm" id="mb-menu-view">Xem</button>
           <button type="button" class="mb-btn mb-hide-sm" id="mb-menu-window">Cửa sổ</button>
         </div>
+        <button type="button" class="mb-btn mb-smooth-pill" id="mb-smooth-pill" title="Ô Home Smooth Pro (Nhạc, Hẹn giờ, Khay tạm, Lịch)"></button>
         <div class="mb-right">
+          <button type="button" class="mb-btn mb-hide-sm mb-res-btn mono" id="mb-res-btn" title="Biểu đồ CPU & RAM chi tiết từng ứng dụng">CPU 12%</button>
+          <button type="button" class="mb-btn mb-ai-btn" id="mb-ai-btn" title="Bảng hạn mức AI còn lại (Antigravity, Claude, Codex)">AI</button>
+          <button type="button" class="mb-btn mb-bt-wrap" id="mb-bt-wrap" title="Pin thiết bị Bluetooth" aria-label="Thiết bị Bluetooth"></button>
+          <button type="button" class="mb-btn" id="mb-clip-btn" title="Lịch sử Clipboard (Alt+V)" aria-label="Lịch sử Clipboard"></button>
           <button type="button" class="mb-btn mb-skills-btn" id="mb-skills" title="Kích hoạt nhanh Skill (Alt+S)" aria-label="Kích hoạt nhanh Skill"><span id="mb-skills-icon"></span><span>Skill</span></button>
           <span class="mb-status-item mb-hide-sm" id="mb-battery-wrap"><span id="mb-battery-pct">100%</span><span id="mb-battery-icon"></span></span>
           <span class="mb-status-item mb-hide-sm" id="mb-wifi-icon"></span>
           <button type="button" class="mb-btn" id="mb-spotlight" title="Tìm kiếm Spotlight (Ctrl+K)" aria-label="Spotlight"></button>
           <button type="button" class="mb-btn" id="mb-quick" title="Trung tâm điều khiển" aria-label="Trung tâm điều khiển"></button>
-          <button type="button" class="mb-btn mb-clock" id="mb-clock"><span id="mb-clock-text">CN 28 thg 12  00:00</span></button>
+          <button type="button" class="mb-btn mb-clock" id="mb-clock"><span id="mb-clock-text">T4 30 thg 12  00:00</span></button>
         </div>
       </header>
 
@@ -49,10 +55,10 @@
       <div id="power-screen" class="power-screen hidden" role="dialog" aria-modal="true" aria-label="Trạng thái nguồn">
         <div class="power-card">
           <div class="power-logo" id="power-logo"></div>
-          <h1 class="power-title" id="power-title">macOS Nova 3.0</h1>
-          <p class="power-status" id="power-status">Đang khởi động máy Mac...</p>
+          <h1 class="power-title" id="power-title">macOS Nova 4.0 Smooth Pro</h1>
+          <p class="power-status" id="power-status">Đang khởi động máy tính ảo...</p>
           <div class="power-spinner" id="power-spinner"></div>
-          <button type="button" class="btn btn-primary hidden" id="btn-power-on">Bật máy Mac</button>
+          <button type="button" class="btn btn-primary hidden" id="btn-power-on">Bật máy</button>
         </div>
       </div>
 
@@ -60,7 +66,7 @@
       <div id="lock-screen" class="lock-screen hidden" role="dialog" aria-modal="true" aria-label="Màn hình khóa">
         <div class="lock-bg" id="lock-bg"></div>
         <div class="lock-content">
-          <div class="lock-date" id="lock-date">Chủ Nhật, 28 tháng 12</div>
+          <div class="lock-date" id="lock-date">Thứ Tư, 30 tháng 12</div>
           <div class="lock-time" id="lock-time">00:00</div>
           <div class="lock-user-card">
             <div class="lock-avatar" id="lock-avatar">N</div>
@@ -75,20 +81,20 @@
       </div>
 
       <!-- Main Desktop -->
-      <main id="desktop" class="desktop" aria-label="Màn hình máy tính Mac ảo">
+      <main id="desktop" class="desktop" aria-label="Màn hình máy tính ảo">
         <div id="desktop-wallpaper" class="desktop-wallpaper" aria-hidden="true"></div>
         <div id="desktop-marquee" class="desktop-marquee hidden" aria-hidden="true"></div>
         <div id="desktop-icons" class="desktop-icons" role="grid" aria-label="Biểu tượng màn hình chính"></div>
 
-        <!-- macOS Sonoma Left Widgets -->
+        <!-- Desktop Widgets -->
         <aside id="desktop-widgets" class="desktop-widgets" aria-label="Widgets màn hình chính">
           <div class="widget-card widget-clock" id="widget-clock-card">
             <div class="w-clock-time" id="w-clock-time">00:00</div>
-            <div class="w-clock-date" id="w-clock-date">Chủ Nhật, 28/12</div>
+            <div class="w-clock-date" id="w-clock-date">Thứ Tư, 30/12</div>
             <div class="w-clock-greet" id="w-clock-greet">Chào mừng trở lại</div>
           </div>
 
-          <button type="button" class="widget-card widget-weather" id="widget-weather-card" title="Mở ứng dụng Thời tiết">
+          <button type="button" class="widget-card widget-weather" id="widget-weather-card" title="Mở dự báo Thời tiết Smooth Pro">
             <div class="w-weather-top">
               <span class="w-weather-city" id="w-weather-city">Hà Nội</span>
               <span class="w-weather-temp" id="w-weather-temp">--°C</span>
@@ -96,8 +102,8 @@
             <div class="w-weather-desc" id="w-weather-desc">Đang cập nhật thời tiết...</div>
           </button>
 
-          <button type="button" class="widget-card widget-sys" id="widget-sys-card" title="Mở Giám sát hoạt động">
-            <div class="w-sys-head"><span>macOS Nova Silicon</span><span id="w-sys-procs">0 cửa sổ</span></div>
+          <button type="button" class="widget-card widget-sys" id="widget-sys-card" title="Xem chi tiết CPU, RAM, GPU & Ứng dụng">
+            <div class="w-sys-head"><span>Smooth Pro Silicon</span><span id="w-sys-procs">0 cửa sổ</span></div>
             <div class="w-sys-bars">
               <div class="w-sys-row"><span>CPU</span><div class="progress-track"><div class="progress-fill" id="w-cpu-bar" style="width:12%"></div></div><span class="mono" id="w-cpu-val">12%</span></div>
               <div class="w-sys-row"><span>SSD</span><div class="progress-track"><div class="progress-fill" id="w-disk-bar" style="width:4%"></div></div><span class="mono" id="w-disk-val">4%</span></div>
@@ -135,11 +141,11 @@
       </div>
 
       <!-- About This Mac Modal -->
-      <div id="about-mac-backdrop" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-label="Giới thiệu về máy Mac này">
+      <div id="about-mac-backdrop" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-label="Giới thiệu về máy tính ảo">
         <div class="about-mac-card">
           <div class="about-mac-emblem" id="about-mac-emblem"></div>
-          <h2 class="about-mac-title">MacBook Pro</h2>
-          <p class="about-mac-sub">16-inch, Nova Silicon M4 + Linux x86 VM</p>
+          <h2 class="about-mac-title">macOS Nova 4.0</h2>
+          <p class="about-mac-sub">Smooth Pro Edition • Nova Silicon M4 + Linux x86 VM</p>
           <div class="about-mac-specs" id="about-mac-specs"></div>
           <div class="about-mac-actions">
             <button type="button" class="btn btn-ghost btn-sm" id="btn-about-settings">Cài đặt hệ thống...</button>
@@ -148,12 +154,12 @@
         </div>
       </div>
 
-      <!-- Spotlight Search Modal -->
+      <!-- Spotlight Search Modal (Apps, Files, Math, Skills + Smooth Pro Smart Commands) -->
       <div id="spotlight-backdrop" class="spotlight-backdrop hidden" role="dialog" aria-modal="true" aria-label="Tìm kiếm Spotlight">
         <div class="spotlight-box">
           <div class="spotlight-input-row">
             <span id="spotlight-icon"></span>
-            <input type="search" id="spotlight-input" class="spotlight-input" placeholder="Tìm ứng dụng, tệp, hoặc tính nhẩm (vd: 150000 * 12)..." autocomplete="off">
+            <input type="search" id="spotlight-input" class="spotlight-input" placeholder="Tìm app, tệp, tính nhẩm, hoặc lệnh: timer 10, focus 25, yt ..., gh ..., clip, ai..." autocomplete="off">
             <kbd class="spotlight-kbd">ESC</kbd>
           </div>
           <div id="spotlight-results" class="spotlight-results"></div>
@@ -181,10 +187,11 @@
         </div>
       </div>
 
-      <!-- Mission Control / Task View -->
-      <div id="task-view" class="task-view hidden" role="dialog" aria-modal="true" aria-label="Mission Control — Cửa sổ đang mở">
+      <!-- Enhanced Alt+Tab / Mission Control Window Switcher (Filter + 1-9 Jump + Del Close) -->
+      <div id="task-view" class="task-view hidden" role="dialog" aria-modal="true" aria-label="Chuyển đổi cửa sổ (Alt+Tab)">
         <div class="task-view-header">
-          <h2>Mission Control — Cửa sổ đang mở</h2>
+          <h2>Đa nhiệm & Chuyển cửa sổ</h2>
+          <input type="search" id="tv-filter-input" class="input tv-filter-input" placeholder="Gõ để lọc, bấm số 1–9 để chuyển nhanh, bấm Del để đóng..." autocomplete="off">
           <div class="task-view-actions">
             <button type="button" class="btn btn-ghost" id="btn-close-all-windows">Đóng tất cả</button>
             <button type="button" class="btn btn-primary" id="btn-close-task-view">Quay lại</button>
@@ -193,11 +200,11 @@
         <div id="task-view-grid" class="task-view-grid"></div>
       </div>
 
-      <!-- Start Menu (for optional Windows 11 mode) -->
+      <!-- Start Menu (with Smooth Pro App Folders, Pinned & Recent Files) -->
       <aside id="start-menu" class="flyout start-menu hidden" role="dialog" aria-label="Menu Bắt đầu">
         <div class="start-search-wrap">
           <span class="start-search-icon" id="start-search-icon"></span>
-          <input type="search" id="start-search" class="start-search" placeholder="Tìm ứng dụng, tệp, cài đặt..." autocomplete="off">
+          <input type="search" id="start-search" class="start-search" placeholder="Tìm ứng dụng, tệp, cài đặt hoặc gõ timer 10, yt..." autocomplete="off">
         </div>
         <div class="start-cat-tabs" id="start-cat-tabs"></div>
         <div class="start-section-title" id="start-apps-heading">Tất cả ứng dụng</div>
@@ -222,53 +229,38 @@
         </div>
       </aside>
 
-      <!-- Control Center / Quick Settings -->
-      <aside id="quick-settings" class="flyout quick-settings hidden" role="dialog" aria-label="Trung tâm điều khiển">
-        <div class="qs-tiles">
-          <button type="button" class="qs-tile active" id="qs-wifi">
-            <span class="qs-tile-icon" id="qs-wifi-icon"></span>
-            <span class="qs-tile-label" id="qs-wifi-label">Wi-Fi Đã kết nối</span>
-          </button>
-          <button type="button" class="qs-tile active" id="qs-theme">
-            <span class="qs-tile-icon" id="qs-theme-icon"></span>
-            <span class="qs-tile-label" id="qs-theme-label">Giao diện tối</span>
-          </button>
-          <button type="button" class="qs-tile active" id="qs-layout">
-            <span class="qs-tile-icon" id="qs-layout-icon"></span>
-            <span class="qs-tile-label" id="qs-layout-label">Kiểu macOS</span>
-          </button>
-          <button type="button" class="qs-tile active" id="qs-widgets">
-            <span class="qs-tile-icon" id="qs-widgets-icon"></span>
-            <span class="qs-tile-label">Widgets nền</span>
-          </button>
-          <button type="button" class="qs-tile" id="qs-fullscreen">
-            <span class="qs-tile-icon" id="qs-fs-icon"></span>
-            <span class="qs-tile-label">Toàn màn hình</span>
-          </button>
-          <button type="button" class="qs-tile active" id="qs-sound">
-            <span class="qs-tile-icon" id="qs-sound-icon"></span>
-            <span class="qs-tile-label">Âm thanh Mac</span>
-          </button>
-        </div>
-        <div class="qs-sliders">
-          <label class="qs-slider-row">
-            <span class="qs-slider-icon" id="qs-bright-icon"></span>
-            <input type="range" id="qs-brightness" min="35" max="100" value="100" aria-label="Độ sáng màn hình">
-            <span class="qs-slider-val" id="qs-bright-val">100%</span>
-          </label>
-          <label class="qs-slider-row">
-            <span class="qs-slider-icon" id="qs-vol-icon"></span>
-            <input type="range" id="qs-volume" min="0" max="100" value="65" aria-label="Âm lượng hệ thống">
-            <span class="qs-slider-val" id="qs-vol-val">65%</span>
-          </label>
-        </div>
-        <div class="qs-footer">
-          <span id="qs-battery-info" class="qs-meta">Pin Mac: 100%</span>
-          <button type="button" class="btn btn-ghost btn-sm" id="qs-open-settings">Cài đặt hệ thống...</button>
-        </div>
+      <!-- Vietnamese Smooth Pro Quick Settings Panel -->
+      <aside id="quick-settings" class="flyout quick-settings hidden" role="dialog" aria-label="Bảng cài đặt nhanh tiếng Việt">
+        <span id="qs-battery-info" class="hidden">Pin: 100%</span>
+        <div id="qs-smooth-root" class="qs-smooth-root"></div>
       </aside>
 
-      <!-- Calendar Popup -->
+      <!-- Smooth Pro Vietnamese Home Panel (Music + Focus Timer + Stash/Todo/Notif + Calendar & Lunar) -->
+      <aside id="smooth-home-panel" class="flyout smooth-home-panel hidden" role="dialog" aria-label="Bảng Home tiếng Việt Smooth Pro"></aside>
+
+      <!-- Smooth Pro AI Plan Limits Panel (Antigravity, Claude Code, Codex, Custom JSON) -->
+      <aside id="smooth-ai-panel" class="flyout smooth-ai-panel hidden" role="dialog" aria-label="Bảng hạn mức AI còn lại"></aside>
+
+      <!-- Smooth Pro Detailed Resources Panel (Per-App CPU, RAM, GPU, Disk, Network) -->
+      <aside id="smooth-resources-panel" class="flyout smooth-resources-panel hidden" role="dialog" aria-label="Biểu đồ CPU, RAM, GPU chi tiết"></aside>
+
+      <!-- Smooth Pro Bluetooth Devices Panel (Connected, Paired & Battery Rings) -->
+      <aside id="smooth-bt-panel" class="flyout smooth-bt-panel hidden" role="dialog" aria-label="Danh sách thiết bị Bluetooth"></aside>
+
+      <!-- Smooth Pro Weather Forecast Popover -->
+      <aside id="smooth-weather-panel" class="flyout smooth-weather-panel hidden" role="dialog" aria-label="Dự báo thời tiết chi tiết"></aside>
+
+      <!-- Smooth Pro Smart Clipboard History & Stash Modal (Alt+V / Ctrl+Shift+V) -->
+      <div id="smooth-clipboard-modal" class="spotlight-backdrop sp-clip-backdrop hidden" role="dialog" aria-modal="true" aria-label="Lịch sử Clipboard & Khay tạm">
+        <div class="sp-clip-box"></div>
+      </div>
+
+      <!-- Smooth Pro Interactive Color Picker Modal -->
+      <div id="smooth-colorpicker-modal" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-label="Bộ chọn màu Smooth Pro">
+        <div class="sp-cp-box"></div>
+      </div>
+
+      <!-- Calendar Popup (legacy quick fallback) -->
       <aside id="calendar-popup" class="flyout calendar-popup hidden" role="dialog" aria-label="Lịch và đồng hồ">
         <div class="cal-clock">
           <div class="cal-time" id="cal-time">00:00:00</div>
@@ -314,12 +306,15 @@
 
       <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-      <!-- macOS Floating Glass Dock (or Windows 11 Taskbar) -->
+      <!-- Smooth Pro Floating Glass Islands Bar (active in data-layout="smoothpro") -->
+      <nav id="smooth-bar" class="smooth-bar" aria-label="Thanh đảo kính Smooth Pro"></nav>
+
+      <!-- macOS Floating Glass Dock / Windows 11 Taskbar -->
       <nav id="taskbar" class="taskbar" aria-label="Thanh Dock ứng dụng">
         <div class="tb-left">
-          <button type="button" class="tb-btn tb-start" id="btn-start" title="Menu Bắt đầu" aria-label="Menu Bắt đầu" aria-expanded="false"></button>
+          <button type="button" class="tb-btn tb-start" id="btn-start" title="Menu Bắt đầu (Chuột phải: Win+X)" aria-label="Menu Bắt đầu" aria-expanded="false"></button>
           <button type="button" class="tb-btn" id="btn-search-tb" title="Spotlight (Ctrl+K)" aria-label="Spotlight"></button>
-          <button type="button" class="tb-btn" id="btn-task-view" title="Mission Control" aria-label="Mission Control"></button>
+          <button type="button" class="tb-btn" id="btn-task-view" title="Chuyển cửa sổ (Alt+Tab)" aria-label="Chuyển cửa sổ"></button>
         </div>
         <div class="tb-apps" id="tb-apps" role="list" aria-label="Ứng dụng trên Dock"></div>
         <div class="tb-tray">
@@ -333,7 +328,7 @@
           </button>
           <button type="button" class="tb-clock-btn" id="btn-clock" title="Xem lịch" aria-label="Đồng hồ và lịch">
             <span id="tb-time">00:00</span>
-            <span id="tb-date">28/12/2026</span>
+            <span id="tb-date">30/12/2026</span>
           </button>
           <button type="button" class="tb-show-desktop" id="btn-show-desktop" title="Hiện màn hình chính" aria-label="Hiện màn hình chính"></button>
         </div>
@@ -351,7 +346,7 @@
   <!-- Virtual MacBook Force-Touch Trackpad (native touch scale, sits over bottom corner) -->
   <div id="virtual-trackpad" class="virtual-trackpad hidden" role="region" aria-label="Bàn rê chuột ảo Trackpad">
     <div class="vt-head">
-      <span>Trackpad MacBook (Chạm để click • Vuốt để di chuột)</span>
+      <span>Trackpad (Chạm click • Vuốt di chuột)</span>
       <button type="button" class="icon-btn" id="vt-close" aria-label="Ẩn Trackpad">×</button>
     </div>
     <div class="vt-pad" id="vt-pad"></div>
@@ -364,19 +359,21 @@
     </div>
   </div>
 
-  <!-- Compact MacBook Hardware Helper Bar (visible on phones/tablets below scaled MacBook display) -->
-  <div id="pc-bar" class="pc-bar" role="toolbar" aria-label="Điều khiển màn hình PC MacBook">
-    <button type="button" class="pc-bar-btn pc-bar-accent" id="pc-btn-skills" title="Kích hoạt nhanh Skill (Alt+S)"><span id="pc-ico-skills"></span><span>Skill</span></button>
-    <button type="button" class="pc-bar-btn" id="pc-btn-trackpad"><span id="pc-ico-cursor"></span><span>Trackpad</span></button>
-    <button type="button" class="pc-bar-btn active" id="pc-btn-mode"><span>PC 1280px</span></button>
-    <button type="button" class="pc-bar-btn" id="pc-btn-zoom"><span>Phóng to</span></button>
+  <!-- Compact Mobile PC Hardware Helper Bar -->
+  <div id="pc-bar" class="pc-bar" role="toolbar" aria-label="Điều khiển màn hình PC">
+    <button type="button" class="pc-bar-btn pc-bar-accent" id="pc-btn-home" title="Bảng Home Smooth Pro"><span id="pc-ico-home"></span><span>Home</span></button>
+    <button type="button" class="pc-bar-btn" id="pc-btn-clip" title="Lịch sử Clipboard (Alt+V)"><span id="pc-ico-clip"></span><span>Clip</span></button>
+    <button type="button" class="pc-bar-btn" id="pc-btn-skills" title="Kích hoạt nhanh Skill (Alt+S)"><span id="pc-ico-skills"></span><span>Skill</span></button>
+    <button type="button" class="pc-bar-btn" id="pc-btn-trackpad"><span id="pc-ico-cursor"></span><span>Chuột</span></button>
+    <button type="button" class="pc-bar-btn active" id="pc-btn-mode"><span>PC 1280</span></button>
+    <button type="button" class="pc-bar-btn" id="pc-btn-zoom"><span>Zoom</span></button>
     <button type="button" class="pc-bar-btn" id="pc-btn-fs"><span>Full</span></button>
   </div>
 
   <noscript>
     <div style="padding:2rem;color:#f8fafc;background:#000;font-family:sans-serif;text-align:center;">
-      <h1>macOS Nova cần bật JavaScript</h1>
-      <p>Vui lòng bật JavaScript trên trình duyệt để khởi động máy tính Mac ảo.</p>
+      <h1>macOS Nova Smooth Pro cần bật JavaScript</h1>
+      <p>Vui lòng bật JavaScript trên trình duyệt để khởi động máy tính ảo.</p>
     </div>
   </noscript>
 
