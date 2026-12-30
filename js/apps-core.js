@@ -3,7 +3,7 @@
 import {
   h, iconEl, appIconEl, formatBytes, formatDateTime,
   getExt, isImageFile, renderMarkdownSafe, runSandboxedJS
-} from './utils.js?v=6.5';
+} from './utils.js?v=6.6';
 import { normalizePath, splitPath } from './vfs.js';
 import { ShellSession } from './shell.js';
 import { runPythonWasm } from './apps-pro.js';
@@ -12,7 +12,7 @@ import { openQuickLook } from './apps-essential.js';
 import {
   searchWebResultsLive, searchYouTubeLive,
   fetchWebPageHtml, fetchWebPageReader
-} from './web-search.js?v=6.5';
+} from './web-search.js?v=6.6';
 
 export const APP_CATALOG = [
   { id: 'antigravity', name: 'Antigravity', icon: 'sparkles', category: 'Trí tuệ AI', pinned: true, desktop: true },
@@ -24,9 +24,18 @@ export const APP_CATALOG = [
   { id: 'browser', name: 'Chrome', icon: 'globe', category: 'Google', pinned: true, desktop: true },
   { id: 'youtube', name: 'YouTube', icon: 'play', category: 'Google', pinned: true, desktop: true },
   { id: 'gdrive', name: 'Google Drive', icon: 'cloud', category: 'Google', pinned: true, desktop: true },
+  { id: 'gmail', name: 'Gmail', icon: 'doc', category: 'Google', pinned: false, desktop: true },
   { id: 'gtranslate', name: 'Google Dịch', icon: 'globe', category: 'Google', pinned: false, desktop: true },
   { id: 'gmaps', name: 'Google Maps', icon: 'globe', category: 'Google', pinned: false, desktop: true },
-  { id: 'gmail', name: 'Gmail', icon: 'globe', category: 'Google', pinned: false, desktop: true },
+  { id: 'gdocs', name: 'Google Docs', icon: 'doc', category: 'Google', pinned: false, desktop: true },
+  { id: 'gsheets', name: 'Google Sheets', icon: 'table', category: 'Google', pinned: false, desktop: true },
+  { id: 'gslides', name: 'Google Slides', icon: 'slide', category: 'Google', pinned: false, desktop: true },
+  { id: 'gphotos', name: 'Google Photos', icon: 'image', category: 'Google', pinned: false, desktop: true },
+  { id: 'gcalendar', name: 'Google Lịch', icon: 'calendar', category: 'Google', pinned: false, desktop: true },
+  { id: 'gkeep', name: 'Google Keep', icon: 'note', category: 'Google', pinned: false, desktop: true },
+  { id: 'gmeet', name: 'Google Meet', icon: 'camera', category: 'Google', pinned: false, desktop: true },
+  { id: 'gforms', name: 'Google Forms', icon: 'doc', category: 'Google', pinned: false, desktop: true },
+  { id: 'gnotebook', name: 'NotebookLM', icon: 'sparkles', category: 'Google', pinned: false, desktop: true },
   { id: 'explorer', name: 'File Explorer', icon: 'folder', category: 'Hệ thống', pinned: true, desktop: true },
   { id: 'filereader', name: 'Đọc Tệp Pro', icon: 'bookOpen', category: 'Văn phòng', pinned: true, desktop: true },
   { id: 'word', name: 'Word (Pages)', icon: 'doc', category: 'Văn phòng', pinned: false, desktop: false },

@@ -273,7 +273,7 @@ const strokeSet = new Set(STROKE_ICON_KEYS);
 const jsFiles = [
   'js/main.js', 'js/wm.js', 'js/trackpad.js', 'js/apps-core.js', 'js/apps-office.js',
   'js/apps-media.js', 'js/apps-tools.js', 'js/apps-pro.js', 'js/apps-essential.js',
-  'js/apps-antigravity.js', 'js/apps-google.js', 'js/web-search.js', 'js/dynamic-island.js',
+  'js/apps-antigravity.js', 'js/apps-google.js', 'js/apps-google-more.js', 'js/web-search.js', 'js/dynamic-island.js',
   'js/file-codecs.js', 'js/skills-hub.js', 'js/smooth-core.js', 'js/smooth-ui.js'
 ];
 const allJs = jsFiles.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
@@ -281,10 +281,15 @@ const usedStroke = [...allJs.matchAll(/iconEl\(["']([^"']+)["']/g)].map((m) => m
 const missingStroke = [...new Set(usedStroke.filter((k) => !strokeSet.has(k)))];
 assert.deepEqual(missingStroke, [], `Missing stroke icons: ${missingStroke.join(', ')}`);
 
-const appIds = [...fs.readFileSync('js/apps-core.js', 'utf8').matchAll(/\{\s*id:\s*'([a-z]+)'/g)].map((m) => m[1]);
-assert.equal(appIds.length, 39, 'Expected 39 apps in APP_CATALOG');
+const coreCatalogSrc = fs.readFileSync('js/apps-core.js', 'utf8');
+const appIds = [...coreCatalogSrc.matchAll(/\{\s*id:\s*'([a-z]+)'/g)].map((m) => m[1]);
+assert.equal(appIds.length, 48, 'Expected 48 apps in APP_CATALOG');
 for (const id of appIds) {
   assert.ok(APP_ICON_KEYS.includes(id), `Missing rich color icon for app: ${id}`);
+}
+for (const gId of ['browser', 'youtube', 'gdrive', 'gmail', 'gtranslate', 'gmaps', 'gemini', 'gdocs', 'gsheets', 'gslides', 'gphotos', 'gcalendar', 'gkeep', 'gmeet', 'gforms', 'gnotebook']) {
+  const rx = new RegExp(`id:\\s*'${gId}'[^}]+desktop:\\s*true`);
+  assert.ok(rx.test(coreCatalogSrc), `Google service ${gId} must be shown on Desktop home screen (desktop: true)`);
 }
 assert.ok(smoothUiJs.includes('SmoothProController'));
 

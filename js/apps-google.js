@@ -8,10 +8,10 @@
 
 import {
   h, iconEl, appIconEl, formatBytes, formatDateTime, getExt, isImageFile
-} from './utils.js?v=6.5';
-import { normalizePath, splitPath } from './vfs.js?v=6.5';
-import { guessMime, isBinaryFileName } from './file-codecs.js?v=6.5';
-import { translateLive, searchYouTubeLive } from './web-search.js?v=6.5';
+} from './utils.js?v=6.6';
+import { normalizePath, splitPath } from './vfs.js?v=6.6';
+import { guessMime, isBinaryFileName } from './file-codecs.js?v=6.6';
+import { translateLive, searchYouTubeLive } from './web-search.js?v=6.6';
 
 const YT_HIST_KEY = 'novaos_yt_history_v1';
 const GDRIVE_STARS_KEY = 'novaos_gdrive_stars_v1';
@@ -55,27 +55,27 @@ export function buildGoogleMapsEmbedUrl(query, zoom = 13, layer = 'road') {
   return `https://www.google.com/maps/embed?origin=mfe&pb=!1m3!2m1!1s${q}!6i${z}!3m1!1svi!5m1!1svi`;
 }
 
-// 16 Google Services Directory + Shared 9-Dots Google Waffle Switcher
+// 16 Complete Desktop-PC Google Services + Shared 9-Dots Google Waffle Switcher
 export const GOOGLE_SERVICES = [
-  { id: 'search', name: 'Tìm kiếm', desc: 'Google Chrome & Tìm kiếm', url: 'https://www.google.com/', localApp: 'browser', iconApp: 'browser', color: '#4285f4' },
-  { id: 'youtube', name: 'YouTube', desc: 'Xem & tìm video tự do', url: 'https://www.youtube.com/', localApp: 'youtube', iconApp: 'youtube', color: '#ff0000' },
+  { id: 'search', name: 'Chrome', desc: 'Google Chrome & Tìm kiếm Web thật', url: 'https://www.google.com/', localApp: 'browser', iconApp: 'browser', color: '#4285f4' },
+  { id: 'youtube', name: 'YouTube', desc: 'Xem & tìm video tự do PC', url: 'https://www.youtube.com/', localApp: 'youtube', iconApp: 'youtube', color: '#ff0000' },
   { id: 'drive', name: 'Drive', desc: 'Ổ đĩa lưu trữ 256MB bền vững', url: 'https://drive.google.com/', localApp: 'gdrive', iconApp: 'gdrive', color: '#1a73e8' },
-  { id: 'gmail', name: 'Gmail', desc: 'Hộp thư điện tử PC', url: 'https://mail.google.com/', localApp: 'gmail', iconApp: 'gmail', color: '#ea4335' },
-  { id: 'translate', name: 'Dịch', desc: 'Google Dịch sống + Giọng nói', url: 'https://translate.google.com/', localApp: 'gtranslate', iconApp: 'gtranslate', color: '#4285f4' },
+  { id: 'gmail', name: 'Gmail', desc: 'Hộp thư điện tử PC 3 cột', url: 'https://mail.google.com/', localApp: 'gmail', iconApp: 'gmail', color: '#ea4335' },
+  { id: 'translate', name: 'Dịch', desc: 'Google Dịch sống + Mic + Đọc', url: 'https://translate.google.com/', localApp: 'gtranslate', iconApp: 'gtranslate', color: '#4285f4' },
   { id: 'maps', name: 'Maps', desc: 'Bản đồ đường phố & Vệ tinh', url: 'https://maps.google.com/', localApp: 'gmaps', iconApp: 'gmaps', color: '#34a853' },
   { id: 'gemini', name: 'Gemini', desc: 'Trợ lý AI Google Gemini 2.5', url: 'https://gemini.google.com/', localApp: 'gemini', iconApp: 'gemini', color: '#818cf8' },
-  { id: 'docs', name: 'Tài liệu', desc: 'Soạn thảo Word / .DOCX', url: 'https://docs.google.com/', localApp: 'word', iconApp: 'word', color: '#2563eb' },
-  { id: 'sheets', name: 'Trang tính', desc: 'Bảng tính Excel / .XLSX', url: 'https://sheets.google.com/', localApp: 'sheet', iconApp: 'sheet', color: '#10b981' },
-  { id: 'slides', name: 'Trang trình bày', desc: 'Thuyết trình PowerPoint / .PPTX', url: 'https://slides.google.com/', localApp: 'keynote', iconApp: 'keynote', color: '#f59e0b' },
-  { id: 'photos', name: 'Photos', desc: 'Thư viện ảnh', url: 'https://photos.google.com/', localApp: 'viewer', iconApp: 'viewer', color: '#f43f5e' },
-  { id: 'calendar', name: 'Lịch', desc: 'Lịch biểu & nhắc việc', url: 'https://calendar.google.com/', localApp: 'calendar', iconApp: 'calendar', color: '#38bdf8' },
-  { id: 'keep', name: 'Keep', desc: 'Ghi chú nhanh', url: 'https://keep.google.com/', localApp: 'notes', iconApp: 'notes', color: '#eab308' },
-  { id: 'meet', name: 'Meet', desc: 'Họp video trực tuyến', url: 'https://meet.google.com/', color: '#0ea5e9' },
-  { id: 'forms', name: 'Biểu mẫu', desc: 'Tạo khảo sát Google Forms', url: 'https://forms.google.com/', color: '#8b5cf6' },
-  { id: 'notebooklm', name: 'NotebookLM', desc: 'AI nghiên cứu tài liệu', url: 'https://notebooklm.google.com/', color: '#6366f1' }
+  { id: 'docs', name: 'Tài liệu', desc: 'Google Docs soạn thảo & xuất .DOCX', url: 'https://docs.google.com/', localApp: 'gdocs', iconApp: 'gdocs', color: '#2563eb' },
+  { id: 'sheets', name: 'Trang tính', desc: 'Google Sheets công thức & xuất .XLSX', url: 'https://sheets.google.com/', localApp: 'gsheets', iconApp: 'gsheets', color: '#0f9d58' },
+  { id: 'slides', name: 'Trình bày', desc: 'Google Slides trình chiếu & .PPTX', url: 'https://slides.google.com/', localApp: 'gslides', iconApp: 'gslides', color: '#f4b400' },
+  { id: 'photos', name: 'Photos', desc: 'Thư viện ảnh Google Photos PC', url: 'https://photos.google.com/', localApp: 'gphotos', iconApp: 'gphotos', color: '#ea4335' },
+  { id: 'calendar', name: 'Lịch', desc: 'Google Lịch quản lý sự kiện', url: 'https://calendar.google.com/', localApp: 'gcalendar', iconApp: 'gcalendar', color: '#4285f4' },
+  { id: 'keep', name: 'Keep', desc: 'Google Keep ghi chú & checklist màu', url: 'https://keep.google.com/', localApp: 'gkeep', iconApp: 'gkeep', color: '#fbbc05' },
+  { id: 'meet', name: 'Meet', desc: 'Google Meet họp video Camera & Mic', url: 'https://meet.google.com/', localApp: 'gmeet', iconApp: 'gmeet', color: '#00897b' },
+  { id: 'forms', name: 'Biểu mẫu', desc: 'Google Forms tạo khảo sát & tổng hợp', url: 'https://forms.google.com/', localApp: 'gforms', iconApp: 'gforms', color: '#673ab7' },
+  { id: 'notebooklm', name: 'NotebookLM', desc: 'AI phân tích nguồn tài liệu & Audio', url: 'https://notebooklm.google.com/', localApp: 'gnotebook', iconApp: 'gnotebook', color: '#6366f1' }
 ];
 
-function createGoogleWaffle(os) {
+export function createGoogleWaffle(os) {
   const wrap = h('div', { class: 'gwaffle-wrap' });
   const pop = h('div', { class: 'gwaffle-pop hidden' },
     h('div', { class: 'gwaffle-grid' },
@@ -1285,9 +1285,9 @@ function openDesktopGoogleDrive(os) {
           catch (err) { os.toast(err.message, 'error'); }
         }
       },
-      { label: 'Google Tài liệu (Word .DOCX)', ico: 'doc', fn: () => os.openApp('word') },
-      { label: 'Google Trang tính (Excel .XLSX)', ico: 'table', fn: () => os.openApp('sheet') },
-      { label: 'Google Trang trình bày (Slide .PPTX)', ico: 'slide', fn: () => os.openApp('keynote') }
+      { label: 'Google Tài liệu (Docs)', ico: 'doc', fn: () => os.openApp('gdocs') },
+      { label: 'Google Trang tính (Sheets)', ico: 'table', fn: () => os.openApp('gsheets') },
+      { label: 'Google Trang trình bày (Slides)', ico: 'slide', fn: () => os.openApp('gslides') }
     ];
     for (const a of actions) {
       newMenu.appendChild(h('button', {

@@ -4,14 +4,14 @@
 // - 1-Tap Puter.js v2 Cloud AI (Unlocks REAL ChatGPT GPT-4o, DeepSeek V3/R1, Claude Sonnet 4, Gemini 2.5, Grok 3 in 1 tap!)
 // - Voice Input (Mic) + Read Aloud (TTS) + Real Windows 11 Workspace Tools
 
-import { h, iconEl, appIconEl, renderMarkdownSafe, formatTime, evalMath } from './utils.js?v=6.5';
-import { splitPath } from './vfs.js?v=6.5';
-import { routeSkillQuery, SKILLS_AGENTS_CATALOG, activateSkill } from './skills-hub.js?v=6.5';
-import { buildPptx, buildDocx, buildXlsx, uint8ToDataUrl, guessMime } from './file-codecs.js?v=6.5';
-import { ShellSession } from './shell.js?v=6.5';
+import { h, iconEl, appIconEl, renderMarkdownSafe, formatTime, evalMath } from './utils.js?v=6.6';
+import { splitPath } from './vfs.js?v=6.6';
+import { routeSkillQuery, SKILLS_AGENTS_CATALOG, activateSkill } from './skills-hub.js?v=6.6';
+import { buildPptx, buildDocx, buildXlsx, uint8ToDataUrl, guessMime } from './file-codecs.js?v=6.6';
+import { ShellSession } from './shell.js?v=6.6';
 import {
   callPuterAI, listPuterModels, isPuterSignedIn, signInPuter, loadPuterAI, translateLive
-} from './web-search.js?v=6.5';
+} from './web-search.js?v=6.6';
 
 export const AGY_CHAT_KEY = 'novaos_agy_chat_v4';
 export const AGY_CFG_KEY = 'novaos_agy_cfg_v3';

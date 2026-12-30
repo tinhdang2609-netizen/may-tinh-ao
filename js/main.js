@@ -2,34 +2,38 @@
 // IndexedDB 256MB Persistence, Session Auto-Restore, Google Chrome Live Search,
 // Universal File Reader, Code Studio Pro, Antigravity All-in-One AI, EXE/DOSBox x86, 29 Apps & 40 Skills
 
-import { VirtualFS, normalizePath } from './vfs.js?v=6.5';
-import { WindowManager } from './wm.js?v=6.5';
-import { StageScaler, VirtualTrackpad } from './trackpad.js?v=6.5';
+import { VirtualFS, normalizePath } from './vfs.js?v=6.6';
+import { WindowManager } from './wm.js?v=6.6';
+import { StageScaler, VirtualTrackpad } from './trackpad.js?v=6.6';
 import {
   h, iconEl, appIconEl, getExt, isImageFile, isAudioFile, playTone, sha256Hex,
   formatTime, formatBytes, evalMath, WALLPAPERS
-} from './utils.js?v=6.5';
-import { APP_CATALOG, openExplorer, openTerminal, openEditor, openBrowser } from './apps-core.js?v=6.5';
-import { openWord, openSheet, openCalendarApp, openToolbox } from './apps-office.js?v=6.5';
-import { openMusic, openCamera, openWeather, openArcade, fetchLiveWeather, weatherCodeText } from './apps-media.js?v=6.5';
-import { openCalculator, openPaint, openNotes, openTaskManager, openViewer, openSettings } from './apps-tools.js?v=6.5';
-import { openLinuxVM, openKeynote, openAppStore, openPomodoro, openKanban, openTyping, openDiff } from './apps-pro.js?v=6.5';
-import { openFileReader, openExeRunner, loadCustomApps, saveCustomApps, launchCustomApp, CUSTOM_APPS_KEY } from './apps-essential.js?v=6.5';
-import { openAntigravity, openAiApp, AGY_CHAT_KEY, AGY_CFG_KEY } from './apps-antigravity.js?v=6.5';
-import { openYouTube, openGoogleTranslate, openGoogleMaps, openGoogleDriveHub } from './apps-google.js?v=6.5';
-import { DynamicIslandController, ISLAND_SHELF_KEY } from './dynamic-island.js?v=6.5';
-import { isBinaryFileName, guessMime } from './file-codecs.js?v=6.5';
+} from './utils.js?v=6.6';
+import { APP_CATALOG, openExplorer, openTerminal, openEditor, openBrowser } from './apps-core.js?v=6.6';
+import { openWord, openSheet, openCalendarApp, openToolbox } from './apps-office.js?v=6.6';
+import { openMusic, openCamera, openWeather, openArcade, fetchLiveWeather, weatherCodeText } from './apps-media.js?v=6.6';
+import { openCalculator, openPaint, openNotes, openTaskManager, openViewer, openSettings } from './apps-tools.js?v=6.6';
+import { openLinuxVM, openKeynote, openAppStore, openPomodoro, openKanban, openTyping, openDiff } from './apps-pro.js?v=6.6';
+import { openFileReader, openExeRunner, loadCustomApps, saveCustomApps, launchCustomApp, CUSTOM_APPS_KEY } from './apps-essential.js?v=6.6';
+import { openAntigravity, openAiApp, AGY_CHAT_KEY, AGY_CFG_KEY } from './apps-antigravity.js?v=6.6';
+import { openYouTube, openGoogleTranslate, openGoogleMaps, openGoogleDriveHub } from './apps-google.js?v=6.6';
+import {
+  openGoogleDocs, openGoogleSheets, openGoogleSlides, openGooglePhotos,
+  openGoogleCalendar, openGoogleKeep, openGoogleMeet, openGoogleForms, openGoogleNotebookLM
+} from './apps-google-more.js?v=6.6';
+import { DynamicIslandController, ISLAND_SHELF_KEY } from './dynamic-island.js?v=6.6';
+import { isBinaryFileName, guessMime } from './file-codecs.js?v=6.6';
 import {
   openSkillHub, openLiveWebApp, routeSkillQuery,
   SKILLS_AGENTS_CATALOG, LIVE_WEB_APPS, PINNED_SKILLS_KEY,
   getPinnedSkills, togglePinnedSkill, activateSkill
-} from './skills-hub.js?v=6.5';
-import { SmoothProController } from './smooth-ui.js?v=6.5';
+} from './skills-hub.js?v=6.6';
+import { SmoothProController } from './smooth-ui.js?v=6.6';
 import {
   DEFAULT_ISLANDS, WALLPAPER_ACCENT_MAP, START_FOLDERS_KEY,
   CLIPBOARD_KEY, AI_QUOTA_KEY, BT_DEVICES_KEY, HOME_TODOS_KEY,
   parseTimerDuration
-} from './smooth-core.js?v=6.5';
+} from './smooth-core.js?v=6.6';
 
 const SETTINGS_KEY = 'novaos_settings_v3';
 const STICKY_KEY = 'novaos_sticky_v1';
@@ -159,6 +163,15 @@ class NovaOS {
       gtranslate: (opts) => openGoogleTranslate(this, opts),
       gmaps: (opts) => openGoogleMaps(this, opts),
       gmail: () => openGoogleDriveHub(this, 'gmail'),
+      gdocs: () => openGoogleDocs(this),
+      gsheets: () => openGoogleSheets(this),
+      gslides: () => openGoogleSlides(this),
+      gphotos: () => openGooglePhotos(this),
+      gcalendar: () => openGoogleCalendar(this),
+      gkeep: () => openGoogleKeep(this),
+      gmeet: () => openGoogleMeet(this),
+      gforms: () => openGoogleForms(this),
+      gnotebook: () => openGoogleNotebookLM(this),
       explorer: (opts) => openExplorer(this, opts),
       filereader: (opts) => openFileReader(this, opts),
       exerunner: (opts) => openExeRunner(this, opts),

@@ -487,6 +487,79 @@ const APP_ICON_SVGS = {
     <path d="M32 23l6-4.5V15a3 3 0 0 0-4.8-2.4L32 13.5V23Z" fill="#fbbc05"/>
   </svg>`,
 
+  gdocs: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="#ffffff"/>
+    <path d="M14 9h14l8 8v21a2 2 0 0 1-2 2H14a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2Z" fill="#4285f4"/>
+    <path d="M28 9v8h8l-8-8Z" fill="#1967d2"/>
+    <path d="M17 22h14M17 27h14M17 32h9" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+  </svg>`,
+
+  gsheets: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="#ffffff"/>
+    <path d="M14 9h14l8 8v21a2 2 0 0 1-2 2H14a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2Z" fill="#0f9d58"/>
+    <path d="M28 9v8h8l-8-8Z" fill="#0b8043"/>
+    <rect x="17" y="21" width="14" height="12" rx="1.5" stroke="#ffffff" stroke-width="2"/>
+    <path d="M17 25h14M17 29h14M23 21v12" stroke="#ffffff" stroke-width="1.8"/>
+  </svg>`,
+
+  gslides: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="#ffffff"/>
+    <path d="M14 9h14l8 8v21a2 2 0 0 1-2 2H14a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2Z" fill="#f4b400"/>
+    <path d="M28 9v8h8l-8-8Z" fill="#e37400"/>
+    <rect x="16.5" y="21" width="15" height="11" rx="1.8" fill="#ffffff"/>
+    <rect x="19" y="23.5" width="10" height="6" rx="1" fill="#f4b400"/>
+  </svg>`,
+
+  gphotos: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="#ffffff"/>
+    <path d="M24 24h-12a6 6 0 0 1 6-6h6v6Z" fill="#fbbc05"/>
+    <path d="M24 24V12a6 6 0 0 1 6 6v6h-6Z" fill="#ea4335"/>
+    <path d="M24 24h12a6 6 0 0 1-6 6h-6v-6Z" fill="#4285f4"/>
+    <path d="M24 24v12a6 6 0 0 1-6-6v-6h6Z" fill="#34a853"/>
+  </svg>`,
+
+  gcalendar: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="#ffffff"/>
+    <rect x="10" y="10" width="28" height="28" rx="5" fill="#ffffff" stroke="#4285f4" stroke-width="3.2"/>
+    <path d="M10 15a5 5 0 0 1 5-5h18a5 5 0 0 1 5 5v3H10v-3Z" fill="#4285f4"/>
+    <path d="M31 38h2a5 5 0 0 0 5-5v-2h-7v7Z" fill="#ea4335"/>
+    <path d="M10 31v2a5 5 0 0 0 5 5h16v-4H14v-3h-4Z" fill="#34a853"/>
+    <path d="M34 18h4v13h-4V18Z" fill="#fbbc05"/>
+    <text x="23" y="31" text-anchor="middle" fill="#1a73e8" font-family="sans-serif" font-size="13.5" font-weight="800">31</text>
+  </svg>`,
+
+  gkeep: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="#fbbc05"/>
+    <path d="M24 12a9 9 0 0 0-5.4 16.2c.9.7 1.4 1.7 1.4 2.8v1h8v-1c0-1.1.5-2.1 1.4-2.8A9 9 0 0 0 24 12Z" fill="#ffffff"/>
+    <rect x="20" y="34" width="8" height="3" rx="1.5" fill="#ffffff"/>
+  </svg>`,
+
+  gmeet: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="#ffffff"/>
+    <path d="M11 17a3 3 0 0 1 3-3h14v10H11V17Z" fill="#4285f4"/>
+    <path d="M11 24h17v10H14a3 3 0 0 1-3-3v-7Z" fill="#34a853"/>
+    <path d="M28 14h3a3 3 0 0 1 3 3v7h-6V14Z" fill="#fbbc05"/>
+    <path d="M28 24h6v7a3 3 0 0 1-3 3h-3V24Z" fill="#0f9d58"/>
+    <path d="M34 20.5l6.5-5v17l-6.5-5v-7Z" fill="#ea4335"/>
+  </svg>`,
+
+  gforms: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="#ffffff"/>
+    <path d="M14 9h14l8 8v21a2 2 0 0 1-2 2H14a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2Z" fill="#673ab7"/>
+    <path d="M28 9v8h8l-8-8Z" fill="#4527a0"/>
+    <circle cx="17.5" cy="22.5" r="1.6" fill="#ffffff"/><path d="M21.5 22.5h9.5" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="17.5" cy="28" r="1.6" fill="#ffffff"/><path d="M21.5 28h9.5" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="17.5" cy="33.5" r="1.6" fill="#ffffff"/><path d="M21.5 33.5h7" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+  </svg>`,
+
+  gnotebook: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="#1e1b4b"/>
+    <path d="M11 31c0-9.4 7.6-17 17-17 5 0 9.5 2.2 12.6 5.6" stroke="#818cf8" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M16 31c0-6.6 5.4-12 12-12 3.8 0 7.2 1.8 9.4 4.5" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M21 31c0-3.9 3.1-7 7-7 2.4 0 4.5 1.2 5.8 3" stroke="#e0e7ff" stroke-width="3.2" stroke-linecap="round"/>
+    <circle cx="28" cy="31" r="2.8" fill="#ffffff"/>
+  </svg>`,
+
   trash: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
     <path d="M10 14h28l-3 26a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4l-3-26Z" fill="#64748b"/>
     <path d="M8 12h32" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/>
