@@ -1004,8 +1004,12 @@ export function openEditor(os, opts = {}) {
 // 4. GOOGLE CHROME (MULTI-TAB + LIVE WEB SEARCH + WIKI READER + AI HANDOFF)
 // ============================================================================
 export function openBrowser(os, opts = {}) {
+  const GOOGLE_HOME_URL = 'https://www.google.com/webhp?igu=1&hl=vi';
+  const googleSearchUrl = (q) => `https://www.google.com/search?igu=1&hl=vi&q=${encodeURIComponent(q)}`;
+
   const bookmarks = [
-    { label: 'Tab mới', url: 'nova://home' },
+    { label: 'Google', url: GOOGLE_HOME_URL },
+    { label: 'Lối tắt Chrome', url: 'nova://home' },
     { label: 'Bing Tìm kiếm', url: 'https://www.bing.com/?setlang=vi' },
     { label: 'Wikipedia VI', url: 'nova://wiki/vi/Vi%E1%BB%87t%20Nam' },
     { label: 'Web nội bộ', url: 'file:///Projects/trang_mau.html' },
@@ -1024,18 +1028,39 @@ export function openBrowser(os, opts = {}) {
   const urlInput = h('input', {
     type: 'text',
     class: 'input browser-url chrome-omnibox',
-    placeholder: 'Tìm kiếm trên Google Chrome hoặc nhập địa chỉ web (URL)...',
-    'aria-label': 'Thanh tìm kiếm Chrome'
+    placeholder: 'Tìm kiếm trực tiếp trên Google hoặc nhập URL (https://...)...',
+    'aria-label': 'Thanh tìm kiếm Google Chrome'
   });
   const noticeBar = h('div', { class: 'browser-notice hidden' });
   const viewport = h('div', { class: 'browser-viewport' });
 
+  function ensureGoogleEmbeddable(urlStr) {
+    try {
+      const u = new URL(urlStr);
+      if (/^(www\.)?google\.(com|com\.vn|vn)$/i.test(u.hostname)) {
+        if (u.pathname === '/' || u.pathname === '/webhp') {
+          u.pathname = '/webhp';
+          u.searchParams.set('igu', '1');
+          if (!u.searchParams.get('hl')) u.searchParams.set('hl', 'vi');
+          return u.toString();
+        }
+        if (u.pathname === '/search') {
+          u.searchParams.set('igu', '1');
+          if (!u.searchParams.get('hl')) u.searchParams.set('hl', 'vi');
+          return u.toString();
+        }
+      }
+    } catch { /* ignore */ }
+    return urlStr;
+  }
+
   function normalizeUrl(raw) {
     const s = String(raw || '').trim();
-    if (!s || s === 'nova://home' || s === 'chrome://newtab') return 'nova://home';
-    if (s.startsWith('nova://') || s.startsWith('file://') || /^https?:\/\//i.test(s)) return s;
-    if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/.*)?$/i.test(s)) return `https://${s}`;
-    return `nova://search?q=${encodeURIComponent(s)}&tab=bing`;
+    if (!s || s === 'chrome://newtab') return GOOGLE_HOME_URL;
+    if (s === 'nova://home' || s.startsWith('nova://') || s.startsWith('file://')) return s;
+    if (/^https?:\/\//i.test(s)) return ensureGoogleEmbeddable(s);
+    if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/.*)?$/i.test(s)) return ensureGoogleEmbeddable(`https://${s}`);
+    return googleSearchUrl(s);
   }
 
   function parseNovaUrl(url) {
@@ -1055,8 +1080,8 @@ export function openBrowser(os, opts = {}) {
   }
 
   const activeTab = () => tabs.find((t) => t.id === activeTabId) || tabs[0];
-  function createTab(initialUrl = 'nova://home') {
-    const tab = { id: tabSeq++, title: 'Tab mới', history: [normalizeUrl(initialUrl)], idx: 0 };
+  function createTab(initialUrl = GOOGLE_HOME_URL) {
+    const tab = { id: tabSeq++, title: 'Google', history: [normalizeUrl(initialUrl)], idx: 0 };
     tabs.push(tab); activeTabId = tab.id; renderAll();
   }
   function navigateTab(url, push = true) {
@@ -1335,9 +1360,22 @@ export function openBrowser(os, opts = {}) {
     const tab = activeTab(); if (!tab) return;
     const curUrl = tab.history[tab.idx];
     const parsedNova = curUrl.startsWith('nova://') ? parseNovaUrl(curUrl) : null;
-    urlInput.value = parsedNova?.kind === 'search' ? parsedNova.q : curUrl;
+    const isGoogleHome = curUrl.startsWith('https://www.google.com/webhp');
+    const googleQuery = (() => {
+      try {
+        const u = new URL(curUrl);
+        if (/^(www\.)?google\./i.test(u.hostname) && u.pathname === '/search') return u.searchParams.get('q') || '';
+      } catch { /* ignore */ }
+      return '';
+    })();
 
-    if (curUrl === 'nova://home') tab.title = 'Trang chủ';
+    urlInput.value = parsedNova?.kind === 'search'
+      ? parsedNova.q
+      : (isGoogleHome ? 'https://www.google.com' : (googleQuery || curUrl));
+
+    if (isGoogleHome) tab.title = 'Google';
+    else if (googleQuery) tab.title = `${googleQuery.slice(0, 18)} - Google`;
+    else if (curUrl === 'nova://home') tab.title = 'Lối tắt Chrome';
     else if (parsedNova?.kind === 'search') tab.title = `Tìm: ${parsedNova.q.slice(0, 18)}`;
     else if (parsedNova?.kind === 'wiki') tab.title = `Wiki: ${parsedNova.title.slice(0, 16)}`;
     else if (curUrl.startsWith('file://')) tab.title = splitPath(curUrl.slice(7)).name || 'Tệp nội bộ';
@@ -1362,7 +1400,7 @@ export function openBrowser(os, opts = {}) {
         }, iconEl('x', 12)) : null
       ));
     }
-    tabsBar.appendChild(h('button', { type: 'button', class: 'icon-btn browser-new-tab', title: 'Tab mới', onClick: () => createTab('nova://home') }, iconEl('plus', 15)));
+    tabsBar.appendChild(h('button', { type: 'button', class: 'icon-btn browser-new-tab', title: 'Tab mới (Google)', onClick: () => createTab(GOOGLE_HOME_URL) }, iconEl('plus', 15)));
 
     viewport.innerHTML = '';
     noticeBar.classList.add('hidden');
@@ -1380,14 +1418,18 @@ export function openBrowser(os, opts = {}) {
       } catch (err) { viewport.appendChild(h('div', { class: 'empty-state' }, iconEl('file', 32), h('p', null, err.message))); }
     } else {
       noticeBar.classList.remove('hidden');
+      const extUrl = isGoogleHome
+        ? 'https://www.google.com/'
+        : (googleQuery ? `https://www.google.com/search?q=${encodeURIComponent(googleQuery)}` : curUrl);
       noticeBar.append(
-        h('span', null, 'Nếu trang ngoài chặn nhúng (như Google/YouTube), bấm:'),
-        h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => navigateTab(`nova://search?q=${encodeURIComponent(curUrl.replace(/^https?:\/\//, ''))}&tab=bing`) }, iconEl('search', 13), 'Tìm bằng Chrome'),
-        h('a', { class: 'btn btn-primary btn-sm', href: curUrl, target: '_blank', rel: 'noopener noreferrer' }, iconEl('external', 13), 'Mở tab ngoài')
+        h('span', null, isGoogleHome || googleQuery ? 'Đang kết nối Google.com trực tiếp:' : 'Nếu trang ngoài chặn nhúng, bấm:'),
+        googleQuery ? h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => navigateTab(`nova://search?q=${encodeURIComponent(googleQuery)}&tab=all`) }, iconEl('bookOpen', 13), 'Xem Wiki/Code') : null,
+        googleQuery ? h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => os.openApp('antigravity', { prompt: googleQuery }) }, iconEl('sparkles', 13), 'Hỏi AI') : null,
+        h('a', { class: 'btn btn-primary btn-sm', href: extUrl, target: '_blank', rel: 'noopener noreferrer' }, iconEl('external', 13), 'Mở tab ngoài')
       );
       viewport.appendChild(h('iframe', {
         class: 'browser-iframe', src: curUrl,
-        sandbox: 'allow-scripts allow-forms allow-same-origin allow-popups',
+        sandbox: 'allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox',
         referrerpolicy: 'no-referrer', title: tab.title
       }));
     }
@@ -1399,13 +1441,13 @@ export function openBrowser(os, opts = {}) {
     h('button', { type: 'button', class: 'icon-btn', title: 'Lùi lại', onClick: () => { const t = activeTab(); if (t && t.idx > 0) { t.idx--; renderAll(); } } }, iconEl('chevLeft', 16)),
     h('button', { type: 'button', class: 'icon-btn', title: 'Tiến tới', onClick: () => { const t = activeTab(); if (t && t.idx < t.history.length - 1) { t.idx++; renderAll(); } } }, iconEl('chevRight', 16)),
     h('button', { type: 'button', class: 'icon-btn', title: 'Tải lại', onClick: () => renderAll() }, iconEl('refresh', 15)),
-    h('button', { type: 'button', class: 'icon-btn', title: 'Tab mới', onClick: () => navigateTab('nova://home') }, iconEl('home', 15)),
+    h('button', { type: 'button', class: 'icon-btn', title: 'Trang chủ Google.com', onClick: () => navigateTab(GOOGLE_HOME_URL) }, iconEl('home', 15)),
     urlInput,
-    h('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: () => navigateTab(urlInput.value) }, iconEl('search', 14), 'Tìm')
+    h('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: () => navigateTab(urlInput.value) }, iconEl('search', 14), 'Tìm Google')
   );
   const bmBar = h('div', { class: 'browser-bookmarks' }, ...bookmarks.map((b) => h('button', { type: 'button', class: 'browser-bm-btn', onClick: () => navigateTab(b.url) }, b.label)));
   const root = h('div', { class: 'app-browser' }, tabsBar, navBar, bmBar, noticeBar, viewport);
-  createTab(opts.url || 'nova://home');
+  createTab(opts.url || GOOGLE_HOME_URL);
 
   return os.wm.open({
     appId: 'browser',

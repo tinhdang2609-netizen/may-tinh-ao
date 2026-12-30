@@ -9,7 +9,7 @@ import {
   h, iconEl, appIconEl, getExt, isImageFile, isAudioFile, playTone, sha256Hex,
   formatTime, formatBytes, evalMath, WALLPAPERS
 } from './utils.js?v=6.0';
-import { APP_CATALOG, openExplorer, openTerminal, openEditor, openBrowser } from './apps-core.js?v=6.0';
+import { APP_CATALOG, openExplorer, openTerminal, openEditor, openBrowser } from './apps-core.js?v=6.1';
 import { openWord, openSheet, openCalendarApp, openToolbox } from './apps-office.js?v=6.0';
 import { openMusic, openCamera, openWeather, openArcade, fetchLiveWeather, weatherCodeText } from './apps-media.js?v=6.0';
 import { openCalculator, openPaint, openNotes, openTaskManager, openViewer, openSettings } from './apps-tools.js?v=6.0';

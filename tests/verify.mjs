@@ -358,7 +358,8 @@ assert.ok(smoothUiJs.includes('this._patchTelemetryInBar()'), 'SmoothUI must pat
 assert.ok(wmJs.includes('if (this.activePid === pid && !win.minimized) return;'), 'WM.focus must skip redundant emit');
 assert.ok(osCss.includes('.di-expanded-card.di-animate-in'), 'Dynamic Island CSS must animate only on explicit open class');
 assert.ok(osCss.includes('.win-controls { position: relative; z-index: 35;'), 'Window controls must sit above resize handles');
-assert.ok(coreJs.includes('nova://search?q='), 'Chrome must route searches to live nova://search');
+assert.ok(coreJs.includes("https://www.google.com/webhp?igu=1&hl=vi"), 'Chrome home must connect directly to Google.com');
+assert.ok(coreJs.includes("https://www.google.com/search?igu=1&hl=vi&q="), 'Chrome search must connect directly to Google Search');
 assert.ok(coreJs.includes("title: 'Google Chrome'"), 'Browser must be Google Chrome');
 assert.ok(mainJs.includes("layout: 'win11'"), 'Default OS layout must be Windows 11');
 const { AI_MODEL_GROUPS } = await import('../js/apps-antigravity.js');
