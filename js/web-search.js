@@ -1,0 +1,207 @@
+// Live CORS-Verified Web Search Engine + Free Keyless Puter.js AI Loader
+// Used by both Nova Browser (nova://search & nova://wiki) and Antigravity Agent Studio.
+// Zero hardcoded secrets or API keys — all search APIs are public CORS-enabled endpoints,
+// and Puter.js uses the official client-side User-Pays SDK (https://js.puter.com/v2/).
+
+let puterLoadPromise = null;
+
+export function stripSearchSnippet(html) {
+  return String(html || '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function extractPuterText(resp) {
+  if (typeof resp === 'string') return resp;
+  if (!resp || typeof resp !== 'object') return '';
+  if (typeof resp.text === 'string') return resp.text;
+  const content = resp?.message?.content;
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content)) {
+    return content.map((p) => (typeof p === 'string' ? p : (p?.text || ''))).join('');
+  }
+  if (typeof resp.content === 'string') return resp.content;
+  return '';
+}
+
+export function loadPuterAI() {
+  if (typeof window === 'undefined') return Promise.reject(new Error('Không có môi trường trình duyệt'));
+  if (window.puter?.ai?.chat) return Promise.resolve(window.puter);
+  if (puterLoadPromise) return puterLoadPromise;
+
+  puterLoadPromise = new Promise((resolve, reject) => {
+    const existing = document.querySelector('script[data-puter-sdk="1"]');
+    if (existing) {
+      const wait = setInterval(() => {
+        if (window.puter?.ai?.chat) { clearInterval(wait); resolve(window.puter); }
+      }, 150);
+      setTimeout(() => { clearInterval(wait); reject(new Error('Hết thời gian nạp Puter AI SDK')); }, 12000);
+      return;
+    }
+    const s = document.createElement('script');
+    s.src = 'https://js.puter.com/v2/';
+    s.async = true;
+    s.dataset.puterSdk = '1';
+    s.onload = () => {
+      if (window.puter?.ai?.chat) resolve(window.puter);
+      else reject(new Error('Puter SDK đã tải nhưng không tìm thấy puter.ai.chat'));
+    };
+    s.onerror = () => {
+      puterLoadPromise = null;
+      reject(new Error('Không thể tải Puter AI SDK (kiểm tra kết nối mạng)'));
+    };
+    document.head.appendChild(s);
+  });
+  return puterLoadPromise;
+}
+
+export async function callPuterAI(model, history, userText, sysPrompt) {
+  const puter = await loadPuterAI();
+  const messages = [
+    { role: 'system', content: sysPrompt },
+    ...history.slice(-10).map((m) => ({
+      role: m.role === 'user' ? 'user' : 'assistant',
+      content: String(m.text || '')
+    })),
+    { role: 'user', content: String(userText || '') }
+  ];
+  const resp = await puter.ai.chat(messages, { model: model || 'gemini-2.5-flash' });
+  const text = extractPuterText(resp).trim();
+  if (!text) throw new Error('Puter AI không trả về nội dung');
+  return text;
+}
+
+async function fetchJsonSafe(url, timeoutMs = 7500) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function fetchWikiArticle(lang, title) {
+  const safeLang = lang === 'en' ? 'en' : 'vi';
+  const url = `https://${safeLang}.wikipedia.org/w/api.php?action=query&prop=extracts|pageimages|info&inprop=url&titles=${encodeURIComponent(title)}&explaintext=1&exsectionformat=wiki&pithumbsize=420&redirects=1&format=json&origin=*`;
+  const data = await fetchJsonSafe(url, 8500);
+  const pages = data?.query?.pages || {};
+  const page = Object.values(pages)[0];
+  if (!page || page.missing !== undefined) return null;
+  return {
+    lang: safeLang,
+    title: page.title || title,
+    extract: page.extract || '',
+    thumb: page.thumbnail?.source || null,
+    url: page.fullurl || `https://${safeLang}.wikipedia.org/wiki/${encodeURIComponent(title)}`
+  };
+}
+
+export async function searchLiveWeb(rawQuery) {
+  const q = String(rawQuery || '').trim();
+  if (!q) return { query: '', summary: null, wikiVi: [], wikiEn: [], github: [], stackoverflow: [], hn: [] };
+
+  const enc = encodeURIComponent(q);
+  const [viSearch, enSearch, ghSearch, soSearch, hnSearch] = await Promise.all([
+    fetchJsonSafe(`https://vi.wikipedia.org/w/api.php?action=query&list=search&srsearch=${enc}&srlimit=6&format=json&origin=*`),
+    fetchJsonSafe(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${enc}&srlimit=4&format=json&origin=*`),
+    fetchJsonSafe(`https://api.github.com/search/repositories?q=${enc}&per_page=5`),
+    fetchJsonSafe(`https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&q=${enc}&site=stackoverflow&pagesize=5`),
+    fetchJsonSafe(`https://hn.algolia.com/api/v1/search?query=${enc}&hitsPerPage=5`)
+  ]);
+
+  const wikiVi = (viSearch?.query?.search || []).map((item) => ({
+    lang: 'vi',
+    title: item.title,
+    snippet: stripSearchSnippet(item.snippet),
+    url: `https://vi.wikipedia.org/wiki/${encodeURIComponent(item.title.replace(/ /g, '_'))}`,
+    novaUrl: `nova://wiki/vi/${encodeURIComponent(item.title)}`
+  }));
+
+  const wikiEn = (enSearch?.query?.search || []).map((item) => ({
+    lang: 'en',
+    title: item.title,
+    snippet: stripSearchSnippet(item.snippet),
+    url: `https://en.wikipedia.org/wiki/${encodeURIComponent(item.title.replace(/ /g, '_'))}`,
+    novaUrl: `nova://wiki/en/${encodeURIComponent(item.title)}`
+  }));
+
+  // Fetch rich knowledge card summary for the top Wikipedia hit (prefer VI, fallback EN)
+  let summary = null;
+  const topHit = wikiVi[0] || wikiEn[0];
+  if (topHit) {
+    const sumData = await fetchJsonSafe(
+      `https://${topHit.lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(topHit.title.replace(/ /g, '_'))}`,
+      5500
+    );
+    if (sumData?.extract) {
+      summary = {
+        lang: topHit.lang,
+        title: sumData.title || topHit.title,
+        description: sumData.description || '',
+        extract: sumData.extract,
+        thumb: sumData.thumbnail?.source || null,
+        url: sumData.content_urls?.desktop?.page || topHit.url,
+        novaUrl: topHit.novaUrl
+      };
+    }
+  }
+
+  const github = (ghSearch?.items || []).map((r) => ({
+    title: r.full_name,
+    snippet: r.description || 'Kho mã nguồn GitHub',
+    stars: r.stargazers_count || 0,
+    language: r.language || '',
+    url: r.html_url
+  }));
+
+  const stackoverflow = (soSearch?.items || []).map((it) => ({
+    title: stripSearchSnippet(it.title),
+    score: it.score ?? 0,
+    answered: Boolean(it.is_answered),
+    tags: Array.isArray(it.tags) ? it.tags.slice(0, 4) : [],
+    url: it.link
+  }));
+
+  const hn = (hnSearch?.hits || [])
+    .filter((h) => h.title && (h.url || h.objectID))
+    .map((h) => ({
+      title: h.title,
+      points: h.points || 0,
+      comments: h.num_comments || 0,
+      url: h.url || `https://news.ycombinator.com/item?id=${h.objectID}`
+    }));
+
+  return { query: q, summary, wikiVi, wikiEn, github, stackoverflow, hn };
+}
+
+export function formatLiveWebAnswer(res) {
+  const parts = [];
+  if (res.summary) {
+    parts.push(`### ${res.summary.title}${res.summary.description ? ` — *${res.summary.description}*` : ''}\n${res.summary.extract}`);
+  }
+  const extraWiki = [...res.wikiVi.slice(res.summary?.lang === 'vi' ? 1 : 0, 4), ...res.wikiEn.slice(res.summary?.lang === 'en' ? 1 : 0, 2)];
+  if (extraWiki.length) {
+    parts.push('**Bài viết liên quan:**\n' + extraWiki.map((w) => `- **${w.title}**: ${w.snippet}`).join('\n'));
+  }
+  if (res.stackoverflow.length) {
+    parts.push('**Hỏi đáp lập trình (StackOverflow):**\n' + res.stackoverflow.slice(0, 3).map((s) => `- [${s.title}](${s.url}) (${s.score} điểm)`).join('\n'));
+  }
+  if (res.github.length) {
+    parts.push('**Dự án GitHub nổi bật:**\n' + res.github.slice(0, 3).map((g) => `- [${g.title}](${g.url}) ★${g.stars} — ${g.snippet}`).join('\n'));
+  }
+  if (!parts.length) {
+    return `Chưa tìm thấy kết quả trực tiếp trên Wikipedia/GitHub/StackOverflow cho **"${res.query}"**.\n\nBạn có thể bấm nút bên dưới để mở **Tìm kiếm Bing trực tiếp** trong Nova Browser hoặc bật **AI Cloud (Puter)** / **Gemini API** để hỏi đáp tự do!`;
+  }
+  return parts.join('\n\n');
+}

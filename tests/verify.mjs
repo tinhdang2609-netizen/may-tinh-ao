@@ -273,7 +273,7 @@ const strokeSet = new Set(STROKE_ICON_KEYS);
 const jsFiles = [
   'js/main.js', 'js/wm.js', 'js/trackpad.js', 'js/apps-core.js', 'js/apps-office.js',
   'js/apps-media.js', 'js/apps-tools.js', 'js/apps-pro.js', 'js/apps-essential.js',
-  'js/apps-antigravity.js', 'js/dynamic-island.js', 'js/file-codecs.js',
+  'js/apps-antigravity.js', 'js/web-search.js', 'js/dynamic-island.js', 'js/file-codecs.js',
   'js/skills-hub.js', 'js/smooth-core.js', 'js/smooth-ui.js'
 ];
 const allJs = jsFiles.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
@@ -289,7 +289,18 @@ for (const id of appIds) {
 assert.ok(smoothUiJs.includes('SmoothProController'));
 
 // 11. Antigravity Built-in Agent Real Action Tests & Interactivity Regression Guards
-const { runBuiltinAgent } = await import('../js/apps-antigravity.js');
+const { runBuiltinAgent, tryWorkspaceCommand } = await import('../js/apps-antigravity.js');
+const { stripSearchSnippet, extractPuterText, formatLiveWebAnswer } = await import('../js/web-search.js');
+
+assert.equal(stripSearchSnippet('<span class="searchmatch">Việt Nam</span> &amp; &quot;AI&quot;'), 'Việt Nam & "AI"');
+assert.equal(extractPuterText({ message: { content: 'Xin chào' } }), 'Xin chào');
+assert.equal(extractPuterText({ message: { content: [{ text: 'Phần 1 ' }, { text: 'Phần 2' }] } }), 'Phần 1 Phần 2');
+assert.ok(formatLiveWebAnswer({
+  query: 'AI',
+  summary: { title: 'Trí tuệ nhân tạo', description: 'Khoa học máy tính', extract: 'AI là mô phỏng trí tuệ.', lang: 'vi' },
+  wikiVi: [], wikiEn: [], github: [], stackoverflow: [], hn: []
+}).includes('Trí tuệ nhân tạo'));
+
 const agyOpened = [];
 let agyTimerSec = 0;
 let agyTheme = 'dark';
@@ -310,6 +321,9 @@ const mockOs = {
   },
   dynamicIsland: { patchLive: () => {}, notify: () => {} }
 };
+
+// Freeform Q&A must return null from tryWorkspaceCommand so it passes straight to Live Cloud AI / Live Web Search!
+assert.equal(await tryWorkspaceCommand(mockOs, 'Giải thích lỗ đen vũ trụ là gì?'), null);
 
 const resSh = await runBuiltinAgent(mockOs, 'ls /Projects');
 assert.ok(resSh.text.includes('hello.js'), 'Antigravity shell ls /Projects failed');
@@ -338,11 +352,13 @@ assert.equal(agyTheme, 'light', 'Antigravity theme switch failed');
 const diJs = fs.readFileSync('js/dynamic-island.js', 'utf8');
 const wmJs = fs.readFileSync('js/wm.js', 'utf8');
 const osCss = fs.readFileSync('css/os.css', 'utf8');
+const coreJs = fs.readFileSync('js/apps-core.js', 'utf8');
 assert.ok(diJs.includes('setInterval(() => this.patchLive(), 1000)'), 'Dynamic Island must patchLive on 1s interval (no full rebuild)');
 assert.ok(smoothUiJs.includes('this._patchTelemetryInBar()'), 'SmoothUI must patch telemetry in-place (no Dock wipe)');
 assert.ok(wmJs.includes('if (this.activePid === pid && !win.minimized) return;'), 'WM.focus must skip redundant emit');
 assert.ok(osCss.includes('.di-expanded-card.di-animate-in'), 'Dynamic Island CSS must animate only on explicit open class');
 assert.ok(osCss.includes('.win-controls { position: relative; z-index: 35;'), 'Window controls must sit above resize handles');
+assert.ok(coreJs.includes('nova://search?q='), 'Nova Browser must route searches to live nova://search');
 
-console.log(`ALL VERIFICATION CHECKS PASSED: 29 apps, 40 skills, 19 agents, 6 live web apps, Dynamic Island (zero-flicker) + File Codecs (ZIP/PPTX/DOCX/XLSX/PE/FAT12) + Antigravity Studio (real actions) + IndexedDB, ${refs.length} DOM refs, ${usedStroke.length} icon calls.`);
+console.log(`ALL VERIFICATION CHECKS PASSED: 29 apps, 40 skills, 19 agents, 6 live web apps, Dynamic Island (zero-flicker) + Live Browser Search + Antigravity Keyless Cloud AI & Fallback + File Codecs + IndexedDB, ${refs.length} DOM refs, ${usedStroke.length} icon calls.`);
 

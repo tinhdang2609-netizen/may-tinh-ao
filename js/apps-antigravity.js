@@ -1,31 +1,38 @@
 // Antigravity Agent Studio inside macOS Nova 5.0
-// Modes:
-// 1. Built-in Real Workspace Agent (Zero API Key):
-//    - Direct OS control (open any of 29 apps, start focus/timer on Dynamic Island, play/pause music,
-//      take screenshots, switch theme/layout, save IndexedDB session)
-//    - Direct file creation (.pptx, .docx, .xlsx, Web HTML/CSS/JS, Python 3.12)
-//    - Real Terminal command execution (ShellSession), recursive VFS search, safe math evaluator (evalMath)
-//    - Automatic routing & activation across all 40 Antigravity Skills & 19 Custom Agents
-// 2. Live AI API Mode (BYOK: Google Gemini API / OpenAI / OpenRouter / Local Ollama — stored only in browser localStorage)
-// 3. Persistent Chat History + Serializable Action Buttons (actions keep working after reload!)
+// Hybrid Multi-Engine Architecture (Zero Hardcoded Secrets!):
+// 1. Instant Workspace Controller: executes real PC/VFS/Office/Code/Shell/Math/OS commands in 0ms
+// 2. Built-in Free Keyless AI Cloud (Puter.js v2 SDK): Gemini 2.5 Flash / GPT-4o Mini / Claude Sonnet
+//    directly in the browser without needing a developer API key
+// 3. Instant Zero-Login Live Web Knowledge Search fallback (Wikipedia VI/EN, GitHub, StackOverflow, HN)
+// 4. BYOK Direct API Mode: personal Google Gemini API / OpenAI / OpenRouter / Local Ollama (localStorage only)
 
 import { h, iconEl, appIconEl, renderMarkdownSafe, formatTime, evalMath } from './utils.js';
 import { splitPath } from './vfs.js';
 import { routeSkillQuery, SKILLS_AGENTS_CATALOG, activateSkill } from './skills-hub.js';
 import { buildPptx, buildDocx, buildXlsx, uint8ToDataUrl, guessMime } from './file-codecs.js';
 import { ShellSession } from './shell.js';
+import { callPuterAI, searchLiveWeb, formatLiveWebAnswer } from './web-search.js';
 
-export const AGY_CHAT_KEY = 'novaos_agy_chat_v2';
-export const AGY_CFG_KEY = 'novaos_agy_cfg_v1';
+export const AGY_CHAT_KEY = 'novaos_agy_chat_v3';
+export const AGY_CFG_KEY = 'novaos_agy_cfg_v2';
 
 const DEFAULT_CFG = {
-  provider: 'builtin', // 'builtin' | 'gemini' | 'openai'
+  provider: 'puter', // 'puter' | 'websearch' | 'gemini' | 'openai' | 'builtin'
   apiKey: '',
   model: 'gemini-2.5-flash',
   baseUrl: 'https://api.openai.com/v1'
 };
 
+const QUICK_PRESETS = [
+  { key: 'puter:gemini-2.5-flash', label: 'AI Free: Gemini 2.5 Flash', provider: 'puter', model: 'gemini-2.5-flash' },
+  { key: 'puter:gpt-4o-mini', label: 'AI Free: GPT-4o Mini', provider: 'puter', model: 'gpt-4o-mini' },
+  { key: 'puter:claude-sonnet-4', label: 'AI Free: Claude Sonnet 4', provider: 'puter', model: 'claude-sonnet-4' },
+  { key: 'websearch:live', label: 'Tra cứu Web (Không cần đăng nhập)', provider: 'websearch', model: 'live-web' },
+  { key: 'builtin:local', label: 'Agent Cục Bộ (Offline + 40 Skill)', provider: 'builtin', model: 'local' }
+];
+
 const APP_ALIASES = [
+  { id: 'browser', name: 'Nova Browser (Trình duyệt)', rx: /(trình duyệt|safari|browser|chrome|tìm kiếm web)/i },
   { id: 'filereader', name: 'Đọc Tệp Pro', rx: /(đọc tệp|đọc file|file reader|filereader|pdf|xem zip)/i },
   { id: 'exerunner', name: 'Cài đặt EXE & x86/DOS', rx: /(cài.*exe|chạy.*exe|exerunner|dosbox|wine)/i },
   { id: 'keynote', name: 'Keynote Slide', rx: /(keynote|powerpoint|pptx|slide)/i },
@@ -36,7 +43,6 @@ const APP_ALIASES = [
   { id: 'terminal', name: 'Terminal', rx: /(terminal|dòng lệnh|\bcmd\b|bash)/i },
   { id: 'linuxvm', name: 'Linux VM x86', rx: /(linux|máy ảo|v86|\bvm\b)/i },
   { id: 'skillhub', name: 'Skill & Agent Hub', rx: /(skill hub|40 skill|agent hub|kỹ năng)/i },
-  { id: 'browser', name: 'Safari Trình duyệt', rx: /(safari|trình duyệt|browser|chrome)/i },
   { id: 'music', name: 'Nhạc & Lo-Fi', rx: /(ứng dụng nhạc|app nhạc|nghe nhạc|\bmusic\b)/i },
   { id: 'paint', name: 'Vẽ Paint', rx: /(\bpaint\b|vẽ tranh|bảng vẽ)/i },
   { id: 'notes', name: 'Ghi chú', rx: /(ghi chú|\bnotes\b)/i },
@@ -81,10 +87,21 @@ function extractCodeBlocks(md) {
   return blocks;
 }
 
+function buildSysPrompt(vfsSummary) {
+  return (
+    'Bạn là Antigravity Agent chạy trực tiếp bên trong máy tính ảo macOS Nova 5.0. ' +
+    'Trả lời tự nhiên, rõ ràng, thực chiến bằng tiếng Việt có dấu chuẩn Markdown. ' +
+    'Khi viết code, hãy đặt trong khối ```ngôn_ngữ để người dùng bấm 1 chạm lưu thẳng vào Code Studio Pro. ' +
+    `Các tệp hiện có trên máy tính ảo: ${vfsSummary || '(trống)'}`
+  );
+}
+
 function executeActionSpec(os, spec) {
   if (!spec || !os) return;
   if (spec.type === 'openApp') {
     os.openApp(spec.appId, spec.opts || {});
+  } else if (spec.type === 'openBrowser') {
+    os.openApp('browser', { url: spec.url });
   } else if (spec.type === 'openPath') {
     os.openPath(spec.path);
   } else if (spec.type === 'skill') {
@@ -96,12 +113,8 @@ function executeActionSpec(os, spec) {
   }
 }
 
-async function callLiveAI(cfg, history, userText, vfsSummary) {
-  const sysPrompt =
-    'Bạn là Antigravity Agent chạy trực tiếp bên trong máy tính ảo macOS Nova 5.0. ' +
-    'Trả lời ngắn gọn, thực chiến bằng tiếng Việt có dấu chuẩn Markdown. ' +
-    'Khi viết code, hãy đặt trong khối ```ngôn_ngữ để người dùng bấm 1 chạm lưu thẳng vào Code Studio Pro. ' +
-    `Tệp hiện có trong máy tính ảo: ${vfsSummary}`;
+async function callDirectKeyAI(cfg, history, userText, vfsSummary) {
+  const sysPrompt = buildSysPrompt(vfsSummary);
 
   if (cfg.provider === 'gemini') {
     const model = (cfg.model || 'gemini-2.5-flash').trim();
@@ -151,13 +164,14 @@ async function callLiveAI(cfg, history, userText, vfsSummary) {
   return out;
 }
 
-// Built-in Offline Antigravity Workspace Agent (executes REAL OS, VFS, Shell & Skill actions!)
-export async function runBuiltinAgent(os, promptText) {
+// Step 1 of Hybrid Engine: returns a real result if prompt is a direct Virtual PC / File / OS command,
+// or null so freeform Q&A prompts pass straight through to Live Cloud AI / Live Web Search!
+export async function tryWorkspaceCommand(os, promptText) {
   const raw = String(promptText || '').trim();
   const low = raw.toLowerCase();
   const actionSpecs = [];
 
-  // 1. Direct Terminal / Shell execution ("/sh ls /Projects", "chạy lệnh tree", "ls /Documents")
+  // 1. Direct Terminal / Shell execution
   const shMatch = raw.match(/^(?:\/sh|chạy lệnh|terminal:)\s+(.+)$/i)
     || raw.match(/^((?:ls|dir|pwd|tree|cat|mkdir|touch|echo|whoami|date|uname|df|neofetch|help)(?:\s+.*)?)$/i);
   if (shMatch) {
@@ -172,7 +186,7 @@ export async function runBuiltinAgent(os, promptText) {
     };
   }
 
-  // 2. Real Math Calculator ("tính 125*48+300", "250000 * 12", "(12+8)/4")
+  // 2. Real Math Calculator
   const mathMatch = raw.match(/^(?:tính|calc|kết quả|=)\s+([0-9+\-*/().%\s^]+)$/i)
     || (/^[0-9\s()+\-*/.^%]+$/.test(raw) && /[+\-*/^]/.test(raw) ? [raw, raw] : null);
   if (mathMatch) {
@@ -187,7 +201,19 @@ export async function runBuiltinAgent(os, promptText) {
     } catch { /* fall through */ }
   }
 
-  // 3. Create real PPTX presentation
+  // 3. Explicit Web Search command ("tìm kiếm ...", "search ...", "google ...", "tra cứu ...")
+  const webCmd = raw.match(/^(?:tìm kiếm|search|google|bing|tra cứu)\s*:?\s+(.+)$/i);
+  if (webCmd) {
+    const q = webCmd[1].trim();
+    const res = await searchLiveWeb(q);
+    actionSpecs.push({ label: `Mở kết quả "${q.slice(0, 22)}" trong Nova Browser`, type: 'openBrowser', url: `nova://search?q=${encodeURIComponent(q)}` });
+    if (res.summary) {
+      actionSpecs.push({ label: `Đọc bài "${res.summary.title.slice(0, 22)}"`, type: 'openBrowser', url: res.summary.novaUrl });
+    }
+    return { text: formatLiveWebAnswer(res), actionSpecs };
+  }
+
+  // 4. Create real PPTX presentation
   if (/(tạo|làm|viết).*(pptx|slide|powerpoint|thuyết trình)/i.test(raw)) {
     const topic = raw.replace(/^.*?(pptx|slide|powerpoint|thuyết trình)\s*(về|chủ đề|:)?\s*/i, '').trim() || 'Kế hoạch & Ý tưởng Mới';
     const deck = {
@@ -204,13 +230,13 @@ export async function runBuiltinAgent(os, promptText) {
     actionSpecs.push({ label: `Mở ${splitPath(path).name} trong Keynote`, type: 'openApp', appId: 'keynote', opts: { path } });
     actionSpecs.push({ label: 'Đọc bằng Đọc Tệp Pro', type: 'openApp', appId: 'filereader', opts: { path } });
     return {
-      text: `Đã tạo bài thuyết trình PowerPoint thật **${path}** (3 slide chuẩn 16:9 OOXML) về **${topic}** và lưu vào IndexedDB.\n\nBấm nút bên dưới để mở trình chiếu, chỉnh sửa hoặc xuất file \`.pptx\` về máy thật!`,
+      text: `Đã tạo bài thuyết trình PowerPoint thật **${path}** (3 slide chuẩn 16:9 OOXML) về **${topic}** và lưu vào IndexedDB.`,
       actionSpecs
     };
   }
 
-  // 4. Create real XLSX spreadsheet
-  if (/(tạo|làm|viết).*(xlsx|excel|bảng tính|chi tiêu|kế hoạch tuần)/i.test(raw)) {
+  // 5. Create real XLSX spreadsheet
+  if (/(tạo|làm|viết).*(xlsx|excel|bảng tính)/i.test(raw)) {
     const topic = raw.replace(/^.*?(xlsx|excel|bảng tính)\s*(về|chủ đề|:)?\s*/i, '').trim() || 'Bang_tinh_Antigravity';
     const rows = [
       ['Hạng mục', 'Số lượng', 'Đơn giá', 'Thành tiền', 'Ghi chú'],
@@ -230,9 +256,9 @@ export async function runBuiltinAgent(os, promptText) {
     };
   }
 
-  // 5. Create real DOCX document
-  if (/(tạo|làm|viết).*(docx|word|báo cáo|tài liệu)/i.test(raw)) {
-    const topic = raw.replace(/^.*?(docx|word|báo cáo|tài liệu)\s*(về|chủ đề|:)?\s*/i, '').trim() || 'Báo cáo tổng hợp';
+  // 6. Create real DOCX document
+  if (/(tạo|làm|viết).*(docx|word|tài liệu word)/i.test(raw)) {
+    const topic = raw.replace(/^.*?(docx|word|tài liệu word)\s*(về|chủ đề|:)?\s*/i, '').trim() || 'Báo cáo tổng hợp';
     const html = `<h1>${topic}</h1><p>Tài liệu được khởi tạo nhanh bởi <strong>Antigravity Agent</strong> trên macOS Nova 5.0.</p><h2>1. Tóm tắt mục tiêu</h2><ul><li>Nội dung cốt lõi rõ ràng, mạch lạc.</li><li>Sẵn sàng chỉnh sửa và xuất file .DOCX thật mở bằng Microsoft Word.</li></ul><h2>2. Kết luận & Đề xuất</h2><p>Tiếp tục bổ sung số liệu thực tế của bạn trực tiếp trong Pages.</p>`;
     const bytes = await buildDocx(html, topic);
     const path = os.vfs.uniquePath('/Documents', `${slugify(topic, 'tai_lieu')}.docx`);
@@ -244,8 +270,8 @@ export async function runBuiltinAgent(os, promptText) {
     };
   }
 
-  // 6. Create coding project (Web HTML/CSS/JS or Python)
-  if (/(tạo|viết|làm).*(code|web|html|python|py|script|ứng dụng|app|trang)/i.test(raw)) {
+  // 7. Create coding project (explicit "tạo dự án / tạo code web / tạo file python")
+  if (/^(tạo|lập trình)\s+(dự án|project|code\s+web|web|file\s+python|code\s+python)/i.test(raw)) {
     const isPy = /python|\.py\b/i.test(raw);
     const dir = `/Projects/agy_${Date.now().toString(36).slice(-4)}`;
     os.vfs.mkdir(dir, true);
@@ -255,7 +281,7 @@ export async function runBuiltinAgent(os, promptText) {
       os.vfs.writeFile(p, code, 'text/x-python');
       actionSpecs.push({ label: `Mở ${p} trong Code Studio Pro`, type: 'openApp', appId: 'editor', opts: { path: p } });
       return {
-        text: `Đã tạo dự án Python 3.12 tại **${p}**:\n\n\`\`\`python\n${code}\`\`\`\nBấm nút bên dưới để mở trong **Code Studio Pro** và bấm **Python 3** để chạy thật bằng WebAssembly!`,
+        text: `Đã tạo dự án Python 3.12 tại **${p}**:\n\n\`\`\`python\n${code}\`\`\`\nBấm nút bên dưới để mở trong **Code Studio Pro** và bấm **Python 3** để chạy thật!`,
         actionSpecs
       };
     }
@@ -275,22 +301,22 @@ export async function runBuiltinAgent(os, promptText) {
       opts: { tabs: [{ path: htmlPath }, { path: cssPath }, { path: jsPath }], activeTab: htmlPath }
     });
     return {
-      text: `Đã tạo trọn bộ dự án Web 3 tệp tại **${dir}** (\`index.html\`, \`style.css\`, \`app.js\`)!\n\nMở trong **Code Studio Pro** rồi bấm **Xem trước** để chạy live ngay (tự động nạp CSS & JS cùng thư mục).`,
+      text: `Đã tạo trọn bộ dự án Web 3 tệp tại **${dir}** (\`index.html\`, \`style.css\`, \`app.js\`)!\n\nMở trong **Code Studio Pro** rồi bấm **Xem trước** để chạy live ngay.`,
       actionSpecs
     };
   }
 
-  // 7. Live OS Controls (Timer, Music, Screenshot, Theme/Layout, Save Session, Search VFS)
-  if (/(lưu phiên|save|sao lưu)/i.test(low)) {
+  // 8. Live OS Controls (Save, Timer, Music, Screenshot, Theme/Layout, Find VFS files, Open App)
+  if (/^(lưu phiên|save|sao lưu)/i.test(low)) {
     await os.saveWorkspaceNow?.(true);
     actionSpecs.push({ label: 'Xem ổ đĩa & Sao lưu', type: 'openApp', appId: 'settings', opts: { tab: 'storage' } });
     return {
-      text: 'Đã **lưu toàn bộ ổ đĩa IndexedDB**, các cửa sổ đang mở và trạng thái phiên làm việc ngay lập tức! Lần sau bạn mở lại web sẽ tiếp tục đúng chỗ đang làm.',
+      text: 'Đã **lưu toàn bộ ổ đĩa IndexedDB**, các cửa sổ đang mở và trạng thái phiên làm việc ngay lập tức!',
       actionSpecs
     };
   }
 
-  const timerMatch = low.match(/(?:hẹn giờ|tập trung|pomodoro|đếm ngược)\s*(\d+)\s*(phút|p|giây|s)?/i);
+  const timerMatch = low.match(/^(?:hẹn giờ|tập trung|pomodoro|đếm ngược)\s*(\d+)\s*(phút|p|giây|s)?/i);
   if (timerMatch) {
     const num = Math.max(1, Math.min(180, Number(timerMatch[1]) || 25));
     const isSec = timerMatch[2] && /giây|s/i.test(timerMatch[2]);
@@ -299,12 +325,12 @@ export async function runBuiltinAgent(os, promptText) {
     os.dynamicIsland?.patchLive();
     actionSpecs.push({ label: 'Mở Dynamic Island (Lịch & Hẹn giờ)', type: 'openIsland', tab: 'cal' });
     return {
-      text: `Đã bắt đầu **${isFocus ? 'Phiên tập trung' : 'Hẹn giờ'} ${num} ${isSec ? 'giây' : 'phút'}** ngay trên Dynamic Island & thanh trạng thái!`,
+      text: `Đã bắt đầu **${isFocus ? 'Phiên tập trung' : 'Hẹn giờ'} ${num} ${isSec ? 'giây' : 'phút'}** ngay trên Dynamic Island!`,
       actionSpecs
     };
   }
 
-  if (/(phát nhạc|bật nhạc|tắt nhạc|dừng nhạc|bài tiếp|chuyển bài)/i.test(low)) {
+  if (/^(phát nhạc|bật nhạc|tắt nhạc|dừng nhạc|bài tiếp|chuyển bài)/i.test(low)) {
     if (/bài tiếp|chuyển bài/i.test(low)) os.smooth?.nextTrack();
     else if (/tắt nhạc|dừng nhạc/i.test(low)) { if (os.smooth?.media.playing) os.smooth.togglePlay(); }
     else if (!os.smooth?.media.playing) os.smooth?.togglePlay();
@@ -313,33 +339,32 @@ export async function runBuiltinAgent(os, promptText) {
     actionSpecs.push({ label: 'Điều khiển nhạc trên Dynamic Island', type: 'openIsland', tab: 'music' });
     return {
       text: os.smooth?.media.playing
-        ? `Đang phát nhạc Lo-Fi: **${tr?.title || 'Ambient'}** — hiển thị sóng nhạc trực tiếp trên Dynamic Island!`
+        ? `Đang phát nhạc Lo-Fi: **${tr?.title || 'Ambient'}** — hiển thị sóng nhạc trên Dynamic Island!`
         : 'Đã tạm dừng nhạc nền.',
       actionSpecs
     };
   }
 
-  if (/(chụp màn hình|screenshot)/i.test(low)) {
+  if (/^(chụp màn hình|screenshot)/i.test(low)) {
     os.smooth?.captureDesktopScreenshot();
     actionSpecs.push({ label: 'Xem ảnh trên Dynamic Island', type: 'openIsland', tab: 'hw' });
     return { text: 'Đã **chụp màn hình desktop** và đưa thẳng vào **Dynamic Island** & `/Pictures`!', actionSpecs };
   }
 
-  if (/(chế độ sáng|giao diện sáng|light mode)/i.test(low)) {
+  if (/^(chế độ sáng|giao diện sáng|light mode)/i.test(low)) {
     os.updateSettings?.({ theme: 'light' });
     return { text: 'Đã chuyển máy tính ảo sang **Chế độ Sáng (Light Mode)**!', actionSpecs };
   }
-  if (/(chế độ tối|giao diện tối|dark mode)/i.test(low)) {
+  if (/^(chế độ tối|giao diện tối|dark mode)/i.test(low)) {
     os.updateSettings?.({ theme: 'dark' });
     return { text: 'Đã chuyển máy tính ảo sang **Chế độ Tối (Dark Mode)**!', actionSpecs };
   }
-  if (/(đổi.*giao diện|chuyển.*bố cục).*(macos|win11|windows|smooth)/i.test(low)) {
+  if (/^(đổi.*giao diện|chuyển.*bố cục).*(macos|win11|windows|smooth)/i.test(low)) {
     const nextLayout = /win11|windows/i.test(low) ? 'win11' : (/macos/i.test(low) ? 'macos' : 'smoothpro');
     os.updateSettings?.({ layout: nextLayout });
     return { text: `Đã chuyển giao diện máy tính ảo sang **${nextLayout}**!`, actionSpecs };
   }
 
-  // 8. Search files in VFS
   const findMatch = raw.match(/^(?:tìm tệp|tìm file|liệt kê tệp|xem tệp)\s*(.*)$/i);
   if (findMatch) {
     const q = (findMatch[1] || '').trim().toLowerCase();
@@ -347,11 +372,8 @@ export async function runBuiltinAgent(os, promptText) {
     const walk = (dir) => {
       try {
         for (const item of os.vfs.ls(dir)) {
-          if (item.type === 'dir') {
-            if (item.path !== '/Trash') walk(item.path);
-          } else if (!q || item.name.toLowerCase().includes(q) || item.path.toLowerCase().includes(q)) {
-            found.push(item);
-          }
+          if (item.type === 'dir') { if (item.path !== '/Trash') walk(item.path); }
+          else if (!q || item.name.toLowerCase().includes(q) || item.path.toLowerCase().includes(q)) found.push(item);
         }
       } catch { /* ignore */ }
     };
@@ -366,46 +388,45 @@ export async function runBuiltinAgent(os, promptText) {
     };
   }
 
-  // 9. Open any app directly by Vietnamese/English name!
   if (/^(mở|chạy|vào|khởi chạy|bật)(?:\s|$)/i.test(low)) {
     for (const app of APP_ALIASES) {
       if (app.rx.test(raw)) {
         os.openApp?.(app.id);
         actionSpecs.push({ label: `Mở lại ${app.name}`, type: 'openApp', appId: app.id });
-        return {
-          text: `Đã mở ứng dụng **${app.name}** ngay trên màn hình máy tính ảo!`,
-          actionSpecs
-        };
+        return { text: `Đã mở ứng dụng **${app.name}** ngay trên màn hình máy tính ảo!`, actionSpecs };
       }
     }
   }
 
-  // 10. Auto-route across all 40 Antigravity Skills & 19 Custom Agents!
+  return null;
+}
+
+// Offline Builtin Fallback (40 Skill Router + Help)
+export async function runBuiltinAgent(os, promptText) {
+  const cmdRes = await tryWorkspaceCommand(os, promptText);
+  if (cmdRes) return cmdRes;
+
+  const raw = String(promptText || '').trim();
+  const actionSpecs = [];
   const routed = routeSkillQuery(raw);
   if (routed?.primary) {
     const sk = routed.primary;
     actionSpecs.push({ label: `Kích hoạt Skill: ${sk.name}`, type: 'skill', skillId: sk.id });
-    if (routed.secondary) {
-      actionSpecs.push({ label: `Bổ trợ: ${routed.secondary.name}`, type: 'skill', skillId: routed.secondary.id });
-    }
+    if (routed.secondary) actionSpecs.push({ label: `Bổ trợ: ${routed.secondary.name}`, type: 'skill', skillId: routed.secondary.id });
     actionSpecs.push({ label: 'Mở Skill & Agent Hub (40 Skill)', type: 'openApp', appId: 'skillhub', opts: { skillId: sk.id } });
     return {
       text: `**Điều phối Antigravity tự động (${SKILLS_AGENTS_CATALOG.length} Skill):**\n\n` +
         `- **Skill chính:** \`${sk.id}\` — *${sk.name}*\n` +
         (routed.secondary ? `- **Skill bổ trợ:** \`${routed.secondary.id}\` — *${routed.secondary.name}*\n` : '') +
-        `- **Mô tả:** ${sk.desc}\n\n` +
-        `> Bấm nút **Kích hoạt Skill** bên dưới để mở đúng công cụ ngay. Muốn chat AI tự do như Gemini/ChatGPT? Bấm **Cài đặt AI** góc trên để dán Gemini API Key miễn phí!`,
+        `- **Mô tả:** ${sk.desc}`,
       actionSpecs
     };
   }
 
-  // Default helpful command guide with clickable actions
-  actionSpecs.push({ label: 'Mở Đọc Tệp Pro', type: 'openApp', appId: 'filereader' });
-  actionSpecs.push({ label: 'Mở Code Studio Pro', type: 'openApp', appId: 'editor' });
-  actionSpecs.push({ label: 'Mở Cài đặt EXE', type: 'openApp', appId: 'exerunner' });
+  actionSpecs.push({ label: `Tìm "${raw.slice(0, 20)}" trên Nova Browser`, type: 'openBrowser', url: `nova://search?q=${encodeURIComponent(raw)}` });
   actionSpecs.push({ label: 'Mở 40 Skill & Agent', type: 'openApp', appId: 'skillhub' });
   return {
-    text: `Mình là **Antigravity Agent** đang chạy trực tiếp trong macOS Nova 5.0!\n\nBạn có thể sai mình làm thật ngay (không cần API key):\n- **Tạo tệp thật:** *"Tạo slide pptx về kế hoạch tuần"*, *"Tạo tài liệu docx báo cáo"*, *"Tạo excel chi tiêu"*\n- **Tạo dự án code:** *"Tạo code web giới thiệu bản thân"*, *"Viết code python phân tích"*\n- **Điều khiển PC:** *"Mở đọc tệp"*, *"Mở cài exe"*, *"Tập trung 25 phút"*, *"Phát nhạc"*, *"Chụp màn hình"*, *"Lưu phiên ngay"*\n- **Lệnh & Toán:** *"ls /Projects"*, *"tính 125*48+300"*, *"tìm tệp pptx"*\n- **40 Skill:** *"Ôn thi TOPIK"*, *"Học tiếng Anh"*, *"Sổ tuyến shipper"*, *"Quản lý thu chi"*\n\nHoặc bấm **Cài đặt AI** để gắn **Google Gemini API / OpenAI / Ollama thật**!`,
+    text: `Đang ở chế độ **Offline Cục Bộ**. Chọn **AI Free (Gemini 2.5 Flash / GPT-4o Mini)** hoặc **Tra cứu Web** ngay trên thanh công cụ để hỏi đáp tự do!`,
     actionSpecs
   };
 }
@@ -416,11 +437,11 @@ export function openAntigravity(os, opts = {}) {
     {
       role: 'assistant',
       ts: Date.now(),
-      text: 'Xin chào! **Antigravity Agent Studio** đã sẵn sàng hoạt động thật trên **macOS Nova 5.0**.\n\n- **Chế độ Cục Bộ (chạy ngay không cần Key)**: Sai mình tạo `.pptx`, `.docx`, `.xlsx`, dự án Web/Python, mở bất kỳ ứng dụng nào, chạy lệnh Terminal (`ls`, `tree`), tính toán, bật hẹn giờ/nhạc trên Dynamic Island hoặc điều phối **40 Skill**.\n- **Chế độ AI Live (API Key)**: Bấm **Cài đặt AI** để kết nối trực tiếp **Google Gemini API** (có nút kiểm tra kết nối thật) hoặc **OpenAI / Ollama**.',
+      text: 'Xin chào! **Antigravity AI Studio** đã tích hợp sẵn **API Hỏi Đáp Trực Tiếp** ngay trên máy tính ảo **macOS Nova 5.0**!\n\n- **Hỏi đáp AI tự do ngay lập tức (AI Cloud Miễn Phí — Gemini 2.5 Flash / GPT-4o Mini / Claude Sonnet qua Puter.js):** Gõ bất kỳ câu hỏi nào (viết bài, dịch thuật, giải thích kiến thức, viết code) và gửi ngay — **không cần tạo API key**!\n- **Tự động dự phòng Tra cứu Web Trực Tiếp:** Nếu mạng chặn cửa sổ đăng nhập nhanh của Puter, Antigravity tự động tra cứu trực tiếp **Wikipedia VI/EN + GitHub + StackOverflow** để trả lời ngay.\n- **Điều khiển máy tính ảo tức thì:** Sai mình *"Tạo slide pptx..."*, *"Tạo excel..."*, *"Tạo code web..."*, *"Mở trình duyệt"*, *"Tập trung 25 phút"*, *"ls /Projects"*, *"tính 125*48"*!',
       actionSpecs: [
-        { label: 'Mở 40 Skill & Agent', type: 'openApp', appId: 'skillhub' },
+        { label: 'Mở Nova Browser (Tìm kiếm Web)', type: 'openApp', appId: 'browser' },
         { label: 'Mở Code Studio Pro', type: 'openApp', appId: 'editor' },
-        { label: 'Mở Đọc Tệp Pro', type: 'openApp', appId: 'filereader' }
+        { label: 'Mở 40 Skill & Agent', type: 'openApp', appId: 'skillhub' }
       ]
     }
   ]);
@@ -430,11 +451,11 @@ export function openAntigravity(os, opts = {}) {
 
   const chatList = h('div', { class: 'agy-chat-list' });
   const cfgDrawer = h('div', { class: 'agy-cfg-drawer hidden' });
-  const modeBadge = h('span', { class: 'agy-mode-badge mono' });
+  const modeSel = h('select', { class: 'input word-select', title: 'Chọn động cơ AI nhanh' });
   const inputEl = h('textarea', {
     class: 'agy-input',
     rows: '2',
-    placeholder: 'Nhập lệnh cho Antigravity (vd: "Tạo slide pptx về AI", "Mở cài exe", "Tập trung 25 phút", "tính 125*48", "ls /Projects")...'
+    placeholder: 'Hỏi bất cứ điều gì (vd: "Giải thích AI dễ hiểu", "Viết code Python lọc số nguyên tố", "Tạo slide pptx...", "Tra cứu: Việt Nam")...'
   });
 
   function persistChat() {
@@ -449,36 +470,52 @@ export function openAntigravity(os, opts = {}) {
     );
   }
 
-  function updateModeBadge() {
-    if (cfg.provider === 'gemini' && cfg.apiKey) modeBadge.textContent = `Gemini Live (${cfg.model})`;
-    else if (cfg.provider === 'openai' && (cfg.apiKey || /127\.0\.0\.1|localhost/.test(cfg.baseUrl))) modeBadge.textContent = `AI Live (${cfg.model})`;
-    else modeBadge.textContent = 'Agent Cục Bộ (Hoạt động ngay)';
+  function syncModeSelect() {
+    modeSel.innerHTML = '';
+    for (const p of QUICK_PRESETS) {
+      const selected = cfg.provider === p.provider && (p.provider !== 'puter' || cfg.model === p.model);
+      modeSel.appendChild(h('option', { value: p.key, selected }, p.label));
+    }
+    if (cfg.provider === 'gemini' || cfg.provider === 'openai') {
+      modeSel.appendChild(h('option', { value: 'custom', selected: true }, `API Riêng: ${cfg.model}`));
+    }
   }
+
+  modeSel.addEventListener('change', () => {
+    const pick = QUICK_PRESETS.find((p) => p.key === modeSel.value);
+    if (pick) {
+      cfg = { ...cfg, provider: pick.provider, model: pick.model };
+      saveJson(AGY_CFG_KEY, cfg);
+      os.toast(`Đã chuyển Antigravity sang: ${pick.label}`);
+    }
+  });
 
   function renderConfig() {
     cfgDrawer.innerHTML = '';
     const provSel = h('select', { class: 'input' },
-      h('option', { value: 'builtin', selected: cfg.provider === 'builtin' }, 'Antigravity Cục Bộ (Không cần API Key — Thực thi lệnh OS & 40 Skill)'),
-      h('option', { value: 'gemini', selected: cfg.provider === 'gemini' }, 'Google Gemini API trực tiếp (BYOK — Lưu cục bộ)'),
-      h('option', { value: 'openai', selected: cfg.provider === 'openai' }, 'OpenAI / OpenRouter / Ollama tương thích (BYOK)')
+      h('option', { value: 'puter', selected: cfg.provider === 'puter' }, 'AI Cloud Miễn Phí (Puter.js — Gemini 2.5 / GPT-4o / Claude, không cần Key)'),
+      h('option', { value: 'websearch', selected: cfg.provider === 'websearch' }, 'Tra cứu Web Trực Tiếp (Wikipedia VI/EN + GitHub + StackOverflow, không login)'),
+      h('option', { value: 'gemini', selected: cfg.provider === 'gemini' }, 'Google Gemini API riêng (BYOK — Lưu cục bộ trình duyệt)'),
+      h('option', { value: 'openai', selected: cfg.provider === 'openai' }, 'OpenAI / OpenRouter / Ollama riêng (BYOK)'),
+      h('option', { value: 'builtin', selected: cfg.provider === 'builtin' }, 'Agent Cục Bộ (Offline — Lệnh PC & 40 Skill)')
     );
-    const keyIn = h('input', { type: 'password', class: 'input mono', value: cfg.apiKey || '', placeholder: 'Dán API Key (chỉ lưu localStorage trình duyệt)...' });
-    const modelIn = h('input', { type: 'text', class: 'input mono', value: cfg.model || 'gemini-2.5-flash', placeholder: 'vd: gemini-2.5-flash hoặc gpt-4o-mini' });
+    const keyIn = h('input', { type: 'password', class: 'input mono', value: cfg.apiKey || '', placeholder: 'Chỉ cần khi chọn Gemini/OpenAI riêng (lưu localStorage)...' });
+    const modelIn = h('input', { type: 'text', class: 'input mono', value: cfg.model || 'gemini-2.5-flash', placeholder: 'gemini-2.5-flash / gpt-4o-mini / claude-sonnet-4' });
     const urlIn = h('input', { type: 'text', class: 'input mono', value: cfg.baseUrl || 'https://api.openai.com/v1', placeholder: 'https://api.openai.com/v1 hoặc http://127.0.0.1:11434/v1' });
-    const testStatus = h('div', { class: 'settings-hint' }, '');
+    const testStatus = h('div', { class: 'settings-hint' }, 'Mặc định dùng AI Cloud Miễn Phí (Puter.js): lần hỏi đầu trình duyệt có thể hiện cửa sổ xác nhận nhanh của Puter, sau đó hỏi đáp không giới hạn API key nhà phát triển.');
 
     const readDraftCfg = () => ({
       provider: provSel.value,
       apiKey: keyIn.value.trim(),
-      model: modelIn.value.trim() || (provSel.value === 'gemini' ? 'gemini-2.5-flash' : 'gpt-4o-mini'),
+      model: modelIn.value.trim() || (provSel.value === 'openai' ? 'gpt-4o-mini' : 'gemini-2.5-flash'),
       baseUrl: urlIn.value.trim() || 'https://api.openai.com/v1'
     });
 
     cfgDrawer.append(
       h('div', { class: 'agy-cfg-grid' },
-        h('label', { class: 'settings-field' }, h('span', null, 'Chế độ động cơ AI'), provSel),
-        h('label', { class: 'settings-field' }, h('span', null, 'Tên Model'), modelIn),
-        h('label', { class: 'settings-field' }, h('span', null, 'API Key cá nhân (tùy chọn)'), keyIn),
+        h('label', { class: 'settings-field' }, h('span', null, 'Động cơ AI'), provSel),
+        h('label', { class: 'settings-field' }, h('span', null, 'Model'), modelIn),
+        h('label', { class: 'settings-field' }, h('span', null, 'API Key riêng (chỉ dùng cho BYOK)'), keyIn),
         h('label', { class: 'settings-field' }, h('span', null, 'Base URL (OpenAI / OpenRouter / Ollama)'), urlIn)
       ),
       testStatus,
@@ -488,39 +525,41 @@ export function openAntigravity(os, opts = {}) {
           onClick: () => {
             cfg = readDraftCfg();
             saveJson(AGY_CFG_KEY, cfg);
-            updateModeBadge();
+            syncModeSelect();
             showConfig = false;
             cfgDrawer.classList.add('hidden');
-            os.toast(`Đã lưu cấu hình Antigravity (${modeBadge.textContent})`);
+            os.toast(`Đã lưu cấu hình Antigravity (${cfg.provider}: ${cfg.model})`);
           }
         }, iconEl('save', 14), 'Lưu cấu hình'),
         h('button', {
           type: 'button', class: 'btn btn-ghost btn-sm',
           onClick: async () => {
             const draft = readDraftCfg();
-            if (draft.provider === 'builtin') {
-              testStatus.textContent = '✅ Agent Cục Bộ đang sẵn sàng (không cần mạng hay API key).';
-              return;
-            }
-            if (draft.provider === 'gemini' && !draft.apiKey) {
-              testStatus.textContent = '⚠️ Vui lòng dán Gemini API Key trước khi kiểm tra.';
-              return;
-            }
-            testStatus.textContent = '⏳ Đang gửi yêu cầu kiểm tra kết nối AI...';
+            testStatus.textContent = '⏳ Đang kiểm tra kết nối AI...';
             try {
-              const out = await callLiveAI(draft, [], 'Trả lời đúng 1 từ: OK', '');
-              testStatus.textContent = `✅ Kết nối thành công! Phản hồi: "${out.slice(0, 48)}"`;
+              if (draft.provider === 'puter') {
+                const out = await callPuterAI(draft.model, [], 'Trả lời đúng 1 câu ngắn: Xin chào từ macOS Nova!', 'Trả lời ngắn tiếng Việt.');
+                testStatus.textContent = `✅ AI Cloud Puter hoạt động! "${out.slice(0, 60)}"`;
+              } else if (draft.provider === 'websearch') {
+                const res = await searchLiveWeb('Việt Nam');
+                testStatus.textContent = res.wikiVi.length ? `✅ Tra cứu Web trực tiếp OK (${res.wikiVi.length} bài Wikipedia)!` : '⚠️ Không kết nối được mạng.';
+              } else if (draft.provider === 'builtin') {
+                testStatus.textContent = '✅ Agent Cục Bộ đang sẵn sàng (Offline).';
+              } else {
+                const out = await callDirectKeyAI(draft, [], 'Trả lời đúng 1 từ: OK', '');
+                testStatus.textContent = `✅ API riêng kết nối thành công! "${out.slice(0, 48)}"`;
+              }
             } catch (err) {
               testStatus.textContent = `❌ Lỗi kết nối: ${err.message}`;
             }
           }
-        }, iconEl('zap', 14), 'Kiểm tra kết nối AI'),
+        }, iconEl('zap', 14), 'Kiểm tra kết nối'),
         h('a', {
           class: 'btn btn-ghost btn-sm',
           href: 'https://aistudio.google.com/apikey',
           target: '_blank',
           rel: 'noopener noreferrer'
-        }, iconEl('external', 14), 'Lấy Gemini Key miễn phí'),
+        }, iconEl('external', 14), 'Lấy Gemini Key riêng'),
         h('button', {
           type: 'button', class: 'btn btn-ghost btn-sm',
           onClick: () => { showConfig = false; cfgDrawer.classList.add('hidden'); }
@@ -544,7 +583,6 @@ export function openAntigravity(os, opts = {}) {
         }, iconEl('zap', 13), spec.label));
       }
 
-      // Extract code blocks from AI replies so user can save & open in Code Studio Pro with 1 click!
       if (msg.role === 'assistant') {
         const blocks = extractCodeBlocks(msg.text);
         blocks.slice(0, 2).forEach((blk, idx) => {
@@ -583,19 +621,55 @@ export function openAntigravity(os, opts = {}) {
     renderMessages();
 
     busy = true;
-    messages.push({ role: 'assistant', text: '*Antigravity đang xử lý & thực thi...*', ts: Date.now(), actionSpecs: [] });
+    const waitLabel = cfg.provider === 'puter'
+      ? `*Antigravity (${cfg.model}) đang suy nghĩ & trả lời...*`
+      : (cfg.provider === 'websearch' ? '*Đang tra cứu trực tiếp trên Web (Wikipedia, GitHub, StackOverflow)...*' : '*Antigravity đang xử lý...*');
+    messages.push({ role: 'assistant', text: waitLabel, ts: Date.now(), actionSpecs: [] });
     renderMessages();
 
     try {
-      let reply;
-      const useLive = (cfg.provider === 'gemini' && cfg.apiKey) || (cfg.provider === 'openai' && (cfg.apiKey || /127\.0\.0\.1|localhost/.test(cfg.baseUrl)));
-      if (useLive) {
+      // 1. Always check direct Virtual PC / Office / Shell / Math commands first!
+      const cmdReply = await tryWorkspaceCommand(os, text);
+      let reply = cmdReply;
+
+      if (!reply) {
         const vfsFiles = [...os.vfs.ls('/Projects'), ...os.vfs.ls('/Documents')].map((f) => f.path).slice(0, 15).join(', ');
-        const aiText = await callLiveAI(cfg, messages.slice(0, -2), text, vfsFiles);
-        reply = { text: aiText, actionSpecs: [] };
-      } else {
-        reply = await runBuiltinAgent(os, text);
+        const prior = messages.slice(0, -2);
+
+        if ((cfg.provider === 'gemini' && cfg.apiKey) || (cfg.provider === 'openai' && (cfg.apiKey || /127\.0\.0\.1|localhost/.test(cfg.baseUrl)))) {
+          const aiText = await callDirectKeyAI(cfg, prior, text, vfsFiles);
+          reply = { text: aiText, actionSpecs: [] };
+        } else if (cfg.provider === 'puter') {
+          try {
+            const aiText = await callPuterAI(cfg.model, prior, text, buildSysPrompt(vfsFiles));
+            reply = {
+              text: aiText,
+              actionSpecs: [{ label: `Tìm thêm "${text.slice(0, 20)}" trên Nova Browser`, type: 'openBrowser', url: `nova://search?q=${encodeURIComponent(text)}` }]
+            };
+          } catch (puterErr) {
+            // Seamless automatic fallback to Live Web Search (Wikipedia + GitHub + StackOverflow)!
+            const webRes = await searchLiveWeb(text);
+            const fallbackSpecs = [
+              { label: `Tìm "${text.slice(0, 22)}" trên Nova Browser`, type: 'openBrowser', url: `nova://search?q=${encodeURIComponent(text)}` }
+            ];
+            if (webRes.summary) fallbackSpecs.push({ label: `Đọc "${webRes.summary.title.slice(0, 22)}"`, type: 'openBrowser', url: webRes.summary.novaUrl });
+            reply = {
+              text: `*(AI Cloud Puter chưa kết nối được: ${puterErr.message} — đã tự động tra cứu trực tiếp từ Web cho bạn)*\n\n${formatLiveWebAnswer(webRes)}`,
+              actionSpecs: fallbackSpecs
+            };
+          }
+        } else if (cfg.provider === 'websearch') {
+          const webRes = await searchLiveWeb(text);
+          const webSpecs = [
+            { label: `Mở kết quả "${text.slice(0, 22)}" trong Nova Browser`, type: 'openBrowser', url: `nova://search?q=${encodeURIComponent(text)}` }
+          ];
+          if (webRes.summary) webSpecs.push({ label: `Đọc bài "${webRes.summary.title.slice(0, 22)}"`, type: 'openBrowser', url: webRes.summary.novaUrl });
+          reply = { text: formatLiveWebAnswer(webRes), actionSpecs: webSpecs };
+        } else {
+          reply = await runBuiltinAgent(os, text);
+        }
       }
+
       messages[messages.length - 1] = {
         role: 'assistant',
         text: reply.text,
@@ -605,8 +679,8 @@ export function openAntigravity(os, opts = {}) {
     } catch (err) {
       messages[messages.length - 1] = {
         role: 'assistant',
-        text: `**Lỗi kết nối AI:** ${err.message}\n\nBạn có thể kiểm tra lại API Key trong **Cài đặt AI** hoặc chuyển về chế độ **Antigravity Cục Bộ**.`,
-        actionSpecs: [],
+        text: `**Lỗi xử lý AI:** ${err.message}\n\nBạn có thể đổi sang **Tra cứu Web (Không cần đăng nhập)** ở góc trên hoặc kiểm tra lại API Key trong **Cài đặt AI**.`,
+        actionSpecs: [{ label: `Tìm "${text.slice(0, 22)}" trên Nova Browser`, type: 'openBrowser', url: `nova://search?q=${encodeURIComponent(text)}` }],
         ts: Date.now()
       };
     } finally {
@@ -618,13 +692,13 @@ export function openAntigravity(os, opts = {}) {
   }
 
   const quickPrompts = [
+    'Giải thích AI hoạt động thế nào dễ hiểu nhất',
+    'Viết code Python kiểm tra số nguyên tố',
+    'Tra cứu: Việt Nam',
     'Tạo slide pptx về kế hoạch học tập',
     'Tạo code web giới thiệu bản thân',
-    'Tạo excel quản lý chi tiêu',
-    'Tập trung 25 phút',
-    'Mở cài đặt exe',
-    'ls /Projects',
-    'Lưu phiên ngay'
+    'Mở trình duyệt',
+    'ls /Projects'
   ];
 
   const quickStrip = h('div', { class: 'agy-quick-strip' },
@@ -637,13 +711,13 @@ export function openAntigravity(os, opts = {}) {
 
   const toolbar = h('div', { class: 'app-toolbar' },
     appIconEl('antigravity', 22),
-    h('strong', null, 'Antigravity Studio'),
-    modeBadge,
+    h('strong', null, 'Antigravity AI'),
+    modeSel,
     h('div', { class: 'toolbar-spacer' }),
     h('button', {
       type: 'button', class: 'btn btn-ghost btn-sm',
       onClick: () => { showConfig = !showConfig; cfgDrawer.classList.toggle('hidden', !showConfig); if (showConfig) renderConfig(); }
-    }, iconEl('sliders', 14), 'Cài đặt AI'),
+    }, iconEl('sliders', 14), 'Cài đặt API'),
     h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => os.openApp('skillhub') }, iconEl('sparkles', 14), '40 Skill'),
     h('button', {
       type: 'button', class: 'btn btn-ghost btn-sm',
@@ -661,15 +735,15 @@ export function openAntigravity(os, opts = {}) {
   );
 
   const root = h('div', { class: 'app-antigravity' }, toolbar, cfgDrawer, quickStrip, chatList, composer);
-  updateModeBadge();
+  syncModeSelect();
   renderMessages();
 
   win = os.wm.open({
     appId: 'antigravity',
-    title: 'Antigravity Agent Studio',
+    title: 'Antigravity AI Studio',
     icon: 'sparkles',
-    width: 860,
-    height: 600,
+    width: 880,
+    height: 610,
     content: root
   });
 

@@ -2360,6 +2360,50 @@ button.sp-island { cursor: pointer; }
   border-radius: 12px; padding: 8px 11px; font-family: inherit; font-size: 13px; resize: none;
 }
 
+/* Nova Browser Live Multi-Engine Search & Wiki Reader */
+.browser-quick-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.ns-page { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.ns-head { display: flex; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--surface-2); flex-shrink: 0; }
+.ns-head .input { flex: 1; min-width: 0; }
+.ns-tabs { display: flex; gap: 6px; padding: 8px 14px; border-bottom: 1px solid var(--border); overflow-x: auto; flex-shrink: 0; align-items: center; }
+.ns-tabs .term-chip.active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+.ns-tabs a.term-chip { text-decoration: none; }
+.ns-results { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.ns-bing-frame { width: 100%; height: 100%; min-height: 460px; border: 0; background: #ffffff; border-radius: 10px; }
+.ns-knowledge {
+  display: flex; gap: 14px; padding: 14px; border-radius: 14px;
+  background: var(--surface-2); border: 1px solid var(--accent); flex-wrap: wrap;
+}
+.ns-k-thumb { width: 112px; height: 112px; object-fit: cover; border-radius: 10px; flex-shrink: 0; }
+.ns-k-body { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 8px; }
+.ns-k-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ns-k-top h3 { margin: 0; font-size: 17px; }
+.ns-k-body p { margin: 0; font-size: 13px; line-height: 1.6; color: var(--text); }
+.ns-k-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.ns-sec-title { margin: 6px 0 0; font-size: 12.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.ns-card {
+  padding: 11px 13px; border-radius: 12px; background: var(--surface-2);
+  border: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px;
+}
+.ns-card:hover { border-color: var(--accent); }
+.ns-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ns-link-btn {
+  border: 0; background: transparent; padding: 0; color: var(--accent); font-size: 14px; font-weight: 600;
+  cursor: pointer; text-align: left; text-decoration: none;
+}
+.ns-link-btn:hover { text-decoration: underline; }
+.ns-badge { font-size: 11px; color: var(--text-muted); background: var(--surface); padding: 2px 8px; border-radius: 99px; border: 1px solid var(--border); }
+.ns-snippet { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--text-muted); }
+.ns-card-foot { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
+.ns-ext { font-size: 12px; color: var(--text-muted); text-decoration: none; }
+.ns-ext:hover { color: var(--accent); }
+.ns-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.ns-wiki-page { max-width: 780px; margin: 0 auto; padding: 18px 20px 32px; display: flex; flex-direction: column; gap: 14px; }
+.ns-wiki-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+.ns-wiki-head h1 { margin: 6px 0 0; font-size: 23px; }
+.ns-wiki-hero-img { max-width: 340px; max-height: 220px; border-radius: 12px; object-fit: cover; border: 1px solid var(--border); }
+.ns-wiki-body { font-size: 14px; line-height: 1.72; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
