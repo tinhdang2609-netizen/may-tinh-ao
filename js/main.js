@@ -732,23 +732,44 @@ class NovaOS {
       const posY = saved ? Math.max(8, Math.min(sz.h - 160, saved.y)) : defaultY;
 
       let dragged = false;
+      let lastPtrType = 'mouse';
+      const selectOnly = () => {
+        this.selectedDesktopKey = item.key;
+        container.querySelectorAll('.desk-icon.selected').forEach((el) => el.classList.remove('selected'));
+        btn.classList.add('selected');
+      };
+
       const btn = h('button', {
         type: 'button',
         class: `desk-icon ${this.selectedDesktopKey === item.key ? 'selected' : ''} ${isDesktopCanvas ? 'free-pos' : ''}`,
         style: isDesktopCanvas ? { left: `${posX}px`, top: `${posY}px` } : null,
+        onPointerdown: (ev) => {
+          lastPtrType = ev.pointerType || 'mouse';
+        },
         onClick: (e) => {
           e.stopPropagation();
           if (dragged) { dragged = false; return; }
           this.closeFlyouts();
-          // Single tap opens on touch devices when NOT using Trackpad mouse pointer
-          if (e.pointerType === 'touch' && !this.trackpad.visible) {
+          const now = Date.now();
+          const isTouch = lastPtrType === 'touch' || lastPtrType === 'pen';
+          const isQuickSecondTap = this._lastDeskTap && this._lastDeskTap.key === item.key && (now - this._lastDeskTap.at) < 650;
+          this._lastDeskTap = { key: item.key, at: now };
+
+          // 1-tap open on touch screens (when Virtual Trackpad isn't active) OR 2nd tap within 650ms
+          if ((isTouch && !this.trackpad.visible) || isQuickSecondTap) {
+            this._lastDeskTap = null;
+            selectOnly();
             item.open();
             return;
           }
-          this.selectedDesktopKey = item.key;
-          this._renderDesktop();
+          selectOnly();
         },
-        onDblclick: (e) => { e.stopPropagation(); item.open(); },
+        onDblclick: (e) => {
+          e.stopPropagation();
+          this._lastDeskTap = null;
+          selectOnly();
+          item.open();
+        },
         onContextmenu: (e) => {
           e.preventDefault(); e.stopPropagation();
           const menu = [{ label: 'Mở', icon: 'external', action: item.open }];
@@ -783,7 +804,7 @@ class NovaOS {
           const onMove = (e) => {
             const pt = this.scaler.toStage(e.clientX, e.clientY);
             const dx = pt.x - startPt.x, dy = pt.y - startPt.y;
-            if (!moved && Math.hypot(dx, dy) < 7) return;
+            if (!moved && Math.hypot(dx, dy) < 8) return;
             moved = true;
             dragged = true;
             const nx = Math.max(8, Math.min(sz.w - 94, Math.round(origX + dx)));
@@ -1881,10 +1902,14 @@ class NovaOS {
       }
     });
 
-    desktop.addEventListener('click', () => {
+    desktop.addEventListener('click', (e) => {
+      if (e.target.closest('#iphone-dynamic-island')) return;
       this.closeFlyouts();
       this.dynamicIsland?.collapse();
-      if (this.selectedDesktopKey) { this.selectedDesktopKey = null; this._renderDesktop(); }
+      if (this.selectedDesktopKey && !e.target.closest('.desk-icon')) {
+        this.selectedDesktopKey = null;
+        document.querySelectorAll('#desktop-icons .desk-icon.selected').forEach((el) => el.classList.remove('selected'));
+      }
     });
 
     desktop.addEventListener('contextmenu', (e) => {

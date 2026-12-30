@@ -68,35 +68,38 @@ export class WindowManager {
     const settings = this.getSettings();
 
     const w = Math.min(width, Math.max(280, vw - 24));
-    const hVal = Math.min(height, Math.max(240, vh - 24));
+    const topSafe = (settings.showDynamicIsland !== false && settings.layout !== 'macos') ? 46 : 0;
+    const hVal = Math.min(height, Math.max(240, vh - topSafe - 20));
     const offset = (this.cascadeIdx % 7) * 26;
     this.cascadeIdx++;
 
     const x = Math.max(8, Math.min(vw - w - 8, Math.round((vw - w) / 2 - 40 + offset)));
-    const y = Math.max(8, Math.min(vh - hVal - 8, Math.round((vh - hVal) / 2 - 30 + offset)));
+    const y = Math.max(topSafe + 4, Math.min(vh - hVal - 8, Math.round(topSafe + (vh - topSafe - hVal) / 2 - 20 + offset)));
 
     const titleSpan = h('span', { class: 'win-title-text' }, title);
     const btnMin = h('button', {
       type: 'button', class: 'win-ctrl win-ctrl-min', title: 'Thu nhỏ', 'aria-label': 'Thu nhỏ',
+      onPointerdown: (e) => e.stopPropagation(),
       onClick: (e) => { e.stopPropagation(); this.minimize(pid); }
     }, iconEl('minus', 14));
 
     const snapMenu = h('div', { class: 'snap-layout-menu', role: 'menu', 'aria-label': 'Bố cục chia cửa sổ' },
       h('div', { class: 'snap-group', title: 'Chia đôi Trái / Phải' },
-        h('button', { type: 'button', class: 'snap-zone', title: 'Nửa trái', onClick: (e) => { e.stopPropagation(); this.snap(pid, 'left'); } }),
-        h('button', { type: 'button', class: 'snap-zone', title: 'Nửa phải', onClick: (e) => { e.stopPropagation(); this.snap(pid, 'right'); } })
+        h('button', { type: 'button', class: 'snap-zone', title: 'Nửa trái', onPointerdown: (e) => e.stopPropagation(), onClick: (e) => { e.stopPropagation(); this.snap(pid, 'left'); } }),
+        h('button', { type: 'button', class: 'snap-zone', title: 'Nửa phải', onPointerdown: (e) => e.stopPropagation(), onClick: (e) => { e.stopPropagation(); this.snap(pid, 'right'); } })
       ),
       h('div', { class: 'snap-group snap-quad', title: 'Chia tư màn hình' },
-        h('button', { type: 'button', class: 'snap-zone', title: 'Góc trên trái', onClick: (e) => { e.stopPropagation(); this.snap(pid, 'tl'); } }),
-        h('button', { type: 'button', class: 'snap-zone', title: 'Góc trên phải', onClick: (e) => { e.stopPropagation(); this.snap(pid, 'tr'); } }),
-        h('button', { type: 'button', class: 'snap-zone', title: 'Góc dưới trái', onClick: (e) => { e.stopPropagation(); this.snap(pid, 'bl'); } }),
-        h('button', { type: 'button', class: 'snap-zone', title: 'Góc dưới phải', onClick: (e) => { e.stopPropagation(); this.snap(pid, 'br'); } })
+        h('button', { type: 'button', class: 'snap-zone', title: 'Góc trên trái', onPointerdown: (e) => e.stopPropagation(), onClick: (e) => { e.stopPropagation(); this.snap(pid, 'tl'); } }),
+        h('button', { type: 'button', class: 'snap-zone', title: 'Góc trên phải', onPointerdown: (e) => e.stopPropagation(), onClick: (e) => { e.stopPropagation(); this.snap(pid, 'tr'); } }),
+        h('button', { type: 'button', class: 'snap-zone', title: 'Góc dưới trái', onPointerdown: (e) => e.stopPropagation(), onClick: (e) => { e.stopPropagation(); this.snap(pid, 'bl'); } }),
+        h('button', { type: 'button', class: 'snap-zone', title: 'Góc dưới phải', onPointerdown: (e) => e.stopPropagation(), onClick: (e) => { e.stopPropagation(); this.snap(pid, 'br'); } })
       )
     );
 
     const btnMaxWrap = h('div', { class: 'win-ctrl-max-wrap' },
       h('button', {
         type: 'button', class: 'win-ctrl win-ctrl-max', title: 'Phóng to / Rê chuột để chia bố cục', 'aria-label': 'Phóng to',
+        onPointerdown: (e) => e.stopPropagation(),
         onClick: (e) => { e.stopPropagation(); this.toggleMaximize(pid); }
       }, iconEl('square', 13)),
       snapMenu
@@ -104,6 +107,7 @@ export class WindowManager {
 
     const btnClose = h('button', {
       type: 'button', class: 'win-ctrl win-ctrl-close', title: 'Đóng', 'aria-label': 'Đóng cửa sổ',
+      onPointerdown: (e) => e.stopPropagation(),
       onClick: (e) => { e.stopPropagation(); this.close(pid); }
     }, iconEl('x', 14));
 
@@ -186,6 +190,7 @@ export class WindowManager {
   focus(pid) {
     const win = this.getByPid(pid);
     if (!win) return;
+    if (this.activePid === pid && !win.minimized) return;
     if (win.minimized) {
       win.minimized = false;
       this._applyRect(win);
@@ -222,11 +227,17 @@ export class WindowManager {
     this.focus(pid);
   }
 
+  _topSafe() {
+    const settings = this.getSettings?.() || {};
+    return (settings.showDynamicIsland !== false && settings.layout !== 'macos') ? 46 : 0;
+  }
+
   toggleMaximize(pid, forceMax = null) {
     const win = this.getByPid(pid);
     if (!win) return;
     const vw = this.layerEl.clientWidth || window.innerWidth;
     const vh = this.layerEl.clientHeight || (window.innerHeight - 56);
+    const topSafe = this._topSafe();
     const shouldMax = forceMax !== null ? forceMax : !win.maximized;
 
     if (shouldMax) {
@@ -235,19 +246,19 @@ export class WindowManager {
       }
       win.maximized = true;
       win.snapped = null;
-      win.x = 0; win.y = 0; win.w = vw; win.h = vh;
+      win.x = 0; win.y = topSafe; win.w = vw; win.h = Math.max(220, vh - topSafe);
     } else {
       win.maximized = false;
       win.snapped = null;
       const r = win.prevRect || {
         x: Math.max(12, Math.round((vw - Math.min(820, vw - 24)) / 2)),
-        y: Math.max(12, Math.round((vh - Math.min(560, vh - 24)) / 2)),
+        y: Math.max(topSafe + 8, Math.round(topSafe + (vh - topSafe - Math.min(560, vh - topSafe - 24)) / 2)),
         w: Math.min(820, vw - 24),
-        h: Math.min(560, vh - 24)
+        h: Math.min(560, vh - topSafe - 24)
       };
-      win.x = r.x; win.y = r.y;
+      win.x = r.x; win.y = Math.max(topSafe, r.y);
       win.w = Math.min(r.w, vw - 16);
-      win.h = Math.min(r.h, vh - 16);
+      win.h = Math.min(r.h, Math.max(220, vh - topSafe - 16));
     }
     this._applyRect(win);
     this._emit();
@@ -258,20 +269,22 @@ export class WindowManager {
     if (!win) return;
     const vw = this.layerEl.clientWidth || window.innerWidth;
     const vh = this.layerEl.clientHeight || (window.innerHeight - 56);
+    const topSafe = this._topSafe();
+    const availH = Math.max(240, vh - topSafe);
     if (!win.maximized && !win.snapped) {
       win.prevRect = { x: win.x, y: win.y, w: win.w, h: win.h };
     }
     win.maximized = false;
     win.snapped = mode;
     const hw = Math.floor(vw / 2);
-    const hh = Math.floor(vh / 2);
+    const hh = Math.floor(availH / 2);
 
-    if (mode === 'left') { win.x = 0; win.y = 0; win.w = hw; win.h = vh; }
-    else if (mode === 'right') { win.x = hw; win.y = 0; win.w = vw - hw; win.h = vh; }
-    else if (mode === 'tl') { win.x = 0; win.y = 0; win.w = hw; win.h = hh; }
-    else if (mode === 'tr') { win.x = hw; win.y = 0; win.w = vw - hw; win.h = hh; }
-    else if (mode === 'bl') { win.x = 0; win.y = hh; win.w = hw; win.h = vh - hh; }
-    else if (mode === 'br') { win.x = hw; win.y = hh; win.w = vw - hw; win.h = vh - hh; }
+    if (mode === 'left') { win.x = 0; win.y = topSafe; win.w = hw; win.h = availH; }
+    else if (mode === 'right') { win.x = hw; win.y = topSafe; win.w = vw - hw; win.h = availH; }
+    else if (mode === 'tl') { win.x = 0; win.y = topSafe; win.w = hw; win.h = hh; }
+    else if (mode === 'tr') { win.x = hw; win.y = topSafe; win.w = vw - hw; win.h = hh; }
+    else if (mode === 'bl') { win.x = 0; win.y = topSafe + hh; win.w = hw; win.h = availH - hh; }
+    else if (mode === 'br') { win.x = hw; win.y = topSafe + hh; win.w = vw - hw; win.h = availH - hh; }
 
     this._applyRect(win);
     this.focus(pid);
@@ -321,17 +334,18 @@ export class WindowManager {
   _clampAll() {
     const vw = this.layerEl.clientWidth || window.innerWidth;
     const vh = this.layerEl.clientHeight || (window.innerHeight - 56);
+    const topSafe = this._topSafe();
     for (const win of this.windows.values()) {
       if (win.maximized) {
-        win.x = 0; win.y = 0; win.w = vw; win.h = vh;
+        win.x = 0; win.y = topSafe; win.w = vw; win.h = Math.max(220, vh - topSafe);
         this._applyRect(win);
       } else if (win.snapped) {
         this.snap(win.pid, win.snapped);
       } else {
         win.w = Math.min(win.w, Math.max(win.minWidth, vw - 16));
-        win.h = Math.min(win.h, Math.max(win.minHeight, vh - 16));
+        win.h = Math.min(win.h, Math.max(win.minHeight, vh - topSafe - 16));
         win.x = Math.max(-win.w + 90, Math.min(vw - 90, win.x));
-        win.y = Math.max(0, Math.min(vh - 42, win.y));
+        win.y = Math.max(topSafe, Math.min(vh - 42, win.y));
         this._applyRect(win);
       }
     }

@@ -395,16 +395,17 @@ button.widget-card:hover { border-color: var(--accent); transform: translateY(-1
 
 .win-titlebar {
   position: relative;
+  z-index: 25;
   height: 38px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between;
   padding: 0 6px 0 12px; background: var(--surface-elev); border-bottom: 1px solid var(--border);
   cursor: grab; touch-action: none;
 }
 .win-titlebar:active { cursor: grabbing; }
-.win-title-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.win-title-left { display: flex; align-items: center; gap: 8px; min-width: 0; pointer-events: none; }
 .win-app-icon { display: flex; }
 .win-title-text { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.win-controls { display: flex; align-items: center; gap: 2px; }
-.win-ctrl { width: 34px; height: 28px; border: 0; border-radius: 7px; background: transparent; color: var(--text); display: grid; place-items: center; cursor: pointer; }
+.win-controls { position: relative; z-index: 35; display: flex; align-items: center; gap: 4px; }
+.win-ctrl { position: relative; width: 38px; height: 30px; border: 0; border-radius: 7px; background: transparent; color: var(--text); display: grid; place-items: center; cursor: pointer; touch-action: manipulation; }
 .win-ctrl:hover { background: var(--surface-hover); }
 .win-ctrl-close:hover { background: var(--danger); color: #ffffff; }
 
@@ -414,14 +415,16 @@ button.widget-card:hover { border-color: var(--accent); transform: translateY(-1
   position: absolute; left: 50%; transform: translateX(-50%);
   max-width: calc(100% - 140px); pointer-events: none;
 }
-:root[data-layout="macos"] .win-controls { flex-direction: row-reverse; gap: 8px; position: relative; z-index: 2; }
-:root[data-layout="macos"] .win-ctrl { width: 12.5px; height: 12.5px; border-radius: 50%; padding: 0; box-shadow: inset 0 0 0 0.5px rgba(0,0,0,0.22); }
-:root[data-layout="macos"] .win-ctrl svg { opacity: 0; width: 8px; height: 8px; }
+:root[data-layout="macos"] .win-controls { flex-direction: row-reverse; gap: 10px; position: relative; z-index: 35; }
+:root[data-layout="macos"] .win-ctrl { width: 14px; height: 14px; border-radius: 50%; padding: 0; box-shadow: inset 0 0 0 0.5px rgba(0,0,0,0.22); }
+/* Generous invisible tap target around macOS traffic lights for touch/scaled PC screens */
+:root[data-layout="macos"] .win-ctrl::before { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
+:root[data-layout="macos"] .win-ctrl svg { opacity: 0.72; width: 8px; height: 8px; color: rgba(9, 13, 22, 0.78); }
 :root[data-layout="macos"] .win-controls:hover .win-ctrl svg { opacity: 1; color: #090d16; }
 :root[data-layout="macos"] .win-ctrl-close { background: #ff5f57; }
 :root[data-layout="macos"] .win-ctrl-min { background: #febc2e; }
 :root[data-layout="macos"] .win-ctrl-max { background: #28c840; }
-:root[data-layout="macos"] .os-window:not(.is-active) .win-ctrl { background: rgba(148, 163, 184, 0.35); }
+:root[data-layout="macos"] .os-window:not(.is-active) .win-ctrl { background: rgba(148, 163, 184, 0.42); }
 :root[data-layout="macos"] .os-window:not(.is-active) .win-controls:hover .win-ctrl-close { background: #ff5f57; }
 :root[data-layout="macos"] .os-window:not(.is-active) .win-controls:hover .win-ctrl-min { background: #febc2e; }
 :root[data-layout="macos"] .os-window:not(.is-active) .win-controls:hover .win-ctrl-max { background: #28c840; }
@@ -440,16 +443,16 @@ button.widget-card:hover { border-color: var(--accent); transform: translateY(-1
 .snap-zone:hover { background: var(--accent); border-color: var(--accent); }
 
 .win-body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-.win-resize { position: absolute; z-index: 20; touch-action: none; }
+.win-resize { position: absolute; z-index: 18; touch-action: none; }
 .os-window.is-maximized .win-resize { display: none; }
-.win-resize-n { top: -3px; left: 8px; right: 8px; height: 7px; cursor: ns-resize; }
+.win-resize-n { top: -4px; left: 16px; right: 16px; height: 5px; cursor: ns-resize; }
 .win-resize-s { bottom: -3px; left: 8px; right: 8px; height: 7px; cursor: ns-resize; }
-.win-resize-e { right: -3px; top: 8px; bottom: 8px; width: 7px; cursor: ew-resize; }
-.win-resize-w { left: -3px; top: 8px; bottom: 8px; width: 7px; cursor: ew-resize; }
-.win-resize-ne { top: -3px; right: -3px; width: 12px; height: 12px; cursor: nesw-resize; }
-.win-resize-nw { top: -3px; left: -3px; width: 12px; height: 12px; cursor: nwse-resize; }
-.win-resize-se { bottom: -3px; right: -3px; width: 14px; height: 14px; cursor: nwse-resize; }
-.win-resize-sw { bottom: -3px; left: -3px; width: 12px; height: 12px; cursor: nesw-resize; }
+.win-resize-e { right: -3px; top: 38px; bottom: 8px; width: 7px; cursor: ew-resize; }
+.win-resize-w { left: -3px; top: 38px; bottom: 8px; width: 7px; cursor: ew-resize; }
+.win-resize-ne { top: -4px; right: -4px; width: 8px; height: 8px; cursor: nesw-resize; }
+.win-resize-nw { top: -4px; left: -4px; width: 8px; height: 8px; cursor: nwse-resize; }
+.win-resize-se { bottom: -3px; right: -3px; width: 16px; height: 16px; cursor: nwse-resize; }
+.win-resize-sw { bottom: -3px; left: -3px; width: 14px; height: 14px; cursor: nesw-resize; }
 
 /* Taskbar & Authentic macOS Floating Glass Dock */
 .taskbar {
@@ -1936,6 +1939,7 @@ button.sp-island { cursor: pointer; }
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12);
   transition: transform 280ms cubic-bezier(0.32, 1.28, 0.36, 1), min-width 280ms cubic-bezier(0.32, 1.28, 0.36, 1), box-shadow 220ms ease, border-color 220ms ease;
 }
+.di-pill-inner { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-width: 0; }
 .di-pill:hover {
   transform: scale(1.04);
   border-color: rgba(255, 255, 255, 0.26);
@@ -2009,7 +2013,9 @@ button.sp-island { cursor: pointer; }
   color: #f8fafc;
   box-shadow: 0 26px 70px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(28px);
-  animation: diMorphIn 260ms cubic-bezier(0.32, 1.28, 0.36, 1);
+}
+.di-expanded-card.di-animate-in {
+  animation: diMorphIn 240ms cubic-bezier(0.32, 1.22, 0.36, 1);
 }
 @keyframes diMorphIn {
   from { opacity: 0.4; transform: scaleX(0.68) scaleY(0.45) translateY(-10px); border-radius: 999px; }
@@ -2279,15 +2285,15 @@ button.sp-island { cursor: pointer; }
 .ide-findbar { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-bottom: 1px solid var(--border); background: var(--surface-2); flex-wrap: wrap; }
 .ide-find-in { width: 165px; height: 28px; font-size: 12px; }
 
-.ide-code-stage { position: relative; background: #0b1120; }
-.ide-code-layer { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+.ide-code-stage { flex: 1; min-height: 0; position: relative; background: #0b1120; }
+.ide-code-layer { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
 .editor-highlight, .ide-textarea-overlay {
   position: absolute; inset: 0; margin: 0; padding: 12px 14px;
   font-family: var(--font-mono); font-size: 13.5px; line-height: 1.55; tab-size: 2;
   white-space: pre; overflow: auto; border: 0; width: 100%; height: 100%;
 }
-.editor-highlight { pointer-events: none; color: #e2e8f0; background: #0b1120; }
-.ide-textarea-overlay { background: transparent; color: transparent; caret-color: #38bdf8; resize: none; outline: none; }
+.editor-highlight { z-index: 1; pointer-events: none; color: #e2e8f0; background: #0b1120; }
+.ide-textarea-overlay { z-index: 2; background: transparent; color: transparent; caret-color: #38bdf8; resize: none; outline: none; }
 .ide-textarea-overlay::selection { background: rgba(56, 189, 248, 0.32); }
 
 /* Syntax Highlighting Tokens */
@@ -2335,12 +2341,12 @@ button.sp-island { cursor: pointer; }
 /* ============================================================================
    ANTIGRAVITY AGENT STUDIO INSIDE MACOS NOVA
    ============================================================================ */
-.app-antigravity { display: flex; flex-direction: column; height: 100%; }
+.app-antigravity { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .agy-mode-badge { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
-.agy-cfg-drawer { padding: 12px 14px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+.agy-cfg-drawer { padding: 12px 14px; border-bottom: 1px solid var(--border); background: var(--surface-2); flex-shrink: 0; }
 .agy-cfg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
-.agy-quick-strip { display: flex; gap: 6px; padding: 8px 12px; overflow-x: auto; border-bottom: 1px solid var(--border); }
-.agy-chat-list { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.agy-quick-strip { display: flex; gap: 6px; padding: 8px 12px; overflow-x: auto; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.agy-chat-list { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
 .agy-msg { padding: 11px 14px; border-radius: 14px; border: 1px solid var(--border); max-width: 92%; }
 .agy-msg-user { align-self: flex-end; background: var(--accent-soft); border-color: var(--accent); }
 .agy-msg-assistant { align-self: flex-start; background: var(--surface-2); }
@@ -2348,7 +2354,7 @@ button.sp-island { cursor: pointer; }
 .agy-msg-md { font-size: 13px; line-height: 1.6; }
 .agy-msg-md pre { background: #0b1120; color: #e2e8f0; padding: 10px; border-radius: 8px; overflow-x: auto; }
 .agy-msg-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
-.agy-composer { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border); background: var(--surface-2); align-items: flex-end; }
+.agy-composer { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border); background: var(--surface-2); align-items: flex-end; flex-shrink: 0; }
 .agy-input {
   flex: 1; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
   border-radius: 12px; padding: 8px 11px; font-family: inherit; font-size: 13px; resize: none;

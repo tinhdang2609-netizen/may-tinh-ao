@@ -288,4 +288,61 @@ for (const id of appIds) {
 }
 assert.ok(smoothUiJs.includes('SmoothProController'));
 
-console.log(`ALL VERIFICATION CHECKS PASSED: 29 apps, 40 skills, 19 agents, 6 live web apps, Dynamic Island + File Codecs (ZIP/PPTX/DOCX/XLSX/PE/FAT12) + Antigravity Studio + IndexedDB, ${refs.length} DOM refs, ${usedStroke.length} icon calls.`);
+// 11. Antigravity Built-in Agent Real Action Tests & Interactivity Regression Guards
+const { runBuiltinAgent } = await import('../js/apps-antigravity.js');
+const agyOpened = [];
+let agyTimerSec = 0;
+let agyTheme = 'dark';
+const mockOs = {
+  vfs,
+  wm: { getAll: () => [], close: () => false },
+  bootTime: Date.now(),
+  getSettings: () => ({ username: 'Tester', hostname: 'macbook-nova', layout: 'smoothpro', theme: agyTheme }),
+  updateSettings: (p) => { if (p.theme) agyTheme = p.theme; },
+  openApp: (id, opts) => agyOpened.push({ id, opts }),
+  openPath: () => {},
+  saveWorkspaceNow: async () => true,
+  smooth: {
+    media: { playing: false, idx: 0, tracks: [{ title: 'Lo-Fi' }] },
+    startTimer: (sec) => { agyTimerSec = sec; },
+    togglePlay: () => { mockOs.smooth.media.playing = !mockOs.smooth.media.playing; },
+    captureDesktopScreenshot: () => {}
+  },
+  dynamicIsland: { patchLive: () => {}, notify: () => {} }
+};
+
+const resSh = await runBuiltinAgent(mockOs, 'ls /Projects');
+assert.ok(resSh.text.includes('hello.js'), 'Antigravity shell ls /Projects failed');
+
+const resMath = await runBuiltinAgent(mockOs, 'tính 125*48+300');
+assert.ok(resMath.text.includes('6.300') || resMath.text.includes('6,300') || resMath.text.includes('6300'), 'Antigravity math failed');
+
+const resPptx = await runBuiltinAgent(mockOs, 'Tạo slide pptx về kế hoạch học tập');
+assert.ok(resPptx.actionSpecs?.some((a) => a.appId === 'keynote' && a.opts?.path?.endsWith('.pptx')), 'Antigravity PPTX creation failed');
+assert.ok(vfs.exists(resPptx.actionSpecs[0].opts.path), 'Antigravity PPTX file not written to VFS');
+
+const resXlsx = await runBuiltinAgent(mockOs, 'Tạo excel chi tiêu tháng');
+assert.ok(resXlsx.actionSpecs?.some((a) => a.appId === 'sheet' && a.opts?.path?.endsWith('.xlsx')), 'Antigravity XLSX creation failed');
+assert.ok(vfs.exists(resXlsx.actionSpecs[0].opts.path), 'Antigravity XLSX file not written to VFS');
+
+const resOpen = await runBuiltinAgent(mockOs, 'Mở cài đặt exe');
+assert.ok(agyOpened.some((x) => x.id === 'exerunner'), 'Antigravity openApp exerunner failed');
+
+const resTimer = await runBuiltinAgent(mockOs, 'Tập trung 25 phút');
+assert.equal(agyTimerSec, 1500, 'Antigravity focus timer failed');
+
+const resTheme = await runBuiltinAgent(mockOs, 'chế độ sáng');
+assert.equal(agyTheme, 'light', 'Antigravity theme switch failed');
+
+// Zero-flicker & interactivity regression guards
+const diJs = fs.readFileSync('js/dynamic-island.js', 'utf8');
+const wmJs = fs.readFileSync('js/wm.js', 'utf8');
+const osCss = fs.readFileSync('css/os.css', 'utf8');
+assert.ok(diJs.includes('setInterval(() => this.patchLive(), 1000)'), 'Dynamic Island must patchLive on 1s interval (no full rebuild)');
+assert.ok(smoothUiJs.includes('this._patchTelemetryInBar()'), 'SmoothUI must patch telemetry in-place (no Dock wipe)');
+assert.ok(wmJs.includes('if (this.activePid === pid && !win.minimized) return;'), 'WM.focus must skip redundant emit');
+assert.ok(osCss.includes('.di-expanded-card.di-animate-in'), 'Dynamic Island CSS must animate only on explicit open class');
+assert.ok(osCss.includes('.win-controls { position: relative; z-index: 35;'), 'Window controls must sit above resize handles');
+
+console.log(`ALL VERIFICATION CHECKS PASSED: 29 apps, 40 skills, 19 agents, 6 live web apps, Dynamic Island (zero-flicker) + File Codecs (ZIP/PPTX/DOCX/XLSX/PE/FAT12) + Antigravity Studio (real actions) + IndexedDB, ${refs.length} DOM refs, ${usedStroke.length} icon calls.`);
+

@@ -392,8 +392,40 @@ export class SmoothProController {
     pushShift(this.telemetry.gpuHist, gpuPct);
     pushShift(this.telemetry.netHist, Math.min(100, netDown * 6));
 
-    this.renderBars();
+    this._patchTelemetryInBar();
+    this.os.dynamicIsland?.patchLive();
     this.renderResourcesIfOpen();
+  }
+
+  _patchTelemetryInBar() {
+    const t = this.telemetry;
+    const mbRes = document.getElementById('mb-res-btn');
+    if (mbRes) mbRes.textContent = `CPU ${t.cpu}% · RAM ${t.ramPct}%`;
+
+    const cpuBtn = document.getElementById('sp-res-cpu');
+    if (cpuBtn) cpuBtn.innerHTML = `<span class="sp-res-lbl">CPU</span><strong class="mono">${t.cpu}%</strong>${miniSparklineSvg(t.cpuHist, '#a78bfa', 36, 15)}`;
+
+    const ramBtn = document.getElementById('sp-res-ram');
+    if (ramBtn) ramBtn.innerHTML = `${ringSvg(t.ramPct, { size: 17, stroke: 2.3, color: t.ramPct > 80 ? '#f59e0b' : '#38bdf8' })}<strong class="mono">${t.ramPct}%</strong><span class="sp-res-sub">${t.ramGb}G</span>`;
+
+    const gpuBtn = document.getElementById('sp-res-gpu');
+    if (gpuBtn) {
+      gpuBtn.title = `GPU ${t.gpu}% • ${t.gpuTemp}°C`;
+      gpuBtn.innerHTML = `<span class="sp-res-lbl">GPU</span><strong class="mono">${t.gpu}%</strong>`;
+    }
+
+    const now = new Date();
+    const hmEl = document.getElementById('sp-st-clock-hm');
+    const dateEl = document.getElementById('sp-st-clock-date');
+    if (hmEl) hmEl.textContent = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    if (dateEl) dateEl.textContent = now.toLocaleDateString('vi-VN', { weekday: 'short', day: 'numeric', month: 'numeric' });
+  }
+
+  _patchTimerInBar() {
+    const formatted = formatCountdown(this.timer.remainSec);
+    document.querySelectorAll('.sp-pill-timer-val').forEach((el) => {
+      el.textContent = formatted;
+    });
   }
 
   _tick1s() {
@@ -410,9 +442,12 @@ export class SmoothProController {
         playTone('startup', (this.os.getSettings().volume ?? 65) / 100, this.os.getSettings().soundEnabled !== false);
         this.os.toast(wasFocus ? '🎯 Đã kết thúc phiên tập trung!' : '⏱ Hết giờ hẹn giờ!');
         this.renderQuickSettingsEnhanced();
+        this.renderBars();
+      } else {
+        this._patchTimerInBar();
       }
-      this.renderBars();
       this.renderHomePanelIfOpen();
+      this.os.dynamicIsland?.patchLive();
     }
 
     // 2. Media progress
@@ -643,7 +678,7 @@ export class SmoothProController {
     if (this.timer.active) {
       return h('span', { class: `sp-pill-inner ${this.timer.isFocus ? 'sp-pill-focus' : 'sp-pill-timer'}` },
         iconEl(this.timer.isFocus ? 'target' : 'timer', 13),
-        h('strong', { class: 'mono' }, formatCountdown(this.timer.remainSec)),
+        h('strong', { class: 'mono sp-pill-timer-val' }, formatCountdown(this.timer.remainSec)),
         !compact ? h('span', { class: 'sp-pill-sub' }, this.timer.paused ? 'Tạm dừng' : this.timer.label) : null
       );
     }
@@ -890,7 +925,7 @@ export class SmoothProController {
 
     // CPU with mini sparkline
     const cpuBtn = h('button', {
-      type: 'button', class: 'sp-res-chip', title: 'Xem biểu đồ CPU chi tiết từng ứng dụng',
+      type: 'button', id: 'sp-res-cpu', class: 'sp-res-chip', title: 'Xem biểu đồ CPU chi tiết từng ứng dụng',
       onClick: (e) => { e.stopPropagation(); this.openResourcesPanel('cpu'); }
     });
     cpuBtn.innerHTML = `<span class="sp-res-lbl">CPU</span><strong class="mono">${t.cpu}%</strong>${miniSparklineSvg(t.cpuHist, '#a78bfa', 36, 15)}`;
@@ -898,7 +933,7 @@ export class SmoothProController {
 
     // RAM with mini ring + GB
     const ramBtn = h('button', {
-      type: 'button', class: 'sp-res-chip', title: 'Xem biểu đồ RAM chi tiết từng ứng dụng',
+      type: 'button', id: 'sp-res-ram', class: 'sp-res-chip', title: 'Xem biểu đồ RAM chi tiết từng ứng dụng',
       onClick: (e) => { e.stopPropagation(); this.openResourcesPanel('ram'); }
     });
     ramBtn.innerHTML = `${ringSvg(t.ramPct, { size: 17, stroke: 2.3, color: t.ramPct > 80 ? '#f59e0b' : '#38bdf8' })}<strong class="mono">${t.ramPct}%</strong><span class="sp-res-sub">${t.ramGb}G</span>`;
@@ -907,7 +942,7 @@ export class SmoothProController {
     // Optional GPU chip (Smooth Pro 1.2.0!)
     if (cfg.showGpuWidget !== false) {
       const gpuBtn = h('button', {
-        type: 'button', class: 'sp-res-chip sp-hide-compact', title: `GPU ${t.gpu}% • ${t.gpuTemp}°C`,
+        type: 'button', id: 'sp-res-gpu', class: 'sp-res-chip sp-hide-compact', title: `GPU ${t.gpu}% • ${t.gpuTemp}°C`,
         onClick: (e) => { e.stopPropagation(); this.openResourcesPanel('gpu'); }
       });
       gpuBtn.innerHTML = `<span class="sp-res-lbl">GPU</span><strong class="mono">${t.gpu}%</strong>`;
@@ -1016,7 +1051,7 @@ export class SmoothProController {
     island.appendChild(h('button', {
       type: 'button', class: 'sp-st-btn sp-st-clock', title: 'Mở Lịch & Thông báo',
       onClick: (e) => { e.stopPropagation(); this.togglePanel('smooth-home-panel'); }
-    }, h('span', { class: 'sp-st-date' }, shortD), h('strong', { class: 'mono' }, hm)));
+    }, h('span', { id: 'sp-st-clock-date', class: 'sp-st-date' }, shortD), h('strong', { id: 'sp-st-clock-hm', class: 'mono' }, hm)));
 
     return island;
   }
