@@ -353,6 +353,34 @@ const APP_ICON_SVGS = {
     <circle cx="13.5" cy="34.5" r="2.2" fill="#bae6fd"/>
   </svg>`,
 
+  filereader: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="fr_g" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse"><stop stop-color="#ef4444"/><stop offset=".55" stop-color="#f97316"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs>
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="url(#fr_g)"/>
+    <path d="M14 11h13l7 7v19a2 2 0 0 1-2 2H14a2 2 0 0 1-2-2V13a2 2 0 0 1 2-2Z" fill="#ffffff"/>
+    <path d="M27 11v7h7" fill="#fed7aa"/>
+    <rect x="16" y="22" width="14" height="3" rx="1.5" fill="#ef4444"/>
+    <rect x="16" y="28" width="11" height="2.6" rx="1.3" fill="#64748b"/>
+    <rect x="16" y="33" width="8" height="2.6" rx="1.3" fill="#94a3b8"/>
+  </svg>`,
+
+  exerunner: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="ex_g" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse"><stop stop-color="#0284c7"/><stop offset="1" stop-color="#4f46e5"/></linearGradient></defs>
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="url(#ex_g)"/>
+    <rect x="10" y="10" width="13" height="13" rx="2.5" fill="#e0f2fe"/>
+    <rect x="25" y="10" width="13" height="13" rx="2.5" fill="#bae6fd"/>
+    <rect x="10" y="25" width="13" height="13" rx="2.5" fill="#93c5fd"/>
+    <path d="M27 27.5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-7Z" fill="#fbbf24"/>
+    <path d="M31.5 29v5M29 31.5h5" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
+  </svg>`,
+
+  antigravity: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="ag_app" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse"><stop stop-color="#0f172a"/><stop offset=".5" stop-color="#312e81"/><stop offset="1" stop-color="#0c4a6e"/></linearGradient>
+    <linearGradient id="ag_tri" x1="12" y1="9" x2="36" y2="39" gradientUnits="userSpaceOnUse"><stop stop-color="#38bdf8"/><stop offset=".5" stop-color="#a78bfa"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs>
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="url(#ag_app)"/>
+    <path d="M24 9.5 36.5 36.2c.6 1.3-.8 2.6-2.1 1.8L24 31.8 13.6 38c-1.3.8-2.7-.5-2.1-1.8L24 9.5Z" fill="url(#ag_tri)"/>
+    <circle cx="24" cy="24" r="3.4" fill="#ffffff"/>
+  </svg>`,
+
   trash: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
     <path d="M10 14h28l-3 26a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4l-3-26Z" fill="#64748b"/>
     <path d="M8 12h32" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/>
@@ -470,7 +498,12 @@ const STROKE_PATHS = {
   skipBack: '<polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/>',
   skipFwd: '<polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/>',
   zap: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
-  folderPlus: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M12 11v5M9.5 13.5h5"/>'
+  folderPlus: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M12 11v5M9.5 13.5h5"/>',
+  bookOpen: '<path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2V4Z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7V4Z"/>',
+  package: '<path d="m16.5 9.4-9-5.19M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12"/>',
+  archive: '<rect x="2" y="4" width="20" height="5" rx="1"/><path d="M4 9v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9M10 13h4"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  replace: '<path d="M14 4c0-1.1.9-2 2-2h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V4Z"/><path d="M2 14c0-1.1.9-2 2-2h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4Z"/><path d="M10 6H6a2 2 0 0 0-2 2v2M14 18h4a2 2 0 0 0 2-2v-2"/>'
 };
 
 export function svgStroke(name, size = 18, extraClass = '') {

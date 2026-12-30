@@ -108,11 +108,17 @@ assert.equal((await sh.execute('pcmode on')).error, undefined);
 assert.equal(pcModeState, 'pc');
 assert.equal((await sh.execute('calc 2^10')).output, '1024');
 assert.ok((await sh.execute('ls /Documents | grep .csv')).output.includes('Chi_tieu_thang.csv'));
-assert.ok((await sh.execute('neofetch')).output.includes('macOS Nova 4.0 Smooth Pro'));
+assert.ok((await sh.execute('neofetch')).output.includes('macOS Nova 5.0'));
 assert.ok((await sh.execute('skills topik')).output.includes('so-tay-topik'));
 assert.ok((await sh.execute('agents')).output.includes('virtual-pc-builder'));
 assert.equal((await sh.execute('timer 10p')).error, undefined);
 assert.equal((await sh.execute('focus 25')).error, undefined);
+assert.equal((await sh.execute('save')).error, undefined);
+assert.equal((await sh.execute('island')).error, undefined);
+assert.equal((await sh.execute('agy')).error, undefined);
+assert.ok(vfs.exists('/Applications'));
+assert.ok(vfs.exists('/Projects/web_demo/index.html'));
+assert.throws(() => vfs.remove('/Applications'), /thư mục hệ thống/);
 
 // 7. Skill & Agent Hub Parity Check (40 Skills + 19 Custom Agents + Auto-Router + 1-Tap Pin/Activate)
 const {
@@ -201,10 +207,62 @@ const tdStore = new HomeTodoStore(makeMemoryStorage());
 const td = tdStore.add('Kiểm thử Smooth Pro');
 assert.ok(tdStore.getAll().some((x) => x.id === td.id));
 
-// 9. Static Integrity Check (DOM IDs + Stroke Icons + All 26 App Icons + Linux ISO)
+// 9. Universal File Codecs Tests (ZIP, PPTX, DOCX, XLSX, PE/EXE, FAT12, Syntax Highlighter XSS)
+const {
+  createZip, readZip, buildPptx, parsePptx, buildDocx, parseDocx,
+  buildXlsx, parseXlsx, parsePEHeader, buildDemoDosComBytes,
+  buildFat12Floppy, highlightCodeHtml
+} = await import('../js/file-codecs.js');
+
+const zipBytes = await createZip([
+  { name: 'xin_chao.txt', text: 'Tiếng Việt UTF-8 đầy đủ dấu 2026!'.repeat(20) },
+  { name: 'sub/data.json', text: '{"ok":true}' }
+]);
+const parsedZip = await readZip(zipBytes);
+assert.equal(parsedZip.list.length, 2);
+assert.ok(parsedZip.getText('xin_chao.txt').includes('Tiếng Việt UTF-8'));
+assert.equal(parsedZip.getText('sub/data.json'), '{"ok":true}');
+
+const pptxBytes = await buildPptx({
+  theme: 'sequoia',
+  slides: [
+    { title: 'Kế hoạch 2026', subtitle: 'macOS Nova 5.0', bullets: 'Đọc file PPTX thật\nXuất file PPTX thật' },
+    { title: 'Trang hai', subtitle: '', bullets: 'Kiểm thử thành công' }
+  ]
+});
+const parsedPptx = await parsePptx(pptxBytes);
+assert.equal(parsedPptx.slides.length, 2);
+assert.equal(parsedPptx.slides[0].title, 'Kế hoạch 2026');
+assert.ok(parsedPptx.slides[0].bullets.includes('Xuất file PPTX thật'));
+
+const docxBytes = await buildDocx('<h1>Báo cáo tháng</h1><p>Tiếng Việt chuẩn xác</p>', 'Bao cao');
+const parsedDocx = await parseDocx(docxBytes);
+assert.ok(parsedDocx.includes('Báo cáo tháng') && parsedDocx.includes('Tiếng Việt chuẩn xác'));
+
+const xlsxBytes = await buildXlsx([['Tên', 'Giá'], ['Cà phê', '35000'], ['Tổng', '=SUM(B2:B2)']], 'ThuChi');
+const parsedXlsx = await parseXlsx(xlsxBytes);
+assert.equal(parsedXlsx[0].name, 'ThuChi');
+assert.equal(parsedXlsx[0].rows[1][0], 'Cà phê');
+assert.equal(parsedXlsx[0].rows[2][1], '=SUM(B2:B2)');
+
+const demoCom = buildDemoDosComBytes();
+const comInfo = parsePEHeader(demoCom, 'HELLO.COM');
+assert.equal(comInfo.kind, 'dos-com');
+assert.equal(comInfo.canRunDosBox, true);
+
+const floppy = buildFat12Floppy([{ name: 'HELLO.COM', bytes: demoCom }]);
+assert.equal(floppy.length, 1474560);
+assert.equal(floppy[510], 0x55);
+assert.equal(floppy[511], 0xaa);
+
+const safeHi = highlightCodeHtml('<script>alert(1)</script>', 'html');
+assert.ok(!safeHi.includes('<script>') && safeHi.includes('&lt;'));
+
+// 10. Static Integrity Check (DOM IDs + Stroke Icons + All 29 App Icons + Linux ISO + Dynamic Island)
 assert.ok(fs.existsSync('images/linux4.iso') && fs.statSync('images/linux4.iso').size > 1_000_000, 'Expected images/linux4.iso (>1MB)');
 const html = fs.readFileSync('index.html', 'utf8');
 const domIds = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+assert.ok(domIds.has('iphone-dynamic-island'), 'Missing #iphone-dynamic-island in index.html');
 const mainJs = fs.readFileSync('js/main.js', 'utf8');
 const smoothUiJs = fs.readFileSync('js/smooth-ui.js', 'utf8');
 const refs = [...mainJs.matchAll(/getElementById\(["']([^"']+)["']\)|put\(["']([^"']+)["']/g)].map((m) => m[1] || m[2]);
@@ -212,17 +270,22 @@ const missingIds = refs.filter((r) => !domIds.has(r));
 assert.deepEqual(missingIds, [], `Missing DOM IDs in main.js: ${missingIds.join(', ')}`);
 
 const strokeSet = new Set(STROKE_ICON_KEYS);
-const jsFiles = ['js/main.js', 'js/wm.js', 'js/trackpad.js', 'js/apps-core.js', 'js/apps-office.js', 'js/apps-media.js', 'js/apps-tools.js', 'js/apps-pro.js', 'js/skills-hub.js', 'js/smooth-core.js', 'js/smooth-ui.js'];
+const jsFiles = [
+  'js/main.js', 'js/wm.js', 'js/trackpad.js', 'js/apps-core.js', 'js/apps-office.js',
+  'js/apps-media.js', 'js/apps-tools.js', 'js/apps-pro.js', 'js/apps-essential.js',
+  'js/apps-antigravity.js', 'js/dynamic-island.js', 'js/file-codecs.js',
+  'js/skills-hub.js', 'js/smooth-core.js', 'js/smooth-ui.js'
+];
 const allJs = jsFiles.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
 const usedStroke = [...allJs.matchAll(/iconEl\(["']([^"']+)["']/g)].map((m) => m[1]);
 const missingStroke = [...new Set(usedStroke.filter((k) => !strokeSet.has(k)))];
 assert.deepEqual(missingStroke, [], `Missing stroke icons: ${missingStroke.join(', ')}`);
 
 const appIds = [...fs.readFileSync('js/apps-core.js', 'utf8').matchAll(/\{\s*id:\s*'([a-z]+)'/g)].map((m) => m[1]);
-assert.equal(appIds.length, 26, 'Expected 26 apps in APP_CATALOG');
+assert.equal(appIds.length, 29, 'Expected 29 apps in APP_CATALOG');
 for (const id of appIds) {
   assert.ok(APP_ICON_KEYS.includes(id), `Missing rich color icon for app: ${id}`);
 }
 assert.ok(smoothUiJs.includes('SmoothProController'));
 
-console.log(`ALL VERIFICATION CHECKS PASSED: 26 apps, 40 skills, 19 agents, 6 live web apps, Smooth Pro 4.0 core+UI, ${refs.length} DOM refs, ${usedStroke.length} icon calls.`);
+console.log(`ALL VERIFICATION CHECKS PASSED: 29 apps, 40 skills, 19 agents, 6 live web apps, Dynamic Island + File Codecs (ZIP/PPTX/DOCX/XLSX/PE/FAT12) + Antigravity Studio + IndexedDB, ${refs.length} DOM refs, ${usedStroke.length} icon calls.`);

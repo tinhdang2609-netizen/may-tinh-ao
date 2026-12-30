@@ -1,13 +1,14 @@
-// Office & Utility Suite: Nova Word, Nova Sheet (Formula Spreadsheet), Calendar Planner, PC Toolbox
+// Office & Utility Suite: Nova Word (.docx/.ndoc), Nova Sheet (.xlsx/.csv Formula Spreadsheet), Calendar Planner, PC Toolbox
 
 import {
   h, iconEl, sanitizeRichHtml, evaluateSheetCell, cellCoordToKey,
   parseCSV, toCSV
 } from './utils.js';
 import { normalizePath, splitPath } from './vfs.js';
+import { parseDocx, buildDocx, parseXlsx, buildXlsx, uint8ToDataUrl, dataUrlToUint8 } from './file-codecs.js';
 
 // ============================================================================
-// 11. NOVA WORD (WYSIWYG RICH TEXT DOCUMENT EDITOR)
+// 11. NOVA WORD (WYSIWYG RICH TEXT + REAL .DOCX IMPORT/EXPORT)
 // ============================================================================
 export function openWord(os, opts = {}) {
   let currentPath = opts.path ? normalizePath(opts.path) : '/Documents/Bao_cao_mau.ndoc';
@@ -24,7 +25,9 @@ export function openWord(os, opts = {}) {
     'aria-label': 'Nội dung tài liệu Nova Word'
   });
 
-  if (currentPath) {
+  if (opts.importedHtml) {
+    pageEl.innerHTML = sanitizeRichHtml(opts.importedHtml);
+  } else if (currentPath && !currentPath.toLowerCase().endsWith('.docx')) {
     try { pageEl.innerHTML = sanitizeRichHtml(os.vfs.readFile(currentPath)); } catch { pageEl.innerHTML = '<p></p>'; }
   } else {
     pageEl.innerHTML = '<h1>Tài liệu mới</h1><p>Bắt đầu soạn thảo văn bản của bạn tại đây...</p>';
@@ -38,7 +41,7 @@ export function openWord(os, opts = {}) {
     statusBar.textContent = `${currentPath || 'Tài liệu chưa lưu'}  •  ${words} từ  •  ${txt.length} ký tự`;
     if (win) {
       const name = currentPath ? splitPath(currentPath).name : 'Tai_lieu_moi.ndoc';
-      os.wm.updateTitle(win.pid, `${name}${dirty ? ' •' : ''} — Nova Word`);
+      os.wm.updateTitle(win.pid, `${name}${dirty ? ' •' : ''} — Pages (.DOCX)`);
     }
   }
 
@@ -52,42 +55,79 @@ export function openWord(os, opts = {}) {
   async function saveDoc(saveAs = false) {
     let target = currentPath;
     if (!target || saveAs) {
-      const entered = await os.prompt('Lưu tài liệu Nova Word', 'Nhập đường dẫn lưu (.ndoc):', target || '/Documents/tai_lieu.ndoc');
+      const entered = await os.prompt('Lưu tài liệu Pages', 'Nhập đường dẫn lưu (.ndoc hoặc .docx):', target || '/Documents/tai_lieu.docx');
       if (!entered) return;
-      target = normalizePath(entered.endsWith('.ndoc') || entered.endsWith('.html') ? entered : `${entered}.ndoc`);
+      target = normalizePath(/\.(ndoc|html|docx)$/i.test(entered) ? entered : `${entered}.ndoc`);
     }
     try {
       const clean = sanitizeRichHtml(pageEl.innerHTML);
-      os.vfs.writeFile(target, clean, 'text/html');
+      if (target.toLowerCase().endsWith('.docx')) {
+        const bytes = await buildDocx(clean, splitPath(target).name);
+        os.vfs.writeFile(target, uint8ToDataUrl(bytes, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+      } else {
+        os.vfs.writeFile(target, clean, 'text/html');
+      }
       currentPath = target;
       dirty = false;
       updateStatus();
       os.toast(`Đã lưu ${target}`);
+      os.scheduleSessionSave?.();
     } catch (err) { os.toast(err.message, 'error'); }
   }
 
   async function openDoc() {
-    const entered = await os.prompt('Mở tài liệu', 'Đường dẫn tệp (.ndoc / .html):', currentPath || '/Documents/Bao_cao_mau.ndoc');
+    const entered = await os.prompt('Mở tài liệu', 'Đường dẫn tệp (.ndoc / .docx / .html):', currentPath || '/Documents/Bao_cao_mau.ndoc');
     if (!entered) return;
     const norm = normalizePath(entered);
     try {
-      pageEl.innerHTML = sanitizeRichHtml(os.vfs.readFile(norm));
+      if (norm.toLowerCase().endsWith('.docx')) {
+        pageEl.innerHTML = await parseDocx(dataUrlToUint8(os.vfs.readFile(norm)));
+      } else {
+        pageEl.innerHTML = sanitizeRichHtml(os.vfs.readFile(norm));
+      }
       currentPath = norm;
       dirty = false;
       updateStatus();
     } catch (err) { os.toast(err.message, 'error'); }
   }
 
-  function exportDocHtml() {
-    const clean = sanitizeRichHtml(pageEl.innerHTML);
-    const full = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>Nova Word Document</title><style>body{font-family:system-ui,sans-serif;max-width:780px;margin:40px auto;padding:0 24px;line-height:1.7;color:#0f172a}table{border-collapse:collapse;width:100%;margin:14px 0}td,th{border:1px solid #cbd5e1;padding:8px}blockquote{border-left:4px solid #2563eb;margin:12px 0;padding:8px 14px;background:#f8fafc}</style></head><body>${clean}</body></html>`;
-    const blob = new Blob([full], { type: 'text/html;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = (currentPath ? splitPath(currentPath).name.replace(/\.ndoc$/, '') : 'tai-lieu') + '.html';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-    os.toast('Đã xuất tệp tài liệu HTML về thiết bị thật');
+  const docxInput = h('input', {
+    type: 'file', accept: '.docx,.html,.ndoc,.txt', class: 'hidden',
+    onChange: async () => {
+      const f = docxInput.files?.[0];
+      docxInput.value = '';
+      if (!f) return;
+      try {
+        if (f.name.toLowerCase().endsWith('.docx')) {
+          const u8 = new Uint8Array(await f.arrayBuffer());
+          const html = await parseDocx(u8);
+          const dest = os.vfs.uniquePath('/Documents', f.name);
+          os.vfs.writeFile(dest, uint8ToDataUrl(u8, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+          pageEl.innerHTML = html;
+          currentPath = dest;
+        } else {
+          pageEl.innerHTML = sanitizeRichHtml(await f.text());
+        }
+        dirty = false;
+        updateStatus();
+        os.toast(`Đã nhập tài liệu ${f.name}`);
+      } catch (err) { os.toast('Lỗi nhập tệp Word: ' + err.message, 'error'); }
+    }
+  });
+
+  async function exportRealDocx() {
+    try {
+      const clean = sanitizeRichHtml(pageEl.innerHTML);
+      const base = currentPath ? splitPath(currentPath).name.replace(/\.(ndoc|html|docx)$/i, '') : 'tai-lieu';
+      const bytes = await buildDocx(clean, base);
+      const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${base}.docx`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      os.toast(`Đã xuất tệp Word thật: ${base}.docx`);
+    } catch (err) { os.toast('Lỗi xuất .docx: ' + err.message, 'error'); }
   }
 
   function printDoc() {
@@ -123,10 +163,10 @@ export function openWord(os, opts = {}) {
 
   const toolbar = h('div', { class: 'app-toolbar word-toolbar' },
     h('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: () => saveDoc(false) }, iconEl('save', 14), 'Lưu'),
-    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => saveDoc(true) }, 'Lưu thành'),
-    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: openDoc }, 'Mở'),
+    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => docxInput.click() }, iconEl('upload', 14), 'Nhập .DOCX'),
+    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: exportRealDocx }, iconEl('download', 14), 'Xuất .DOCX'),
+    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: openDoc }, 'Mở VFS'),
     h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: printDoc }, iconEl('printer', 14), 'In / PDF'),
-    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: exportDocHtml }, iconEl('download', 14), 'Xuất'),
     h('div', { class: 'word-sep' }),
     blockSelect,
     h('button', { type: 'button', class: 'btn btn-ghost btn-sm', title: 'In đậm', onClick: () => exec('bold') }, h('strong', null, 'B')),
@@ -141,7 +181,8 @@ export function openWord(os, opts = {}) {
     h('button', {
       type: 'button', class: 'btn btn-ghost btn-sm', title: 'Chèn bảng 3x3',
       onClick: () => exec('insertHTML', '<table><thead><tr><th>Cột 1</th><th>Cột 2</th><th>Cột 3</th></tr></thead><tbody><tr><td>Nội dung</td><td>Nội dung</td><td>Nội dung</td></tr><tr><td>Nội dung</td><td>Nội dung</td><td>Nội dung</td></tr></tbody></table><p></p>')
-    }, '+ Bảng')
+    }, '+ Bảng'),
+    docxInput
   );
 
   pageEl.addEventListener('input', () => { dirty = true; updateStatus(); });
@@ -154,12 +195,19 @@ export function openWord(os, opts = {}) {
 
   win = os.wm.open({
     appId: 'word',
-    title: 'Nova Word',
+    title: 'Pages (.DOCX)',
     icon: 'doc',
-    width: 880,
+    width: 900,
     height: 600,
     content: root
   });
+  win.getSessionState = () => ({ path: currentPath });
+
+  if (!opts.importedHtml && currentPath && currentPath.toLowerCase().endsWith('.docx') && os.vfs.exists(currentPath)) {
+    parseDocx(dataUrlToUint8(os.vfs.readFile(currentPath)))
+      .then((html) => { pageEl.innerHTML = html; updateStatus(); })
+      .catch((err) => os.toast('Không đọc được .docx: ' + err.message, 'error'));
+  }
 
   updateStatus();
   return win;
@@ -179,20 +227,26 @@ export function openSheet(os, opts = {}) {
   let formatCurrency = true;
   let win = null;
 
+  function loadRows(parsed) {
+    cells.clear();
+    (parsed || []).forEach((row, r) => {
+      if (r >= ROWS) return;
+      row.forEach((val, c) => {
+        if (c < COLS && val !== '' && val !== null && val !== undefined) {
+          cells.set(cellCoordToKey(c, r), String(val));
+        }
+      });
+    });
+  }
+
   function loadCsv(path) {
     cells.clear();
-    if (!path || !os.vfs.exists(path)) return;
-    try {
-      const parsed = parseCSV(os.vfs.readFile(path));
-      parsed.forEach((row, r) => {
-        if (r >= ROWS) return;
-        row.forEach((val, c) => {
-          if (c < COLS && val !== '') cells.set(cellCoordToKey(c, r), val);
-        });
-      });
-    } catch { /* ignore */ }
+    if (!path || !os.vfs.exists(path) || path.toLowerCase().endsWith('.xlsx')) return;
+    try { loadRows(parseCSV(os.vfs.readFile(path))); } catch { /* ignore */ }
   }
-  loadCsv(currentPath);
+
+  if (opts.importedRows) loadRows(opts.importedRows);
+  else loadCsv(currentPath);
 
   const cellBadge = h('span', { class: 'sheet-cell-badge mono' }, selectedKey);
   const formulaInput = h('input', {
@@ -264,7 +318,6 @@ export function openSheet(os, opts = {}) {
   formulaInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       commitFormula();
-      // Move selection down 1 row like real Excel
       const col = selectedKey.charCodeAt(0) - 65;
       const row = Math.min(ROWS - 1, parseInt(selectedKey.slice(1), 10));
       selectCell(cellCoordToKey(col, row));
@@ -272,7 +325,7 @@ export function openSheet(os, opts = {}) {
   });
   formulaInput.addEventListener('blur', commitFormula);
 
-  function gridToCsvText() {
+  function gridToRows() {
     let maxR = 0, maxC = 0;
     for (const [k] of cells.entries()) {
       const c = k.charCodeAt(0) - 65;
@@ -286,41 +339,75 @@ export function openSheet(os, opts = {}) {
       for (let c = 0; c <= maxC; c++) line.push(getRaw(cellCoordToKey(c, r)));
       rows.push(line);
     }
-    return toCSV(rows);
+    return rows;
   }
+
+  function gridToCsvText() { return toCSV(gridToRows()); }
 
   async function saveSheet(saveAs = false) {
     let target = currentPath;
     if (!target || saveAs) {
-      const entered = await os.prompt('Lưu bảng tính (.csv)', 'Đường dẫn lưu:', target || '/Documents/bang_tinh.csv');
+      const entered = await os.prompt('Lưu bảng tính (.xlsx hoặc .csv)', 'Đường dẫn lưu:', target || '/Documents/bang_tinh.xlsx');
       if (!entered) return;
-      target = normalizePath(entered.endsWith('.csv') ? entered : `${entered}.csv`);
+      target = normalizePath(/\.(csv|xlsx)$/i.test(entered) ? entered : `${entered}.csv`);
     }
     try {
-      os.vfs.writeFile(target, gridToCsvText(), 'text/csv');
+      if (target.toLowerCase().endsWith('.xlsx')) {
+        const bytes = await buildXlsx(gridToRows(), 'BangTinh');
+        os.vfs.writeFile(target, uint8ToDataUrl(bytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      } else {
+        os.vfs.writeFile(target, gridToCsvText(), 'text/csv');
+      }
       currentPath = target;
-      if (win) os.wm.updateTitle(win.pid, `${splitPath(target).name} — Nova Sheet`);
+      if (win) os.wm.updateTitle(win.pid, `${splitPath(target).name} — Numbers (.XLSX)`);
       os.toast(`Đã lưu ${target}`);
+      os.scheduleSessionSave?.();
       renderGrid();
     } catch (err) { os.toast(err.message, 'error'); }
   }
 
+  const xlsxInput = h('input', {
+    type: 'file', accept: '.xlsx,.csv', class: 'hidden',
+    onChange: async () => {
+      const f = xlsxInput.files?.[0];
+      xlsxInput.value = '';
+      if (!f) return;
+      try {
+        if (f.name.toLowerCase().endsWith('.xlsx')) {
+          const u8 = new Uint8Array(await f.arrayBuffer());
+          const sheets = await parseXlsx(u8);
+          const dest = os.vfs.uniquePath('/Documents', f.name);
+          os.vfs.writeFile(dest, uint8ToDataUrl(u8, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+          loadRows(sheets[0]?.rows || []);
+          currentPath = dest;
+        } else {
+          loadRows(parseCSV(await f.text()));
+        }
+        if (win) os.wm.updateTitle(win.pid, `${f.name} — Numbers (.XLSX)`);
+        renderGrid();
+        os.toast(`Đã nhập bảng tính ${f.name}`);
+      } catch (err) { os.toast('Lỗi nhập bảng tính: ' + err.message, 'error'); }
+    }
+  });
+
+  async function exportRealXlsx() {
+    try {
+      const bytes = await buildXlsx(gridToRows(), 'BangTinh');
+      const base = currentPath ? splitPath(currentPath).name.replace(/\.(csv|xlsx)$/i, '') : 'bang-tinh';
+      const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${base}.xlsx`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      os.toast(`Đã xuất tệp Excel thật: ${base}.xlsx`);
+    } catch (err) { os.toast('Lỗi xuất .xlsx: ' + err.message, 'error'); }
+  }
+
   const toolbar = h('div', { class: 'app-toolbar' },
-    h('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: () => saveSheet(false) }, iconEl('save', 14), 'Lưu CSV'),
-    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => saveSheet(true) }, 'Lưu thành'),
-    h('button', {
-      type: 'button', class: 'btn btn-ghost btn-sm',
-      onClick: () => {
-        const csv = '\uFEFF' + gridToCsvText();
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = (currentPath ? splitPath(currentPath).name : 'bang-tinh.csv');
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-        os.toast('Đã xuất tệp CSV chuẩn Excel tiếng Việt');
-      }
-    }, iconEl('download', 14), 'Xuất Excel (.csv)'),
+    h('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: () => saveSheet(false) }, iconEl('save', 14), 'Lưu'),
+    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => xlsxInput.click() }, iconEl('upload', 14), 'Nhập .XLSX'),
+    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: exportRealXlsx }, iconEl('download', 14), 'Xuất .XLSX'),
     h('button', {
       type: 'button', class: 'btn btn-ghost btn-sm',
       onClick: () => { formulaInput.value = '=SUM(D2:D5)'; commitFormula(); }
@@ -328,7 +415,7 @@ export function openSheet(os, opts = {}) {
     h('button', {
       type: 'button', class: 'btn btn-ghost btn-sm',
       onClick: () => { formatCurrency = !formatCurrency; renderGrid(); }
-    }, 'Định dạng số (1.000)'),
+    }, 'Số (1.000)'),
     h('button', {
       type: 'button', class: 'btn btn-ghost btn-sm',
       onClick: async () => {
@@ -337,7 +424,8 @@ export function openSheet(os, opts = {}) {
         cells.clear();
         renderGrid();
       }
-    }, 'Xóa trống')
+    }, 'Xóa trống'),
+    xlsxInput
   );
 
   const formulaBar = h('div', { class: 'sheet-formulabar' },
@@ -351,12 +439,19 @@ export function openSheet(os, opts = {}) {
 
   win = os.wm.open({
     appId: 'sheet',
-    title: `${currentPath ? splitPath(currentPath).name : 'Bảng tính mới'} — Nova Sheet`,
+    title: `${currentPath ? splitPath(currentPath).name : 'Bảng tính mới'} — Numbers (.XLSX)`,
     icon: 'table',
-    width: 900,
-    height: 580,
+    width: 920,
+    height: 590,
     content: root
   });
+  win.getSessionState = () => ({ path: currentPath });
+
+  if (!opts.importedRows && currentPath && currentPath.toLowerCase().endsWith('.xlsx') && os.vfs.exists(currentPath)) {
+    parseXlsx(dataUrlToUint8(os.vfs.readFile(currentPath)))
+      .then((sheets) => { loadRows(sheets[0]?.rows || []); renderGrid(); })
+      .catch((err) => os.toast('Không đọc được .xlsx: ' + err.message, 'error'));
+  }
 
   renderGrid();
   return win;

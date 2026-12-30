@@ -3,6 +3,7 @@
 
 import { h, iconEl, appIconEl, playTone } from './utils.js';
 import { normalizePath, splitPath } from './vfs.js';
+import { parsePptx, buildPptx, uint8ToDataUrl, dataUrlToUint8 } from './file-codecs.js';
 
 // ============================================================================
 // REAL PYTHON 3.12 WEBASSEMBLY RUNNER (PYODIDE)
@@ -213,22 +214,22 @@ const SLIDE_THEMES = {
 
 export function openKeynote(os, opts = {}) {
   let currentPath = opts.path ? normalizePath(opts.path) : '/Documents/Thuyet_trinh_mau.keynote.json';
-  let deck = {
+  let deck = opts.importedDeck || {
     theme: 'sequoia',
     slides: [
-      { title: 'macOS Nova 3.0', subtitle: 'Máy tính Mac ảo chạy trực tiếp trên trình duyệt', bullets: 'Chế độ MacBook PC 1280×800 kèm chuột ảo Trackpad\nHơn 20 ứng dụng văn phòng, lập trình và đa phương tiện\nTích hợp nhân Linux x86 thật và Python 3.12 WebAssembly' },
-      { title: 'Bộ Văn Phòng Toàn Diện', subtitle: 'Pages • Numbers • Keynote', bullets: 'Soạn văn bản giàu định dạng và in PDF trực tiếp\nBảng tính chạy công thức Excel =SUM, =AVG, =IF\nThiết kế slide và trình chiếu toàn màn hình mượt mà' }
+      { title: 'macOS Nova 5.0', subtitle: 'Máy tính Mac ảo có Dynamic Island & Office .PPTX thật', bullets: 'Đọc & xuất trực tiếp file PowerPoint (.pptx), Word (.docx), Excel (.xlsx), PDF\nDynamic Island kiểu iPhone Pro × PixelPerch kéo thả tệp, nhạc & phần cứng\nCode Studio Pro đa tab + Python 3.12 + Cài đặt EXE & DOSBox x86 WASM' },
+      { title: 'Lưu Bền Vững 256 MB', subtitle: 'Tắt máy mở lại dùng tiếp nguyên vẹn', bullets: 'Ổ đĩa IndexedDB hỗ trợ tệp lớn tới 50 MB không hỏng định dạng\nTự động lưu và khôi phục cửa sổ, tab code và ứng dụng đã cài\nBấm Xuất .PPTX ở thanh công cụ để tải file PowerPoint thật ngay!' }
     ]
   };
 
-  if (currentPath && os.vfs.exists(currentPath)) {
+  if (!opts.importedDeck && currentPath && os.vfs.exists(currentPath) && !currentPath.toLowerCase().endsWith('.pptx')) {
     try {
       const parsed = JSON.parse(os.vfs.readFile(currentPath));
       if (parsed && Array.isArray(parsed.slides) && parsed.slides.length) deck = parsed;
     } catch { /* fallback sample deck */ }
   }
 
-  let activeIdx = 0;
+  let activeIdx = Math.max(0, Math.min(Number(opts.activeIdx) || 0, deck.slides.length - 1));
   let win = null;
 
   const thumbsEl = h('aside', { class: 'kn-sidebar' });
@@ -240,22 +241,66 @@ export function openKeynote(os, opts = {}) {
     ...Object.entries(SLIDE_THEMES).map(([k, v]) => h('option', { value: k, selected: deck.theme === k }, v.name))
   );
 
-  function saveDeck(saveAs = false) {
-    const doSave = async () => {
-      let target = currentPath;
-      if (!target || saveAs) {
-        const entered = await os.prompt('Lưu bài thuyết trình', 'Đường dẫn (.keynote.json):', target || '/Documents/bai_thuyet_trinh.keynote.json');
-        if (!entered) return;
-        target = normalizePath(entered.endsWith('.json') ? entered : `${entered}.keynote.json`);
-      }
+  const pptxInput = h('input', {
+    type: 'file', accept: '.pptx,.json', class: 'hidden',
+    onChange: async () => {
+      const f = pptxInput.files?.[0];
+      pptxInput.value = '';
+      if (!f) return;
       try {
+        if (f.name.toLowerCase().endsWith('.pptx')) {
+          const u8 = new Uint8Array(await f.arrayBuffer());
+          const parsed = await parsePptx(u8);
+          const dest = os.vfs.uniquePath('/Documents', f.name);
+          os.vfs.writeFile(dest, uint8ToDataUrl(u8, 'application/vnd.openxmlformats-officedocument.presentationml.presentation'), 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+          deck = parsed;
+          currentPath = dest;
+          activeIdx = 0;
+          if (win) os.wm.updateTitle(win.pid, `${f.name} — Keynote (.PPTX)`);
+          render();
+          os.toast(`Đã nhập ${parsed.slides.length} slide từ ${f.name}`);
+        } else {
+          const parsed = JSON.parse(await f.text());
+          if (parsed?.slides?.length) { deck = parsed; activeIdx = 0; render(); os.toast(`Đã nhập ${f.name}`); }
+        }
+      } catch (err) { os.toast('Không đọc được tệp slide: ' + err.message, 'error'); }
+    }
+  });
+
+  async function saveDeck(saveAs = false) {
+    let target = currentPath;
+    if (!target || saveAs) {
+      const entered = await os.prompt('Lưu bài thuyết trình', 'Đường dẫn (.pptx hoặc .keynote.json):', target || '/Documents/bai_thuyet_trinh.pptx');
+      if (!entered) return;
+      target = normalizePath(/\.(pptx|json)$/i.test(entered) ? entered : `${entered}.pptx`);
+    }
+    try {
+      if (target.toLowerCase().endsWith('.pptx')) {
+        const bytes = await buildPptx(deck);
+        os.vfs.writeFile(target, uint8ToDataUrl(bytes, 'application/vnd.openxmlformats-officedocument.presentationml.presentation'), 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+      } else {
         os.vfs.writeFile(target, JSON.stringify(deck, null, 2), 'application/json');
-        currentPath = target;
-        if (win) os.wm.updateTitle(win.pid, `${splitPath(target).name} — Keynote`);
-        os.toast(`Đã lưu ${target}`);
-      } catch (err) { os.toast(err.message, 'error'); }
-    };
-    doSave();
+      }
+      currentPath = target;
+      if (win) os.wm.updateTitle(win.pid, `${splitPath(target).name} — Keynote`);
+      os.toast(`Đã lưu ${target}`);
+      os.scheduleSessionSave?.();
+    } catch (err) { os.toast(err.message, 'error'); }
+  }
+
+  async function exportRealPptx() {
+    try {
+      const bytes = await buildPptx(deck);
+      const base = currentPath ? splitPath(currentPath).name.replace(/\.(keynote\.json|json|pptx)$/i, '') : 'thuyet_trinh';
+      const fileName = `${base}.pptx`;
+      const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = fileName;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      os.toast(`Đã xuất tệp PowerPoint thật: ${fileName} (${deck.slides.length} slide)`);
+    } catch (err) { os.toast('Lỗi xuất .pptx: ' + err.message, 'error'); }
   }
 
   function applyThemeTo(el, themeKey) {
@@ -345,13 +390,15 @@ export function openKeynote(os, opts = {}) {
   const toolbar = h('div', { class: 'app-toolbar' },
     h('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: startPresent }, iconEl('play', 14), 'Trình chiếu'),
     h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => saveDeck(false) }, iconEl('save', 14), 'Lưu'),
+    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => pptxInput.click() }, iconEl('upload', 14), 'Nhập .PPTX'),
+    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: exportRealPptx }, iconEl('download', 14), 'Xuất .PPTX'),
     h('button', {
       type: 'button', class: 'btn btn-ghost btn-sm',
       onClick: () => {
         deck.slides.splice(activeIdx + 1, 0, { title: `Trang ${deck.slides.length + 1}`, subtitle: '', bullets: 'Ý chính thứ nhất\nÝ chính thứ hai' });
         activeIdx++; render();
       }
-    }, iconEl('plus', 14), 'Thêm trang'),
+    }, iconEl('plus', 14), 'Thêm'),
     h('button', {
       type: 'button', class: 'btn btn-danger btn-sm',
       onClick: () => {
@@ -360,9 +407,10 @@ export function openKeynote(os, opts = {}) {
         activeIdx = Math.max(0, activeIdx - 1);
         render();
       }
-    }, iconEl('trash', 14), 'Xóa trang'),
+    }, iconEl('trash', 14), 'Xóa'),
     h('div', { class: 'toolbar-spacer' }),
-    themeSel
+    themeSel,
+    pptxInput
   );
 
   const root = h('div', { class: 'app-keynote' },
@@ -372,12 +420,20 @@ export function openKeynote(os, opts = {}) {
 
   win = os.wm.open({
     appId: 'keynote',
-    title: `${currentPath ? splitPath(currentPath).name : 'Thuyết trình mới'} — Keynote`,
+    title: `${currentPath ? splitPath(currentPath).name : 'Thuyết trình mới'} — Keynote (.PPTX)`,
     icon: 'slide',
-    width: 900,
-    height: 580,
+    width: 920,
+    height: 590,
     content: root
   });
+  win.getSessionState = () => ({ path: currentPath, activeIdx });
+
+  // Async parse if opened directly from a .pptx file in VFS
+  if (!opts.importedDeck && currentPath && currentPath.toLowerCase().endsWith('.pptx') && os.vfs.exists(currentPath)) {
+    parsePptx(dataUrlToUint8(os.vfs.readFile(currentPath)))
+      .then((parsed) => { deck = parsed; activeIdx = Math.min(activeIdx, deck.slides.length - 1); render(); })
+      .catch((err) => os.toast('Không thể đọc .pptx: ' + err.message, 'error'));
+  }
 
   render();
   return win;

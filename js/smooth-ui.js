@@ -741,7 +741,7 @@ export class SmoothProController {
 
   _buildAppsIsland() {
     const openWins = this.os.wm.getAll();
-    const pinnedIds = ['explorer', 'browser', 'editor', 'terminal', 'linuxvm', 'settings'];
+    const pinnedIds = ['antigravity', 'explorer', 'filereader', 'keynote', 'editor', 'exerunner', 'settings'];
     const extraIds = [...new Set(openWins.map((w) => w.appId).filter((id) => !pinnedIds.includes(id)))];
 
     const island = h('div', { class: 'sp-island sp-island-apps' });
@@ -807,6 +807,16 @@ export class SmoothProController {
       }, appIconEl(id, 24), h('span', { class: 'sp-app-dot' }));
       island.appendChild(btn);
     }
+
+    // Recycle Bin right on the Glass Dock (PixelPerch v1.4.1 inspired!)
+    const trashCount = (() => { try { return this.os.vfs.ls('/Trash').length; } catch { return 0; } })();
+    island.appendChild(h('button', {
+      type: 'button',
+      class: 'sp-app-btn sp-trash-btn',
+      title: `Thùng rác (${trashCount} mục)`,
+      onClick: (e) => { e.stopPropagation(); this.os.openApp('explorer', { path: '/Trash' }); }
+    }, appIconEl('trash', 22)));
+
     return island;
   }
 

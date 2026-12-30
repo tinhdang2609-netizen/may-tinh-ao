@@ -1,4 +1,4 @@
-// Core OS Applications & 18-App Catalog: File Explorer, Terminal, Code Studio, Nova Browser
+// Core OS Applications & 28-App Catalog: Finder (+ Spacebar Quick Look), Terminal, Code Studio Pro IDE, Safari
 
 import {
   h, iconEl, formatBytes, formatDateTime,
@@ -7,16 +7,21 @@ import {
 import { normalizePath, splitPath } from './vfs.js';
 import { ShellSession } from './shell.js';
 import { runPythonWasm } from './apps-pro.js';
+import { isBinaryFileName, guessMime, createZip, highlightCodeHtml } from './file-codecs.js';
+import { openQuickLook } from './apps-essential.js';
 
 export const APP_CATALOG = [
+  { id: 'antigravity', name: 'Antigravity', icon: 'sparkles', category: 'Lập trình', pinned: true, desktop: true },
   { id: 'explorer', name: 'Finder', icon: 'folder', category: 'Hệ thống', pinned: true, desktop: true },
+  { id: 'filereader', name: 'Đọc Tệp Pro', icon: 'bookOpen', category: 'Văn phòng', pinned: true, desktop: true },
   { id: 'browser', name: 'Safari', icon: 'globe', category: 'Internet', pinned: true, desktop: true },
   { id: 'word', name: 'Pages (Word)', icon: 'doc', category: 'Văn phòng', pinned: true, desktop: false },
   { id: 'sheet', name: 'Numbers (Excel)', icon: 'table', category: 'Văn phòng', pinned: true, desktop: false },
-  { id: 'keynote', name: 'Keynote (Slide)', icon: 'slide', category: 'Văn phòng', pinned: true, desktop: false },
-  { id: 'editor', name: 'Code Studio', icon: 'fileCode', category: 'Lập trình', pinned: true, desktop: true },
+  { id: 'keynote', name: 'Keynote (PPTX)', icon: 'slide', category: 'Văn phòng', pinned: true, desktop: true },
+  { id: 'editor', name: 'Code Studio Pro', icon: 'fileCode', category: 'Lập trình', pinned: true, desktop: true },
+  { id: 'exerunner', name: 'Cài đặt EXE', icon: 'package', category: 'Hệ thống', pinned: true, desktop: true },
   { id: 'terminal', name: 'Terminal', icon: 'terminal', category: 'Lập trình', pinned: true, desktop: true },
-  { id: 'linuxvm', name: 'Linux VM (x86)', icon: 'cpu', category: 'Hệ thống', pinned: true, desktop: true },
+  { id: 'linuxvm', name: 'Linux VM (x86)', icon: 'cpu', category: 'Hệ thống', pinned: true, desktop: false },
   { id: 'skillhub', name: 'Skill & Agent Hub', icon: 'sparkles', category: 'Hệ thống', pinned: true, desktop: true },
   { id: 'appstore', name: 'App Store', icon: 'store', category: 'Hệ thống', pinned: true, desktop: true },
   { id: 'music', name: 'Nhạc', icon: 'music', category: 'Đa phương tiện', pinned: true, desktop: false },
@@ -39,7 +44,7 @@ export const APP_CATALOG = [
 ];
 
 // ============================================================================
-// 1. FILE EXPLORER (WITH IMAGE THUMBNAILS, SORTING, DRAG-DROP, PROPERTIES)
+// 1. FILE EXPLORER (WITH IMAGE THUMBNAILS, SPACEBAR QUICK LOOK, 50MB BINARY UPLOAD)
 // ============================================================================
 export function openExplorer(os, opts = {}) {
   let cwd = normalizePath(opts.path || '/Desktop');
@@ -56,13 +61,14 @@ export function openExplorer(os, opts = {}) {
     { path: '/Desktop', label: 'Màn hình chính', icon: 'os' },
     { path: '/Documents', label: 'Tài liệu', icon: 'file' },
     { path: '/Downloads', label: 'Tải xuống', icon: 'download' },
+    { path: '/Projects', label: 'Dự án Code', icon: 'fileCode' },
+    { path: '/Applications', label: 'Ứng dụng đã cài', icon: 'package' },
     { path: '/Pictures', label: 'Hình ảnh', icon: 'image' },
     { path: '/Music', label: 'Âm nhạc', icon: 'music' },
-    { path: '/Projects', label: 'Dự án', icon: 'fileCode' },
     { path: '/Trash', label: 'Thùng rác', icon: 'trash' }
   ];
 
-  const root = h('div', { class: 'app-explorer' });
+  const root = h('div', { class: 'app-explorer', tabindex: '0' });
   const navBack = h('button', { type: 'button', class: 'icon-btn', title: 'Quay lại', onClick: () => goHist(-1) }, iconEl('chevLeft', 16));
   const navFwd = h('button', { type: 'button', class: 'icon-btn', title: 'Đi tiếp', onClick: () => goHist(1) }, iconEl('chevRight', 16));
   const navUp = h('button', { type: 'button', class: 'icon-btn', title: 'Thư mục cha', onClick: () => navigate(splitPath(cwd).dir) }, iconEl('arrowUp', 16));
@@ -92,12 +98,12 @@ export function openExplorer(os, opts = {}) {
   async function importHostFiles(fileList) {
     const files = Array.from(fileList || []);
     for (const file of files) {
-      if (file.size > 1.8 * 1024 * 1024) {
-        os.toast(`"${file.name}" vượt quá 1.8 MB (giới hạn lưu cục bộ)`, 'error');
+      if (file.size > 50 * 1024 * 1024) {
+        os.toast(`"${file.name}" vượt quá 50 MB`, 'error');
         continue;
       }
       try {
-        const isBinary = file.type.startsWith('image/') || file.type.startsWith('audio/') || isImageFile(file.name);
+        const isBinary = isBinaryFileName(file.name, file.type);
         const content = await new Promise((res, rej) => {
           const reader = new FileReader();
           reader.onload = () => res(reader.result);
@@ -106,8 +112,8 @@ export function openExplorer(os, opts = {}) {
           else reader.readAsText(file);
         });
         const dest = os.vfs.uniquePath(cwd === '/Trash' ? '/Downloads' : cwd, file.name);
-        os.vfs.writeFile(dest, content, file.type || 'text/plain');
-        os.toast(`Đã tải lên ${file.name}`);
+        os.vfs.writeFile(dest, content, file.type || guessMime(file.name));
+        os.toast(`Đã lưu "${file.name}" vào ${dest} (IndexedDB)`);
       } catch (err) {
         os.toast(err.message, 'error');
       }
@@ -249,6 +255,10 @@ export function openExplorer(os, opts = {}) {
       label: 'Mở', icon: item.type === 'dir' ? 'folder' : 'external',
       action: () => { if (item.type === 'dir') navigate(item.path); else os.openPath(item.path); }
     });
+    if (item.type === 'file') {
+      actions.push({ label: 'Xem nhanh (Space)', icon: 'eye', action: () => openQuickLook(os, item.path) });
+      actions.push({ label: 'Ghim lên Dynamic Island', icon: 'pin', action: () => os.dynamicIsland?.addFileToShelf(item.path) });
+    }
     if (item.type === 'file' && getExt(item.name) === 'html') {
       actions.push({ label: 'Mở bằng Trình duyệt', icon: 'globe', action: () => os.openApp('browser', { url: `file://${item.path}` }) });
     }
@@ -302,9 +312,13 @@ export function openExplorer(os, opts = {}) {
     if (item.type === 'dir') return { name: 'folder', cls: 'ico-folder' };
     if (isImageFile(item.name)) return { name: 'image', cls: 'ico-img' };
     const ext = getExt(item.name);
-    if (ext === 'ndoc') return { name: 'doc', cls: 'ico-word' };
-    if (ext === 'csv') return { name: 'table', cls: 'ico-sheet' };
-    if (['js', 'html', 'css', 'json', 'py', 'sh'].includes(ext)) return { name: 'fileCode', cls: 'ico-code' };
+    if (ext === 'ndoc' || ext === 'docx') return { name: 'doc', cls: 'ico-word' };
+    if (ext === 'csv' || ext === 'xlsx') return { name: 'table', cls: 'ico-sheet' };
+    if (ext === 'pptx' || item.name.endsWith('.keynote.json')) return { name: 'slide', cls: 'ico-word' };
+    if (ext === 'pdf') return { name: 'bookOpen', cls: 'ico-img' };
+    if (ext === 'zip') return { name: 'archive', cls: 'ico-folder' };
+    if (['exe', 'com', 'msi', 'napp'].includes(ext)) return { name: 'package', cls: 'ico-code' };
+    if (['js', 'html', 'css', 'json', 'py', 'sh', 'ts', 'sql', 'md'].includes(ext)) return { name: 'fileCode', cls: 'ico-code' };
     return { name: 'file', cls: 'ico-file' };
   }
 
@@ -346,7 +360,7 @@ export function openExplorer(os, opts = {}) {
       itemsContainer.appendChild(
         h('div', { class: 'empty-state' },
           iconEl(cwd === '/Trash' ? 'trash' : 'folder', 34),
-          h('p', null, searchQuery ? 'Không tìm thấy tệp nào khớp.' : (cwd === '/Trash' ? 'Thùng rác đang trống.' : 'Thư mục trống — kéo thả tệp từ máy vào đây để tải lên.'))
+          h('p', null, searchQuery ? 'Không tìm thấy tệp nào khớp.' : (cwd === '/Trash' ? 'Thùng rác đang trống.' : 'Thư mục trống — kéo thả tệp (tới 50 MB) từ máy vào đây để tải lên.'))
         )
       );
     } else {
@@ -388,22 +402,29 @@ export function openExplorer(os, opts = {}) {
       }
     }
     renderSelectionBar(items);
-    statusBar.textContent = `${items.length} mục  •  ${cwd}`;
+    statusBar.textContent = `${items.length} mục  •  ${cwd}  •  Chọn tệp rồi bấm phím Space để Xem nhanh`;
   }
 
   function renderAll() { renderSidebar(); renderList(); }
   itemsContainer.addEventListener('click', () => { if (selectedPath) { selectedPath = null; renderList(); } });
+  root.addEventListener('keydown', (e) => {
+    if (e.key === ' ' && selectedPath && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+      const st = os.vfs.stat(selectedPath);
+      if (st && st.type === 'file') { e.preventDefault(); openQuickLook(os, selectedPath); }
+    }
+  });
 
   const unsub = os.vfs.subscribe(() => renderAll());
   win = os.wm.open({
     appId: 'explorer',
     title: `${splitPath(cwd).name || 'Ổ đĩa gốc'} — Quản lý tệp`,
     icon: 'folder',
-    width: 860,
-    height: 560,
+    width: 880,
+    height: 570,
     content: root,
     onClose: () => unsub()
   });
+  win.getSessionState = () => ({ path: cwd });
 
   renderAll();
   return win;
@@ -525,75 +546,208 @@ export function openTerminal(os, opts = {}) {
 }
 
 // ============================================================================
-// 3. CODE STUDIO & TEXT EDITOR
+// 3. CODE STUDIO PRO (VS CODE-STYLE MULTI-TAB IDE + SYNTAX + PROJECT TEMPLATES)
 // ============================================================================
 export function openEditor(os, opts = {}) {
-  let currentPath = opts.path ? normalizePath(opts.path) : '/Projects/hello.js';
-  if (!os.vfs.exists(currentPath)) currentPath = null;
-  let initialContent = '';
-  if (currentPath) {
-    try { initialContent = os.vfs.readFile(currentPath); } catch { initialContent = ''; }
-  }
-  let dirty = false, previewMode = false, fontSize = 14;
+  const defaultPath = os.vfs.exists('/Projects/web_demo/index.html') ? '/Projects/web_demo/index.html' : '/Projects/hello.js';
+  let treeRoot = '/Projects';
+  let showSidebar = true;
+  let showFind = false;
+  let previewMode = false;
+  let fontSize = 13.5;
   let win = null;
 
-  const textarea = h('textarea', { class: 'editor-textarea', spellcheck: 'false', placeholder: 'Nhập văn bản hoặc viết mã HTML / JavaScript / Markdown...' });
-  textarea.value = initialContent;
+  // Multi-tab state (restorable from saved session!)
+  const tabs = [];
+  let activeTabPath = null;
+
+  function loadTab(path, contentOverride = null) {
+    const norm = normalizePath(path);
+    const existing = tabs.find((t) => t.path === norm);
+    if (existing) {
+      activeTabPath = norm;
+      syncEditorFromActive();
+      return;
+    }
+    let content = contentOverride;
+    if (content === null) {
+      try { content = os.vfs.exists(norm) ? os.vfs.readFile(norm) : ''; } catch { content = ''; }
+    }
+    tabs.push({ path: norm, content: String(content ?? ''), dirty: contentOverride !== null });
+    activeTabPath = norm;
+    syncEditorFromActive();
+  }
+
+  function currentTab() {
+    return tabs.find((t) => t.path === activeTabPath) || tabs[0] || null;
+  }
+
+  const sidebarEl = h('aside', { class: 'ide-sidebar' });
+  const treeListEl = h('div', { class: 'ide-tree' });
+  const tabsBarEl = h('div', { class: 'ide-tabs' });
+  const findBarEl = h('div', { class: 'ide-findbar hidden' });
+  const findIn = h('input', { type: 'text', class: 'input ide-find-in', placeholder: 'Tìm kiếm (Ctrl+F)...' });
+  const repIn = h('input', { type: 'text', class: 'input ide-find-in', placeholder: 'Thay thế bằng...' });
   const lineNums = h('div', { class: 'editor-lines', 'aria-hidden': 'true' });
+  const highlightPre = h('pre', { class: 'editor-highlight mono', 'aria-hidden': 'true' });
+  const textarea = h('textarea', {
+    class: 'editor-textarea ide-textarea-overlay',
+    spellcheck: 'false',
+    autocomplete: 'off',
+    autocapitalize: 'off',
+    placeholder: 'Nhập mã HTML / CSS / JavaScript / Python / JSON / Markdown...'
+  });
   const previewPane = h('div', { class: 'editor-preview hidden' });
   const consoleOut = h('div', { class: 'editor-console hidden' });
   const statusBar = h('div', { class: 'app-statusbar editor-status' });
 
   function updateTitle() {
+    const t = currentTab();
     if (!win) return;
-    const label = currentPath ? splitPath(currentPath).name : 'Chưa đặt tên.txt';
-    os.wm.updateTitle(win.pid, `${label}${dirty ? ' •' : ''} — Code Studio`);
+    const label = t ? splitPath(t.path).name : 'Chưa đặt tên.txt';
+    os.wm.updateTitle(win.pid, `${label}${t?.dirty ? ' •' : ''} — Code Studio Pro`);
   }
 
-  function updateLinesAndStats() {
+  function renderHighlightAndLines() {
+    const t = currentTab();
     const val = textarea.value;
+    const ext = getExt(t?.path || 'js');
+    highlightPre.innerHTML = highlightCodeHtml(val, ext) + '\n';
     const count = val.split('\n').length;
     const nums = [];
     for (let i = 1; i <= count; i++) nums.push(i);
     lineNums.textContent = nums.join('\n');
-    const words = val.trim() ? val.trim().split(/\s+/).length : 0;
-    statusBar.textContent = `${currentPath || 'Tệp mới'}  •  ${count} dòng  •  ${words} từ  •  ${val.length} ký tự`;
+    const langLabel = (ext || 'TXT').toUpperCase();
+    statusBar.textContent = `${t?.path || 'Tệp mới'}  •  ${langLabel}  •  ${count} dòng  •  ${val.length} ký tự  •  Ctrl+S Lưu • Ctrl+F Tìm`;
+  }
+
+  function renderTabs() {
+    tabsBarEl.innerHTML = '';
+    for (const t of tabs) {
+      const name = splitPath(t.path).name || t.path;
+      tabsBarEl.appendChild(h('div', {
+        class: `ide-tab ${t.path === activeTabPath ? 'active' : ''}`,
+        onClick: () => { activeTabPath = t.path; syncEditorFromActive(); }
+      },
+        iconEl('fileCode', 12),
+        h('span', null, `${name}${t.dirty ? ' •' : ''}`),
+        h('button', {
+          type: 'button', class: 'ide-tab-close', title: 'Đóng tab',
+          onClick: (e) => {
+            e.stopPropagation();
+            const idx = tabs.findIndex((x) => x.path === t.path);
+            if (idx >= 0) tabs.splice(idx, 1);
+            if (!tabs.length) loadTab(defaultPath);
+            else {
+              if (activeTabPath === t.path) activeTabPath = tabs[Math.max(0, idx - 1)].path;
+              syncEditorFromActive();
+            }
+          }
+        }, '×')
+      ));
+    }
+  }
+
+  function renderTree() {
+    treeListEl.innerHTML = '';
+    const walk = (dirPath, depth = 0) => {
+      let items = [];
+      try { items = os.vfs.ls(dirPath); } catch { return; }
+      for (const it of items) {
+        if (it.type === 'dir') {
+          treeListEl.appendChild(h('div', {
+            class: 'ide-tree-dir',
+            style: { paddingLeft: `${8 + depth * 12}px` }
+          }, iconEl('folder', 13), h('span', null, it.name)));
+          if (depth < 3) walk(it.path, depth + 1);
+        } else {
+          treeListEl.appendChild(h('button', {
+            type: 'button',
+            class: `ide-tree-file ${it.path === activeTabPath ? 'active' : ''}`,
+            style: { paddingLeft: `${12 + depth * 12}px` },
+            onClick: () => loadTab(it.path)
+          }, iconEl('fileCode', 12), h('span', null, it.name)));
+        }
+      }
+    };
+    walk(treeRoot, 0);
+  }
+
+  function syncEditorFromActive() {
+    const t = currentTab();
+    textarea.value = t ? t.content : '';
+    renderTabs();
+    renderTree();
+    updateTitle();
+    renderHighlightAndLines();
+    if (previewMode) renderPreview();
+    os.scheduleSessionSave?.();
   }
 
   async function saveFile(saveAs = false) {
-    let target = currentPath;
+    const t = currentTab();
+    let target = t?.path;
     if (!target || saveAs) {
-      const entered = await os.prompt('Lưu tệp', 'Nhập đường dẫn lưu (vd: /Projects/app.js):', target || '/Documents/tai_lieu.txt');
+      const entered = await os.prompt('Lưu tệp mã nguồn', 'Đường dẫn lưu (vd: /Projects/app.js):', target || '/Projects/script.js');
       if (!entered) return false;
       target = normalizePath(entered);
     }
     try {
-      os.vfs.writeFile(target, textarea.value);
-      currentPath = target; dirty = false;
-      updateTitle(); updateLinesAndStats();
+      const { dir } = splitPath(target);
+      if (!os.vfs.exists(dir)) os.vfs.mkdir(dir, true);
+      os.vfs.writeFile(target, textarea.value, guessMime(target));
+      if (t) { t.path = target; t.content = textarea.value; t.dirty = false; activeTabPath = target; }
+      syncEditorFromActive();
       os.toast(`Đã lưu ${target}`);
       return true;
     } catch (err) { os.toast(err.message, 'error'); return false; }
   }
 
-  async function openFromVfs() {
-    const entered = await os.prompt('Mở tệp', 'Nhập đường dẫn tệp cần mở:', currentPath || '/Projects/hello.js');
-    if (!entered) return;
-    const norm = normalizePath(entered);
-    try {
-      textarea.value = os.vfs.readFile(norm);
-      currentPath = norm; dirty = false;
-      updateTitle(); updateLinesAndStats();
-    } catch (err) { os.toast(err.message, 'error'); }
+  // Smart multi-file HTML preview: auto-inlines relative local CSS & JS from same VFS folder!
+  function buildBundledHtml(htmlSrc, filePath) {
+    const baseDir = filePath ? splitPath(filePath).dir : '/Projects';
+    let out = String(htmlSrc);
+    out = out.replace(/<link\b[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']+)["'][^>]*>/gi, (m, href) => {
+      if (/^https?:\/\//i.test(href)) return m;
+      const p = normalizePath(href, baseDir);
+      if (os.vfs.exists(p)) {
+        const css = tabs.find((t) => t.path === p)?.content ?? os.vfs.readFile(p);
+        return `<style>\n${css}\n</style>`;
+      }
+      return m;
+    });
+    out = out.replace(/<script\b[^>]*src=["']([^"']+)["'][^>]*>\s*<\/script>/gi, (m, src) => {
+      if (/^https?:\/\//i.test(src)) return m;
+      const p = normalizePath(src, baseDir);
+      if (os.vfs.exists(p)) {
+        const js = tabs.find((t) => t.path === p)?.content ?? os.vfs.readFile(p);
+        return `<script>\n${js}\n</script>`;
+      }
+      return m;
+    });
+    return out;
   }
 
   function renderPreview() {
-    const ext = getExt(currentPath || '');
+    const t = currentTab();
+    const ext = getExt(t?.path || '');
     previewPane.innerHTML = '';
     if (ext === 'html' || ext === 'htm' || textarea.value.trim().startsWith('<')) {
       const frame = h('iframe', { class: 'editor-iframe', sandbox: 'allow-scripts allow-forms allow-modals', title: 'Xem trước HTML' });
-      frame.srcdoc = textarea.value;
+      frame.srcdoc = buildBundledHtml(textarea.value, t?.path);
       previewPane.appendChild(frame);
+    } else if (ext === 'css' || ext === 'js') {
+      // Auto-preview sibling index.html if editing CSS/JS in a web project!
+      const dir = t ? splitPath(t.path).dir : '/Projects';
+      const siblingHtml = normalizePath('index.html', dir);
+      if (os.vfs.exists(siblingHtml)) {
+        const htmlContent = tabs.find((x) => x.path === siblingHtml)?.content ?? os.vfs.readFile(siblingHtml);
+        const frame = h('iframe', { class: 'editor-iframe', sandbox: 'allow-scripts allow-forms allow-modals', title: 'Xem trước Web Project' });
+        frame.srcdoc = buildBundledHtml(htmlContent, siblingHtml);
+        previewPane.appendChild(frame);
+      } else {
+        previewPane.appendChild(h('div', { class: 'fr-notice' }, h('p', null, 'Mở tệp .html hoặc đặt index.html cùng thư mục để xem trước trực tiếp.')));
+      }
     } else {
       const mdWrap = h('div', { class: 'md-preview' });
       mdWrap.innerHTML = renderMarkdownSafe(textarea.value);
@@ -602,8 +756,14 @@ export function openEditor(os, opts = {}) {
   }
 
   async function runCode(forceLang = null) {
-    const ext = getExt(currentPath || '');
-    if (!forceLang && (ext === 'html' || ext === 'htm')) { previewMode = true; previewPane.classList.remove('hidden'); renderPreview(); return; }
+    const t = currentTab();
+    const ext = getExt(t?.path || '');
+    if (!forceLang && (ext === 'html' || ext === 'htm' || ext === 'css')) {
+      previewMode = true;
+      previewPane.classList.remove('hidden');
+      renderPreview();
+      return;
+    }
     const isPy = forceLang === 'py' || (!forceLang && ext === 'py');
 
     consoleOut.classList.remove('hidden');
@@ -613,7 +773,7 @@ export function openEditor(os, opts = {}) {
 
     const res = isPy
       ? await runPythonWasm(textarea.value, (status) => { headMsg.textContent = status; })
-      : await runSandboxedJS(textarea.value, 3000);
+      : await runSandboxedJS(textarea.value, 3500);
 
     consoleOut.innerHTML = '';
     const body = h('div', { class: 'console-body' });
@@ -630,54 +790,212 @@ export function openEditor(os, opts = {}) {
     );
   }
 
-  textarea.addEventListener('input', () => { dirty = true; updateTitle(); updateLinesAndStats(); if (previewMode) renderPreview(); });
-  textarea.addEventListener('scroll', () => { lineNums.scrollTop = textarea.scrollTop; });
+  function formatCurrentCode() {
+    const t = currentTab();
+    const ext = getExt(t?.path || '');
+    if (ext === 'json') {
+      try {
+        textarea.value = JSON.stringify(JSON.parse(textarea.value), null, 2);
+        if (t) { t.content = textarea.value; t.dirty = true; }
+        renderHighlightAndLines();
+        os.toast('Đã định dạng JSON chuẩn đẹp');
+      } catch (e) { os.toast('JSON chưa hợp lệ: ' + e.message, 'error'); }
+    } else {
+      const cleaned = textarea.value.split('\n').map((l) => l.replace(/\s+$/g, '')).join('\n').trimEnd() + '\n';
+      textarea.value = cleaned;
+      if (t) { t.content = cleaned; t.dirty = true; }
+      renderHighlightAndLines();
+      os.toast('Đã dọn khoảng trắng & chuẩn hóa dòng');
+    }
+  }
+
+  async function createProjectTemplate() {
+    const choice = await os.prompt('Tạo Dự án mẫu mới', 'Nhập tên dự án (vd: my_web hoặc my_py):', 'du_an_web');
+    if (!choice) return;
+    const slug = choice.trim().replace(/[^a-zA-Z0-9_-]/g, '_') || 'du_an_moi';
+    const dir = `/Projects/${slug}`;
+    if (!os.vfs.exists(dir)) os.vfs.mkdir(dir, true);
+    if (/py/i.test(slug)) {
+      const p = `${dir}/main.py`;
+      os.vfs.writeFile(p, `# Dự án Python 3.12 — ${slug}\nfor i in range(1, 6):\n    print(f"Bước {i}: {i**2}")\n`, 'text/x-python');
+      loadTab(p);
+    } else {
+      os.vfs.writeFile(`${dir}/index.html`, `<!DOCTYPE html>\n<html lang="vi">\n<head><meta charset="UTF-8"><title>${slug}</title><link rel="stylesheet" href="style.css"></head>\n<body><div class="box"><h1>${slug}</h1><p>Chỉnh sửa trong Code Studio Pro!</p><button id="go">Bấm thử</button></div><script src="app.js"></script></body>\n</html>`, 'text/html');
+      os.vfs.writeFile(`${dir}/style.css`, `body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0f172a;color:#fff;font-family:system-ui}.box{padding:28px;border-radius:16px;background:#1e293b;text-align:center}button{background:#38bdf8;color:#0f172a;border:0;padding:8px 16px;border-radius:8px;font-weight:700;cursor:pointer}`, 'text/css');
+      os.vfs.writeFile(`${dir}/app.js`, `document.getElementById('go').onclick = () => alert('Xin chào từ ${slug}!');\n`, 'application/javascript');
+      loadTab(`${dir}/index.html`);
+      loadTab(`${dir}/style.css`);
+      loadTab(`${dir}/app.js`);
+      activeTabPath = `${dir}/index.html`;
+      syncEditorFromActive();
+    }
+    os.toast(`Đã khởi tạo dự án tại ${dir}`);
+  }
+
+  async function exportProjectZip() {
+    const files = [];
+    const walk = (dir, prefix = '') => {
+      for (const it of os.vfs.ls(dir)) {
+        const rel = prefix ? `${prefix}/${it.name}` : it.name;
+        if (it.type === 'dir') walk(it.path, rel);
+        else files.push({ name: rel, text: os.vfs.readFile(it.path) });
+      }
+    };
+    try {
+      walk(treeRoot);
+      const zipBytes = await createZip(files);
+      const blob = new Blob([zipBytes], { type: 'application/zip' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${splitPath(treeRoot).name || 'projects'}.zip`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      os.toast(`Đã xuất ${files.length} tệp dự án thành tệp .ZIP`);
+    } catch (err) { os.toast('Lỗi xuất .zip: ' + err.message, 'error'); }
+  }
+
+  findBarEl.append(
+    findIn,
+    repIn,
+    h('button', {
+      type: 'button', class: 'btn btn-ghost btn-sm',
+      onClick: () => {
+        const q = findIn.value;
+        if (!q) return;
+        const pos = textarea.value.indexOf(q, textarea.selectionEnd);
+        const idx = pos >= 0 ? pos : textarea.value.indexOf(q);
+        if (idx >= 0) { textarea.focus(); textarea.setSelectionRange(idx, idx + q.length); }
+        else os.toast('Không tìm thấy chuỗi khớp', 'error');
+      }
+    }, 'Tìm tiếp'),
+    h('button', {
+      type: 'button', class: 'btn btn-primary btn-sm',
+      onClick: () => {
+        const q = findIn.value;
+        if (!q) return;
+        const next = textarea.value.split(q).join(repIn.value);
+        textarea.value = next;
+        const t = currentTab();
+        if (t) { t.content = next; t.dirty = true; }
+        renderTabs(); renderHighlightAndLines();
+        os.toast('Đã thay thế tất cả');
+      }
+    }, 'Thay tất cả'),
+    h('button', { type: 'button', class: 'icon-btn', onClick: () => { showFind = false; findBarEl.classList.add('hidden'); } }, iconEl('x', 14))
+  );
+
+  textarea.addEventListener('input', () => {
+    const t = currentTab();
+    if (t) { t.content = textarea.value; t.dirty = true; }
+    renderTabs();
+    updateTitle();
+    renderHighlightAndLines();
+    if (previewMode) renderPreview();
+    os.scheduleSessionSave?.();
+  });
+  textarea.addEventListener('scroll', () => {
+    lineNums.scrollTop = textarea.scrollTop;
+    highlightPre.scrollTop = textarea.scrollTop;
+    highlightPre.scrollLeft = textarea.scrollLeft;
+  });
   textarea.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveFile(false); }
-    else if (e.key === 'Tab') {
+    else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'f' || e.key.toLowerCase() === 'h')) {
+      e.preventDefault();
+      showFind = true;
+      findBarEl.classList.remove('hidden');
+      findIn.focus();
+    } else if (e.key === 'Tab') {
       e.preventDefault();
       const s = textarea.selectionStart, end = textarea.selectionEnd;
       textarea.value = textarea.value.slice(0, s) + '  ' + textarea.value.slice(end);
       textarea.selectionStart = textarea.selectionEnd = s + 2;
-      dirty = true; updateTitle();
+      textarea.dispatchEvent(new Event('input'));
     }
   });
 
+  sidebarEl.append(
+    h('div', { class: 'ide-side-head' },
+      h('strong', null, 'EXPLORER'),
+      h('div', { class: 'ide-side-acts' },
+        h('button', {
+          type: 'button', class: 'icon-btn', title: 'Tệp mới',
+          onClick: async () => {
+            const name = await os.prompt('Tệp mới', 'Đường dẫn tệp mới:', `${treeRoot}/moi.js`);
+            if (!name) return;
+            const norm = normalizePath(name);
+            const { dir } = splitPath(norm);
+            if (!os.vfs.exists(dir)) os.vfs.mkdir(dir, true);
+            os.vfs.writeFile(norm, '', guessMime(norm));
+            loadTab(norm);
+          }
+        }, iconEl('plus', 14)),
+        h('button', { type: 'button', class: 'icon-btn', title: 'Dự án mẫu', onClick: createProjectTemplate }, iconEl('folderPlus', 14)),
+        h('button', { type: 'button', class: 'icon-btn', title: 'Xuất dự án .ZIP', onClick: exportProjectZip }, iconEl('archive', 14))
+      )
+    ),
+    h('div', { class: 'ide-root-switch' },
+      ...['/Projects', '/Documents', '/Desktop'].map((r) => h('button', {
+        type: 'button', class: 'ide-root-chip',
+        onClick: () => { treeRoot = r; renderTree(); }
+      }, r.slice(1)))
+    ),
+    treeListEl
+  );
+
   const toolbar = h('div', { class: 'app-toolbar' },
+    h('button', { type: 'button', class: 'icon-btn', title: 'Ẩn/Hiện cây thư mục', onClick: () => { showSidebar = !showSidebar; sidebarEl.classList.toggle('hidden', !showSidebar); } }, iconEl('layout', 15)),
     h('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: () => saveFile(false) }, iconEl('save', 14), 'Lưu'),
-    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: openFromVfs }, 'Mở tệp'),
-    h('button', {
-      type: 'button', class: 'btn btn-ghost btn-sm',
-      onClick: () => {
-        if (os.vfs.exists('/Projects/hello.py')) {
-          currentPath = '/Projects/hello.py';
-          textarea.value = os.vfs.readFile(currentPath);
-          dirty = false; updateTitle(); updateLinesAndStats();
-        }
-      }
-    }, 'hello.py'),
-    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => runCode(null) }, iconEl('play', 14), 'Chạy mã'),
-    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => runCode('py') }, 'Chạy Python 3'),
+    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => runCode(null) }, iconEl('play', 14), 'Chạy'),
+    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => runCode('py') }, 'Python 3'),
     h('button', {
       type: 'button', class: 'btn btn-ghost btn-sm',
       onClick: () => { previewMode = !previewMode; previewPane.classList.toggle('hidden', !previewMode); if (previewMode) renderPreview(); }
     }, 'Xem trước'),
+    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => { showFind = !showFind; findBarEl.classList.toggle('hidden', !showFind); if (showFind) findIn.focus(); } }, iconEl('search', 13), 'Tìm'),
+    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: formatCurrentCode }, 'Format'),
+    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: createProjectTemplate }, '+ Dự án'),
     h('div', { class: 'toolbar-spacer' }),
-    h('button', { type: 'button', class: 'icon-btn', title: 'Giảm cỡ chữ', onClick: () => { fontSize = Math.max(11, fontSize - 1); textarea.style.fontSize = lineNums.style.fontSize = `${fontSize}px`; } }, iconEl('zoomOut', 15)),
-    h('button', { type: 'button', class: 'icon-btn', title: 'Tăng cỡ chữ', onClick: () => { fontSize = Math.min(22, fontSize + 1); textarea.style.fontSize = lineNums.style.fontSize = `${fontSize}px`; } }, iconEl('zoomIn', 15))
+    h('button', { type: 'button', class: 'icon-btn', title: 'Mở Terminal', onClick: () => os.openApp('terminal', { cwd: treeRoot }) }, iconEl('terminal', 15)),
+    h('button', { type: 'button', class: 'icon-btn', title: 'Giảm cỡ chữ', onClick: () => { fontSize = Math.max(11, fontSize - 1); textarea.style.fontSize = lineNums.style.fontSize = highlightPre.style.fontSize = `${fontSize}px`; } }, iconEl('zoomOut', 14)),
+    h('button', { type: 'button', class: 'icon-btn', title: 'Tăng cỡ chữ', onClick: () => { fontSize = Math.min(22, fontSize + 1); textarea.style.fontSize = lineNums.style.fontSize = highlightPre.style.fontSize = `${fontSize}px`; } }, iconEl('zoomIn', 14))
   );
 
-  const root = h('div', { class: 'app-editor' }, toolbar, h('div', { class: 'editor-split' }, h('div', { class: 'editor-code-wrap' }, lineNums, textarea), previewPane), consoleOut, statusBar);
+  const codeStage = h('div', { class: 'editor-code-wrap ide-code-stage' },
+    lineNums,
+    h('div', { class: 'ide-code-layer' }, highlightPre, textarea)
+  );
+  const workCol = h('div', { class: 'ide-work-col' }, tabsBarEl, findBarEl, h('div', { class: 'editor-split' }, codeStage, previewPane), consoleOut);
+  const root = h('div', { class: 'app-editor ide-pro' }, toolbar, h('div', { class: 'ide-body' }, sidebarEl, workCol), statusBar);
+
+  const unsub = os.vfs.subscribe(() => renderTree());
   win = os.wm.open({
     appId: 'editor',
-    title: `${currentPath ? splitPath(currentPath).name : 'Chưa đặt tên.txt'} — Code Studio`,
+    title: 'Code Studio Pro',
     icon: 'fileCode',
-    width: 860,
-    height: 580,
-    content: root
+    width: 980,
+    height: 620,
+    content: root,
+    onClose: () => unsub()
   });
 
-  updateLinesAndStats();
+  // Restore saved multi-tab session or open requested file
+  if (Array.isArray(opts.tabs) && opts.tabs.length) {
+    for (const st of opts.tabs) {
+      if (st?.path) loadTab(st.path, st.dirty ? st.content : null);
+    }
+    if (opts.activeTab && tabs.some((t) => t.path === opts.activeTab)) activeTabPath = opts.activeTab;
+    syncEditorFromActive();
+  } else {
+    loadTab(opts.path ? normalizePath(opts.path) : defaultPath);
+  }
+
+  win.getSessionState = () => ({
+    path: activeTabPath,
+    activeTab: activeTabPath,
+    tabs: tabs.slice(0, 8).map((t) => ({ path: t.path, dirty: t.dirty, content: t.dirty && t.content.length < 40000 ? t.content : undefined }))
+  });
+
   return win;
 }
 

@@ -1,12 +1,12 @@
-// macOS Nova 4.0 Smooth Pro Kernel — Floating Glass Islands, Dynamic Home Pill, AI Limits,
-// Bluetooth Battery Rings, Per-App CPU/RAM/GPU, Smart Clipboard + QR, True 1280x800 PC Display,
-// Virtual Trackpad, Linux x86 VM, Python 3.12, 26 Apps & 40 Skills
+// macOS Nova 5.0 Smooth Pro × PixelPerch Dynamic Island Kernel — IndexedDB 256MB Persistence,
+// Workspace Session Auto-Restore, Universal File Reader, Code Studio Pro, Antigravity Studio,
+// EXE/DOSBox x86 Installer, 29 Apps & 40 Skills
 
 import { VirtualFS, normalizePath } from './vfs.js';
 import { WindowManager } from './wm.js';
 import { StageScaler, VirtualTrackpad } from './trackpad.js';
 import {
-  h, iconEl, appIconEl, getExt, isImageFile, playTone, sha256Hex,
+  h, iconEl, appIconEl, getExt, isImageFile, isAudioFile, playTone, sha256Hex,
   formatTime, formatBytes, evalMath, WALLPAPERS
 } from './utils.js';
 import { APP_CATALOG, openExplorer, openTerminal, openEditor, openBrowser } from './apps-core.js';
@@ -14,6 +14,10 @@ import { openWord, openSheet, openCalendarApp, openToolbox } from './apps-office
 import { openMusic, openCamera, openWeather, openArcade, fetchLiveWeather, weatherCodeText } from './apps-media.js';
 import { openCalculator, openPaint, openNotes, openTaskManager, openViewer, openSettings } from './apps-tools.js';
 import { openLinuxVM, openKeynote, openAppStore, openPomodoro, openKanban, openTyping, openDiff } from './apps-pro.js';
+import { openFileReader, openExeRunner, loadCustomApps, saveCustomApps, launchCustomApp, CUSTOM_APPS_KEY } from './apps-essential.js';
+import { openAntigravity, AGY_CHAT_KEY, AGY_CFG_KEY } from './apps-antigravity.js';
+import { DynamicIslandController, ISLAND_SHELF_KEY } from './dynamic-island.js';
+import { isBinaryFileName, guessMime } from './file-codecs.js';
 import {
   openSkillHub, openLiveWebApp, routeSkillQuery,
   SKILLS_AGENTS_CATALOG, LIVE_WEB_APPS, PINNED_SKILLS_KEY,
@@ -30,6 +34,7 @@ const SETTINGS_KEY = 'novaos_settings_v3';
 const STICKY_KEY = 'novaos_sticky_v1';
 const ICON_POS_KEY = 'novaos_icon_pos_v1';
 const INSTALLED_KEY = 'novaos_installed_v1';
+const SESSION_KEY = 'novaos_session_v2';
 
 const DEFAULT_SETTINGS = {
   theme: 'dark',
@@ -41,6 +46,8 @@ const DEFAULT_SETTINGS = {
   wallpaper: 'monterey',
   customWallpaper: '',
   showWidgets: true,
+  showDynamicIsland: true,
+  restoreSession: true,
   username: 'Người dùng',
   hostname: 'macbook-nova',
   brightness: 100,
@@ -83,9 +90,11 @@ function loadJSON(key, fallback) {
 class NovaOS {
   constructor() {
     this.bootTime = Date.now();
+    this._sessionSaveTimer = null;
+    this._restoringSession = false;
     const savedCfg = loadJSON(SETTINGS_KEY, {});
     this.settings = { ...DEFAULT_SETTINGS, ...savedCfg };
-    // Upgrade returning v3 users once into Smooth Pro 4.0 showcase layout while keeping personal data
+    // Upgrade returning v3 users once into Smooth Pro layout while keeping personal data
     if (!savedCfg.v4SmoothProMigrated) {
       this.settings.layout = 'smoothpro';
       this.settings.v4SmoothProMigrated = true;
@@ -94,8 +103,8 @@ class NovaOS {
     this.iconPositions = loadJSON(ICON_POS_KEY, {});
     this.installedStoreApps = loadJSON(INSTALLED_KEY, []);
     this.startFolders = loadJSON(START_FOLDERS_KEY, [
-      { id: 'fld-office', name: 'Văn phòng', apps: ['word', 'sheet', 'keynote', 'notes', 'calendar'] },
-      { id: 'fld-dev', name: 'Lập trình & AI', apps: ['editor', 'terminal', 'linuxvm', 'skillhub'] }
+      { id: 'fld-office', name: 'Văn phòng & Đọc tệp', apps: ['filereader', 'word', 'sheet', 'keynote', 'notes', 'calendar'] },
+      { id: 'fld-dev', name: 'Lập trình & AI', apps: ['antigravity', 'editor', 'exerunner', 'terminal', 'linuxvm', 'skillhub'] }
     ]);
     this.activeStartFolderId = null;
     this.vfs = new VirtualFS();
@@ -134,7 +143,10 @@ class NovaOS {
     );
 
     this.appOpeners = {
+      antigravity: (opts) => openAntigravity(this, opts),
       explorer: (opts) => openExplorer(this, opts),
+      filereader: (opts) => openFileReader(this, opts),
+      exerunner: (opts) => openExeRunner(this, opts),
       browser: (opts) => openBrowser(this, opts),
       word: (opts) => openWord(this, opts),
       sheet: (opts) => openSheet(this, opts),
@@ -165,6 +177,7 @@ class NovaOS {
 
     this._initStaticIcons();
     this.smooth = new SmoothProController(this);
+    this.dynamicIsland = new DynamicIslandController(this);
     this._applySettings();
     this._bindChrome();
     this._initWidgets();
@@ -185,14 +198,142 @@ class NovaOS {
     this.vfs.subscribe(() => {
       this._renderDesktop();
       this._updateSysWidget();
+      this.dynamicIsland?.render();
     });
     this.wm.subscribe(() => {
       this._renderTaskbar();
       this.smooth.renderBars();
       this._updateSysWidget();
       this._syncActiveAppMenu();
+      this.scheduleSessionSave();
       if (!document.getElementById('task-view').classList.contains('hidden')) this._renderTaskView();
     });
+
+    // Hydrate IndexedDB (256MB) then auto-restore previous workspace session!
+    this.vfs.hydrateFromIDB().then((loadedIdb) => {
+      if (loadedIdb) {
+        this._renderDesktop();
+        this._updateSysWidget();
+      }
+      if (this.settings.restoreSession !== false) {
+        this._restoreWorkspaceSession();
+      }
+      this.dynamicIsland?.render();
+    });
+
+    // Persist workspace reliably on mobile/desktop tab switch or close
+    const flushOnLeave = () => {
+      this._saveSessionSync();
+      this.vfs.saveNow?.();
+    };
+    window.addEventListener('pagehide', flushOnLeave);
+    window.addEventListener('beforeunload', flushOnLeave);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flushOnLeave();
+    });
+  }
+
+  _saveSessionSync() {
+    if (this._restoringSession) return;
+    try {
+      const wins = this.wm.getAll().slice(-10).map((w) => ({
+        appId: w.appId,
+        x: Math.round(w.x),
+        y: Math.round(w.y),
+        w: Math.round(w.w),
+        h: Math.round(w.h),
+        maximized: Boolean(w.maximized),
+        minimized: Boolean(w.minimized),
+        state: typeof w.getSessionState === 'function' ? w.getSessionState() : null
+      }));
+      localStorage.setItem(SESSION_KEY, JSON.stringify({ savedAt: Date.now(), windows: wins }));
+    } catch { /* ignore */ }
+  }
+
+  scheduleSessionSave() {
+    if (this._restoringSession) return;
+    if (this._sessionSaveTimer) clearTimeout(this._sessionSaveTimer);
+    this._sessionSaveTimer = setTimeout(() => {
+      this._sessionSaveTimer = null;
+      this._saveSessionSync();
+    }, 650);
+  }
+
+  async saveWorkspaceNow(showFeedback = true) {
+    this._saveSessionSync();
+    await this.vfs.saveNow();
+    if (showFeedback) {
+      this.dynamicIsland?.notify('save', 'Đã lưu toàn bộ phiên', `${this.vfs.getUsageStats().files} tệp • ${this.wm.getAll().length} cửa sổ`, '#10b981');
+      this.toast('Đã lưu toàn bộ tệp (IndexedDB) & phiên làm việc — lần sau mở lại dùng tiếp nguyên vẹn!');
+    }
+  }
+
+  _restoreWorkspaceSession() {
+    const saved = loadJSON(SESSION_KEY, null);
+    if (!saved || !Array.isArray(saved.windows) || !saved.windows.length) return;
+    this._restoringSession = true;
+    let restored = 0;
+    try {
+      for (const item of saved.windows) {
+        if (!this.appOpeners[item.appId] || item.appId === 'linuxvm') continue;
+        const win = this.openApp(item.appId, item.state || {});
+        if (win) {
+          if (Number.isFinite(item.x) && Number.isFinite(item.y) && !item.maximized) {
+            win.x = item.x; win.y = item.y;
+            if (Number.isFinite(item.w)) win.w = item.w;
+            if (Number.isFinite(item.h)) win.h = item.h;
+            this.wm._applyRect(win);
+          }
+          if (item.maximized) this.wm.toggleMaximize(win.pid, true);
+          if (item.minimized) this.wm.minimize(win.pid);
+          restored++;
+        }
+      }
+      this.wm._clampAll();
+    } finally {
+      this._restoringSession = false;
+    }
+    if (restored > 0) {
+      this.dynamicIsland?.notify('restore', `Đã khôi phục ${restored} cửa sổ`, 'Tiếp tục phiên làm việc trước', '#38bdf8');
+    }
+  }
+
+  exportFullBackup() {
+    this._saveSessionSync();
+    return JSON.stringify({
+      format: 'novaos-full-backup',
+      version: 5,
+      exportedAt: Date.now(),
+      vfs: JSON.parse(this.vfs.exportJSON()),
+      settings: this.settings,
+      installedStoreApps: this.installedStoreApps,
+      customApps: loadCustomApps(),
+      session: loadJSON(SESSION_KEY, null)
+    }, null, 2);
+  }
+
+  async importFullBackup(rawText) {
+    const parsed = JSON.parse(rawText);
+    if (parsed?.format === 'novaos-full-backup') {
+      if (parsed.vfs) this.vfs.importJSON(JSON.stringify(parsed.vfs));
+      if (parsed.settings) this.updateSettings(parsed.settings);
+      if (Array.isArray(parsed.installedStoreApps)) {
+        this.installedStoreApps = parsed.installedStoreApps;
+        try { localStorage.setItem(INSTALLED_KEY, JSON.stringify(this.installedStoreApps)); } catch { /* ignore */ }
+      }
+      if (Array.isArray(parsed.customApps)) saveCustomApps(parsed.customApps);
+      if (parsed.session) {
+        try { localStorage.setItem(SESSION_KEY, JSON.stringify(parsed.session)); } catch { /* ignore */ }
+      }
+      await this.vfs.saveNow();
+      this._renderDesktop();
+      this._renderLaunchpad('');
+      this._renderStartMenu('');
+      return;
+    }
+    // Backwards-compatible VFS-only JSON backup
+    this.vfs.importJSON(rawText);
+    await this.vfs.saveNow();
   }
 
   _runBootSplash() {
@@ -203,8 +344,8 @@ class NovaOS {
     setTimeout(() => {
       splash.classList.add('fade-out');
       setTimeout(() => splash.remove(), 340);
-      this.toast('macOS Nova 4.0 Smooth Pro sẵn sàng — chạm Ô Home, AI, Pin Bluetooth hoặc Alt+V Clipboard!');
-    }, 850);
+      this.dynamicIsland?.notify('sparkles', 'macOS Nova 5.0 sẵn sàng', 'Dynamic Island • IndexedDB 256 MB', '#a78bfa', 3200);
+    }, 780);
   }
 
   getSettings() { return this.settings; }
@@ -220,6 +361,7 @@ class NovaOS {
     }
     this.smooth?.renderBars();
     this.smooth?.renderQuickSettingsEnhanced();
+    this.dynamicIsland?.render();
   }
 
   setPcDisplayMode(mode) {
@@ -383,9 +525,11 @@ class NovaOS {
     if (st.type === 'dir') { this.openApp('explorer', { path: norm }); return; }
     if (preferredApp) { this.openApp(preferredApp, { path: norm }); return; }
     const ext = getExt(st.name);
-    if (st.name.endsWith('.keynote.json')) this.openApp('keynote', { path: norm });
-    else if (ext === 'ndoc') this.openApp('word', { path: norm });
-    else if (ext === 'csv') this.openApp('sheet', { path: norm });
+    if (st.name.endsWith('.keynote.json') || ext === 'pptx') this.openApp('keynote', { path: norm });
+    else if (ext === 'ndoc' || ext === 'docx') this.openApp('word', { path: norm });
+    else if (ext === 'csv' || ext === 'xlsx') this.openApp('sheet', { path: norm });
+    else if (['pdf', 'zip', 'mp4', 'webm', 'mov'].includes(ext) || isAudioFile(st.name)) this.openApp('filereader', { path: norm });
+    else if (['exe', 'com', 'msi', 'napp'].includes(ext)) this.openApp('exerunner', { path: norm });
     else if (isImageFile(st.name)) this.openApp('viewer', { path: norm });
     else this.openApp('editor', { path: norm });
   }
@@ -420,6 +564,14 @@ class NovaOS {
         onClick: () => this.openApp(app.id)
       }, appIconEl(app.id, 60), h('span', { class: 'lp-name' }, app.name)));
     }
+    // Also render user-installed custom apps from /Applications
+    const customApps = loadCustomApps().filter((a) => !q || a.name.toLowerCase().includes(q));
+    for (const ca of customApps) {
+      grid.appendChild(h('button', {
+        type: 'button', class: 'lp-tile',
+        onClick: () => { document.getElementById('launchpad').classList.add('hidden'); launchCustomApp(this, ca); }
+      }, appIconEl(ca.mappedAppId || 'exerunner', 60), h('span', { class: 'lp-name' }, ca.name)));
+    }
   }
 
   openAboutMac() {
@@ -429,12 +581,12 @@ class NovaOS {
     const specs = document.getElementById('about-mac-specs');
     specs.innerHTML = '';
     const rows = [
-      ['Phiên bản', 'macOS Nova 4.0 • Smooth Pro'],
-      ['Chip', 'Nova Silicon M4 + v86 x86 VM'],
+      ['Phiên bản', 'macOS Nova 5.0 • Smooth Pro × Dynamic Island'],
+      ['Chip', 'Nova Silicon M4 + v86 x86 + DOSBox WASM'],
       ['Bộ nhớ', '16 GB Unified RAM'],
       ['Màn hình', `${sz.w} × ${sz.h} Retina`],
-      ['Runtime', 'Linux x86 + Python 3.12 + JS'],
-      ['Ổ đĩa SSD ảo', `${formatBytes(st.totalBytes)} (${st.files} tệp)`]
+      ['Runtime', 'Antigravity + Python 3.12 + DOS x86 + Linux x86'],
+      ['Ổ đĩa bền vững', `${formatBytes(st.totalBytes)} / ${formatBytes(st.quotaBytes)} (${st.backend})`]
     ];
     for (const [k, v] of rows) specs.appendChild(h('div', { class: 'about-row' }, h('span', null, k), h('strong', null, v)));
     document.getElementById('about-mac-backdrop').classList.remove('hidden');
@@ -534,14 +686,25 @@ class NovaOS {
       });
     }
 
+    for (const ca of loadCustomApps().filter((a) => a.desktop !== false)) {
+      entries.push({
+        key: `custom:${ca.id}`,
+        label: ca.name,
+        iconNode: appIconEl(ca.mappedAppId || 'exerunner', 44),
+        open: () => launchCustomApp(this, ca)
+      });
+    }
+
     try {
       for (const f of this.vfs.ls('/Desktop')) {
         const ext = getExt(f.name);
         let iconNode;
         if (f.type === 'dir') iconNode = appIconEl('explorer', 44);
-        else if (f.name.endsWith('.keynote.json')) iconNode = appIconEl('keynote', 44);
-        else if (ext === 'ndoc') iconNode = appIconEl('word', 44);
-        else if (ext === 'csv') iconNode = appIconEl('sheet', 44);
+        else if (f.name.endsWith('.keynote.json') || ext === 'pptx') iconNode = appIconEl('keynote', 44);
+        else if (ext === 'ndoc' || ext === 'docx') iconNode = appIconEl('word', 44);
+        else if (ext === 'csv' || ext === 'xlsx') iconNode = appIconEl('sheet', 44);
+        else if (['pdf', 'zip'].includes(ext)) iconNode = appIconEl('filereader', 44);
+        else if (['exe', 'com', 'msi', 'napp'].includes(ext)) iconNode = appIconEl('exerunner', 44);
         else if (isImageFile(f.name)) iconNode = appIconEl('viewer', 44);
         else iconNode = h('span', { class: 'desk-file-badge' }, iconEl('file', 26));
         entries.push({
@@ -1384,6 +1547,11 @@ class NovaOS {
     localStorage.removeItem(STICKY_KEY);
     localStorage.removeItem(ICON_POS_KEY);
     localStorage.removeItem(INSTALLED_KEY);
+    localStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(CUSTOM_APPS_KEY);
+    localStorage.removeItem(ISLAND_SHELF_KEY);
+    localStorage.removeItem(AGY_CHAT_KEY);
+    localStorage.removeItem(AGY_CFG_KEY);
     localStorage.removeItem(PINNED_SKILLS_KEY);
     localStorage.removeItem(START_FOLDERS_KEY);
     localStorage.removeItem(CLIPBOARD_KEY);
@@ -1394,8 +1562,8 @@ class NovaOS {
     this.iconPositions = {};
     this.installedStoreApps = [];
     this.startFolders = [
-      { id: 'fld-office', name: 'Văn phòng', apps: ['word', 'sheet', 'keynote', 'notes', 'calendar'] },
-      { id: 'fld-dev', name: 'Lập trình & AI', apps: ['editor', 'terminal', 'linuxvm', 'skillhub'] }
+      { id: 'fld-office', name: 'Văn phòng & Đọc tệp', apps: ['filereader', 'word', 'sheet', 'keynote', 'notes', 'calendar'] },
+      { id: 'fld-dev', name: 'Lập trình & AI', apps: ['antigravity', 'editor', 'exerunner', 'terminal', 'linuxvm', 'skillhub'] }
     ];
     document.getElementById('w-sticky-text').value = '';
     this.scaler.setMode('pc');
@@ -1406,7 +1574,8 @@ class NovaOS {
     this._renderPinnedSkillsWidget();
     this.smooth?.renderBars();
     this.smooth?.renderQuickSettingsEnhanced();
-    this.toast('Đã khôi phục macOS Nova 4.0 Smooth Pro về cài đặt gốc.');
+    this.dynamicIsland?.render();
+    this.toast('Đã khôi phục macOS Nova 5.0 về cài đặt gốc.');
   }
 
   _bindChrome() {
@@ -1695,32 +1864,38 @@ class NovaOS {
 
     desktop.addEventListener('dragover', (e) => { if (!e.target.closest('.os-window')) e.preventDefault(); });
     desktop.addEventListener('drop', async (e) => {
-      if (e.target.closest('.os-window')) return;
+      if (e.target.closest('.os-window, #iphone-dynamic-island')) return;
       e.preventDefault();
       for (const file of Array.from(e.dataTransfer?.files || [])) {
-        if (file.size > 1.8 * 1024 * 1024) { this.toast(`"${file.name}" vượt quá 1.8 MB`, 'error'); continue; }
-        const isBin = file.type.startsWith('image/') || isImageFile(file.name);
+        if (file.size > 50 * 1024 * 1024) { this.toast(`"${file.name}" vượt quá 50 MB`, 'error'); continue; }
+        const isBin = isBinaryFileName(file.name, file.type);
         const content = await new Promise((res, rej) => {
           const r = new FileReader();
           r.onload = () => res(r.result); r.onerror = () => rej(new Error('Lỗi đọc tệp'));
           if (isBin) r.readAsDataURL(file); else r.readAsText(file);
         }).catch(() => null);
         if (content !== null) {
-          this.vfs.writeFile(this.vfs.uniquePath('/Desktop', file.name), content, file.type || 'text/plain');
-          this.toast(`Đã thả "${file.name}" lên Màn hình chính`);
+          this.vfs.writeFile(this.vfs.uniquePath('/Desktop', file.name), content, file.type || guessMime(file.name));
+          this.toast(`Đã lưu "${file.name}" lên Màn hình chính (IndexedDB)`);
         }
       }
     });
 
     desktop.addEventListener('click', () => {
       this.closeFlyouts();
+      this.dynamicIsland?.collapse();
       if (this.selectedDesktopKey) { this.selectedDesktopKey = null; this._renderDesktop(); }
     });
 
     desktop.addEventListener('contextmenu', (e) => {
-      if (e.target.closest('.os-window, .desk-icon, .widget-card')) return;
+      if (e.target.closest('.os-window, .desk-icon, .widget-card, #iphone-dynamic-island')) return;
       e.preventDefault();
       this.showContextMenu(e.clientX, e.clientY, [
+        { label: 'Mở Antigravity Studio', icon: 'sparkles', action: () => this.openApp('antigravity') },
+        { label: 'Mở Đọc Tệp Pro (PDF/PPTX/ZIP)', icon: 'bookOpen', action: () => this.openApp('filereader') },
+        { label: 'Cài đặt EXE & x86/DOS', icon: 'package', action: () => this.openApp('exerunner') },
+        { label: 'Lưu phiên ngay (IndexedDB)', icon: 'save', action: () => this.saveWorkspaceNow(true) },
+        { divider: true },
         {
           label: 'Thư mục mới', icon: 'folder',
           action: async () => {
@@ -1729,13 +1904,13 @@ class NovaOS {
           }
         },
         { label: 'Sắp xếp gọn biểu tượng', icon: 'grid', action: () => this.tidyDesktopIcons() },
-        { label: 'Chụp màn hình (bay vào Ô Home)', icon: 'screenshot', action: () => this.smooth.captureDesktopScreenshot() },
+        { label: 'Chụp màn hình (bay vào Dynamic Island)', icon: 'screenshot', action: () => this.smooth.captureDesktopScreenshot() },
         { label: 'Chọn màu màn hình', icon: 'eyedropper', action: () => this.smooth.openColorPicker() },
         { divider: true },
         { label: 'Bảng Home Smooth Pro', icon: 'home', action: () => this.smooth.togglePanel('smooth-home-panel') },
         { label: 'Bảng Hạn mức AI', icon: 'bot', action: () => this.smooth.togglePanel('smooth-ai-panel') },
         { label: 'Lịch sử Clipboard (Alt+V)', icon: 'clipboard', action: () => this.smooth.openClipboardModal() },
-        { label: 'Cài đặt Giao diện & Đảo kính...', icon: 'sliders', action: () => this.openApp('settings') },
+        { label: 'Cài đặt Giao diện & Lưu trữ...', icon: 'sliders', action: () => this.openApp('settings') },
         { divider: true },
         { label: this.settings.showWidgets === false ? 'Hiện Widgets màn hình' : 'Ẩn Widgets màn hình', icon: 'widget', action: () => this.updateSettings({ showWidgets: this.settings.showWidgets === false }) },
         { label: 'Mở Terminal tại Desktop', icon: 'terminal', action: () => this.openApp('terminal', { cwd: '/Desktop' }) },
@@ -1744,13 +1919,17 @@ class NovaOS {
     });
 
     document.addEventListener('click', (e) => {
-      if (!e.target.closest('.flyout, #taskbar, #smooth-bar, #macos-menubar, #context-menu, .spotlight-box, .sp-clip-box, .sp-cp-box, .about-mac-card, #virtual-trackpad, #pc-bar')) this.closeFlyouts();
+      if (!e.target.closest('.flyout, #taskbar, #smooth-bar, #macos-menubar, #context-menu, .spotlight-box, .sp-clip-box, .sp-cp-box, .about-mac-card, #virtual-trackpad, #pc-bar, #iphone-dynamic-island')) {
+        this.closeFlyouts();
+        this.dynamicIsland?.collapse();
+      }
     });
 
     document.addEventListener('keydown', (e) => {
       if (this.smooth?.handleClipboardKeydown(e)) return;
       const k = e.key.toLowerCase();
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && k === 'k') { e.preventDefault(); this.openSkillLauncher(); }
+      if (e.altKey && e.code === 'Space') { e.preventDefault(); this.dynamicIsland?.toggleExpand(); }
+      else if ((e.ctrlKey || e.metaKey) && e.shiftKey && k === 'k') { e.preventDefault(); this.openSkillLauncher(); }
       else if ((e.ctrlKey || e.metaKey) && e.shiftKey && k === 'v') { e.preventDefault(); this.smooth.openClipboardModal(); }
       else if (e.altKey && k === 'v') { e.preventDefault(); this.smooth.openClipboardModal(); }
       else if (e.altKey && k === 's') { e.preventDefault(); this.openSkillLauncher(); }
@@ -1762,6 +1941,7 @@ class NovaOS {
       else if (e.altKey && e.key === 'Tab') { e.preventDefault(); this.openTaskView(); }
       else if (e.key === 'Escape') {
         this.closeFlyouts();
+        this.dynamicIsland?.collapse();
         document.getElementById('launchpad').classList.add('hidden');
         document.getElementById('task-view').classList.add('hidden');
       }

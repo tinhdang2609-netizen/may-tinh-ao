@@ -536,9 +536,39 @@ export class ShellSession {
           };
         }
 
+        case 'save': {
+          await this.os?.saveWorkspaceNow?.(true);
+          return { output: 'Đã lưu toàn bộ ổ đĩa IndexedDB và phiên làm việc hiện tại.' };
+        }
+
+        case 'island': {
+          this.os?.dynamicIsland?.toggleExpand?.();
+          return { output: 'Đã bật/tắt Dynamic Island.' };
+        }
+
+        case 'read': {
+          if (!args[0]) { this.os?.openApp?.('filereader'); return { output: 'Đã mở Đọc Tệp Pro.' }; }
+          const p = this._resolve(args[0]);
+          this.os?.openApp?.('filereader', { path: p });
+          return { output: `Đang mở ${p} bằng Đọc Tệp Pro.` };
+        }
+
+        case 'exe': {
+          const p = args[0] ? this._resolve(args[0]) : undefined;
+          this.os?.openApp?.('exerunner', p ? { path: p } : {});
+          return { output: p ? `Đang mở ${p} trong Cài đặt EXE & x86.` : 'Đã mở Cài đặt EXE & x86/DOS.' };
+        }
+
+        case 'agy':
+        case 'antigravity': {
+          const prompt = args.join(' ').trim();
+          this.os?.openApp?.('antigravity', prompt ? { prompt } : {});
+          return { output: 'Đã mở Antigravity Agent Studio.' };
+        }
+
         case 'apps': {
           return {
-            output: 'Các ứng dụng (gõ openapp <mã>):\n  explorer, browser, word, sheet, keynote, editor, terminal, linuxvm, skillhub, appstore, music, paint, camera, viewer, notes, calendar, weather, calculator, tools, arcade, taskmgr, settings'
+            output: 'Các ứng dụng (gõ openapp <mã>):\n  antigravity, explorer, filereader, exerunner, browser, word, sheet, keynote, editor, terminal, linuxvm, skillhub, appstore, music, paint, camera, viewer, notes, calendar, weather, calculator, tools, arcade, taskmgr, settings'
           };
         }
 
@@ -558,11 +588,11 @@ export class ShellSession {
             output: [
               '       .:/:-.          ' + `${cfg.username || 'Người dùng'}@${cfg.hostname || 'macbook-nova'}`,
               '     .:++++++/         ' + '------------------------------',
-              '   ./+++++++++/.       ' + 'OS       : macOS Nova 4.0 Smooth Pro',
-              '  .+++++++++++++.      ' + 'Chip     : Nova Silicon M4 + x86 v86 VM',
+              '   ./+++++++++/.       ' + 'OS       : macOS Nova 5.0 Smooth Pro × Dynamic Island',
+              '  .+++++++++++++.      ' + 'Chip     : Nova Silicon M4 + DOSBox + v86 x86 VM',
               '  .++++++++++++/       ' + `Màn hình : ${sz.w}x${sz.h} Retina (${cfg.layout || 'smoothpro'})`,
-              '   ./+++++++++/        ' + `Runtime  : Python 3.12 (WASM) + Node/JS`,
-              '     .:/++/:.          ' + `Tiến trình: ${procs} cửa sổ • SSD: ${formatBytes(st.totalBytes)}`
+              '   ./+++++++++/        ' + `Runtime  : Antigravity + Python 3.12 + DOSBox + JS`,
+              '     .:/++/:.          ' + `Tiến trình: ${procs} cửa sổ • SSD: ${formatBytes(st.totalBytes)} (${st.backend || 'IndexedDB'})`
             ].join('\n')
           };
         }

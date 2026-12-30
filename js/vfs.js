@@ -1,7 +1,27 @@
-// Persistent Virtual File System (VFS) for NovaOS
+// Persistent Virtual File System (VFS) for macOS Nova — Dual Engine: IndexedDB (256 MB) + localStorage fallback
 
 const VFS_STORAGE_KEY = 'novaos_vfs_v1';
-const PROTECTED_ROOTS = new Set(['/', '/Desktop', '/Documents', '/Downloads', '/Pictures', '/Music', '/Projects', '/Trash']);
+const VFS_IDB_NAME = 'novaos_vfs_idb_v2';
+const VFS_IDB_STORE = 'kv';
+const VFS_IDB_KEY = 'vfs_root';
+const PROTECTED_ROOTS = new Set(['/', '/Desktop', '/Documents', '/Downloads', '/Pictures', '/Music', '/Projects', '/Applications', '/Trash']);
+
+function openVfsIdb() {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(VFS_IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(VFS_IDB_STORE)) db.createObjectStore(VFS_IDB_STORE);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
 
 const SAMPLE_SVG_DATA = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540">
@@ -74,26 +94,26 @@ export function createDefaultTree() {
   const defaultNotes = JSON.stringify([
     {
       id: 'note-1',
-      title: 'Mẹo dùng NovaOS 2.5 nhanh',
-      body: '- Nhấn Ctrl+K (hoặc nút Tìm kiếm) để mở Spotlight: tìm ứng dụng, tệp hoặc gõ "= 125000 * 12" để tính ngay.\n- Đổi qua lại giữa giao diện Windows 11 và macOS Dock trong Cài đặt hoặc Cài đặt nhanh.\n- Rê chuột vào nút Phóng to cửa sổ để chọn chia đôi / chia tư màn hình (Snap Layout).\n- Kéo thả tệp từ máy thật vào Quản lý tệp hoặc màn hình chính để tải lên tức thì.',
+      title: 'Mẹo dùng macOS Nova 5.0 nhanh',
+      body: '- Chạm Dynamic Island ở đỉnh màn hình (giống PixelPerch & iPhone Pro) để chỉnh nhạc, thả tệp vào Khay Tệp, xem phần cứng, lịch & bấm Lưu phiên ngay.\n- Mở Đọc Tệp Pro để đọc trực tiếp PDF, PPTX, DOCX, XLSX, ZIP, Video và ảnh (hoặc bấm phím Space trên tệp trong Finder để Xem nhanh!).\n- Keynote, Pages, Numbers hỗ trợ nhập & xuất tệp .pptx, .docx, .xlsx thật.\n- Code Studio Pro có cây thư mục, nhiều tab, tô màu cú pháp, chạy JS/Python 3.12 và xem trước dự án Web.\n- Mọi tệp (tới 256 MB trên IndexedDB), cửa sổ đang mở và ứng dụng đã cài tự động lưu để lần sau dùng tiếp!',
       pinned: true,
       todos: [
-        { text: 'Mở Nova Word soạn thử tài liệu & xuất bản in PDF', done: false },
-        { text: 'Mở Nova Sheet thử bảng tính có sẵn công thức =SUM()', done: false },
-        { text: 'Bật Trình phát Nhạc hoặc chơi Dò Mìn / 2048 trong Kho Trò chơi', done: false }
+        { text: 'Mở Đọc Tệp Pro hoặc bấm Space trên tệp trong Finder để xem nhanh', done: false },
+        { text: 'Thử Keynote xuất tệp .pptx thật mở trên PowerPoint', done: false },
+        { text: 'Mở Code Studio Pro chạy dự án /Projects/web_demo/index.html', done: false }
       ],
       updatedAt: Date.now()
     }
   ], null, 2);
 
-  const sampleDocHtml = `<h1>Kế hoạch làm việc — NovaOS</h1>
-<p>Chào mừng bạn đến với <b>Nova Word</b> — trình soạn thảo văn bản giàu định dạng ngay trên máy tính ảo.</p>
+  const sampleDocHtml = `<h1>Kế hoạch làm việc — macOS Nova</h1>
+<p>Chào mừng bạn đến với <b>Pages (Nova Word)</b> — trình soạn thảo văn bản hỗ trợ mở &amp; xuất <b>.docx thật</b> ngay trên máy tính ảo.</p>
 <h2>1. Tính năng văn phòng đầy đủ</h2>
 <ul>
   <li>Định dạng <b>in đậm</b>, <i>in nghiêng</i>, <u>gạch chân</u>, màu chữ, căn lề và tiêu đề.</li>
-  <li>Chèn bảng biểu, danh sách và <b>In / Xuất PDF</b> trực tiếp từ thanh công cụ.</li>
+  <li>Chèn bảng biểu, danh sách, <b>Nhập / Xuất .DOCX thật</b> và In / Xuất PDF trực tiếp.</li>
 </ul>
-<blockquote>Mẹo: Mọi tệp <code>.ndoc</code> đều lưu bền vững trong thư mục <code>/Documents</code> của bạn.</blockquote>`;
+<blockquote>Mẹo: Mọi tệp được tự động lưu bền vững trong IndexedDB để lần sau mở lại dùng tiếp.</blockquote>`;
 
   const sampleSheetCsv = [
     'Hạng mục,Số lượng,Đơn giá,Thành tiền',
@@ -108,7 +128,7 @@ export function createDefaultTree() {
 
   const todayKey = new Date().toISOString().slice(0, 10);
   const sampleEvents = JSON.stringify([
-    { id: 'ev-1', date: todayKey, time: '09:00', title: 'Khám phá máy tính ảo NovaOS', category: 'work' },
+    { id: 'ev-1', date: todayKey, time: '09:00', title: 'Khám phá Dynamic Island & Đọc Tệp Pro', category: 'work' },
     { id: 'ev-2', date: todayKey, time: '18:00', title: 'Tập luyện & nghỉ ngơi', category: 'personal' }
   ], null, 2);
 
@@ -116,13 +136,14 @@ export function createDefaultTree() {
     Desktop: makeDir('Desktop', {
       'Huong_dan.txt': makeFile(
         'Huong_dan.txt',
-        `CHÀO MỪNG ĐẾN VỚI NOVAOS 2.5 — MÁY TÍNH ẢO TOÀN DIỆN\n` +
-        `===================================================\n\n` +
-        `Bộ 18 ứng dụng như máy tính thật:\n` +
-        `• Văn phòng : Nova Word (.ndoc), Nova Sheet (.csv có công thức Excel), Ghi chú, Lịch.\n` +
-        `• Lập trình : Code Studio (chạy JS hộp cát, xem trước HTML/MD), Terminal (hỗ trợ |, >, ps, kill, matrix).\n` +
-        `• Đa phương tiện : Paint Studio, Trình phát Nhạc + Visualizer, Camera & Ghi âm, Xem ảnh.\n` +
-        `• Tiện ích & Giải trí : Trình duyệt đa tab, Thời tiết thật + Bấm giờ, Máy tính khoa học, Bộ tiện ích PC, Kho trò chơi (Dò Mìn, Rắn, 2048, Cờ Caro), Quản lý tác vụ.\n`
+        `CHÀO MỪNG ĐẾN VỚI MACOS NOVA 5.0 — PIXELPERCH DYNAMIC ISLAND & PRO SUITE\n` +
+        `========================================================================\n\n` +
+        `• Dynamic Island (PixelPerch × iPhone Pro): Nổi giữa đỉnh màn hình — Nhạc, Khay Kéo-Thả Tệp, Phần cứng, Lịch, Chụp màn hình & Lưu phiên 1 chạm.\n` +
+        `• Đọc Tệp Pro: Đọc trực tiếp PDF, PPTX, DOCX, XLSX, ZIP (giải nén), Markdown, JSON, Video/Audio và Hex (hỗ trợ bấm Space trong Finder xem nhanh!).\n` +
+        `• Văn phòng 2 chiều thật: Keynote (.pptx), Pages (.docx), Numbers (.xlsx / .csv).\n` +
+        `• Code Studio Pro: Cây thư mục dự án, đa tab kiểu VS Code, tô màu cú pháp, tìm & thay thế, chạy JS/Python 3.12, Live Preview Web nối file CSS/JS, xuất .ZIP.\n` +
+        `• Cài đặt EXE & x86/DOS: Phân tích PE/MZ thật, chạy .EXE/.COM DOS 16-bit bằng DOSBox WASM, đóng gói đĩa mềm FAT12 cho v86 VM, cài ứng dụng vào /Applications.\n` +
+        `• Lưu tự động 256 MB (IndexedDB): Tải tệp tới 50 MB, tự lưu & khôi phục nguyên trạng cửa sổ + tệp đang làm dở cho lần sau.\n`
       )
     }),
     Documents: makeDir('Documents', {
@@ -130,7 +151,7 @@ export function createDefaultTree() {
       'Chi_tieu_thang.csv': makeFile('Chi_tieu_thang.csv', sampleSheetCsv, 'text/csv'),
       'Chao_mung.md': makeFile(
         'Chao_mung.md',
-        `# Xin chào từ NovaOS 2.5\n\nĐây là tài liệu Markdown mẫu trong thư mục \`/Documents\`.\n\n## Điểm nâng cấp mới\n- **2 chế độ giao diện PC thật**: Chuyển 1 chạm giữa **Windows 11** và **macOS Dock + Thanh Menu**.\n- **18 ứng dụng hoạt động thật**: Văn phòng (Word, Sheet), Giải trí (Nhạc, 4 Game kinh điển), Camera/Ghi âm, Thời tiết trực tiếp và Bộ tiện ích PC.\n- **Desktop Widgets trực tiếp**: Đồng hồ, Thời tiết, Hiệu năng hệ thống và Ghi chú nhanh.\n`,
+        `# Xin chào từ macOS Nova 5.0\n\nĐây là tài liệu Markdown mẫu trong thư mục \`/Documents\`.\n\n## Điểm nâng cấp nổi bật\n- **Dynamic Island kiểu iPhone & PixelPerch**: 5 tab trượt mượt (Nhạc, Khay thả tệp, Phần cứng, Lịch, Điều khiển).\n- **Đọc tệp đa định dạng**: Mở PDF, PPTX, DOCX, XLSX, ZIP trực tiếp trên cả điện thoại Android lẫn máy tính.\n- **Lưu bền vững 256 MB (IndexedDB)**: Tắt trình duyệt mở lại vẫn còn nguyên tệp, cửa sổ và các tab đang làm dở.\n`,
         'text/markdown'
       ),
       'notes.json': makeFile('notes.json', defaultNotes, 'application/json'),
@@ -141,14 +162,31 @@ export function createDefaultTree() {
       'hoang_hon_novaos.svg': makeFile('hoang_hon_novaos.svg', SAMPLE_SVG_DATA, 'image/svg+xml')
     }),
     Music: makeDir('Music', {
-      'Huong_dan_nhac.txt': makeFile('Huong_dan_nhac.txt', 'Bạn có thể tải tệp .mp3/.wav từ thiết bị thật vào thư mục /Music này hoặc mở Trình phát Nhạc để nghe 4 bản nhạc tổng hợp có sẵn.')
+      'Huong_dan_nhac.txt': makeFile('Huong_dan_nhac.txt', 'Bạn có thể tải tệp .mp3/.wav từ thiết bị thật vào thư mục /Music này hoặc mở Trình phát Nhạc / Dynamic Island để nghe ngay.')
     }),
     Projects: makeDir('Projects', {
+      web_demo: makeDir('web_demo', {
+        'index.html': makeFile(
+          'index.html',
+          `<!DOCTYPE html>\n<html lang="vi">\n<head>\n  <meta charset="UTF-8">\n  <title>Demo Dự án Web — Code Studio Pro</title>\n  <link rel="stylesheet" href="style.css">\n</head>\n<body>\n  <main class="card">\n    <span class="badge">Code Studio Pro</span>\n    <h1>Xin chào từ Dự án Web!</h1>\n    <p>Tệp <code>style.css</code> và <code>app.js</code> trong cùng thư mục được tự động nạp khi Xem trước.</p>\n    <button id="btn-count">Bấm thử: 0 lần</button>\n  </main>\n  <script src="app.js"></script>\n</body>\n</html>`,
+          'text/html'
+        ),
+        'style.css': makeFile(
+          'style.css',
+          `body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: system-ui, sans-serif; background: radial-gradient(circle at top, #1e1b4b, #090d16); color: #f8fafc; }\n.card { background: rgba(30, 41, 59, 0.78); border: 1px solid rgba(148, 163, 184, 0.25); padding: 28px 32px; border-radius: 18px; text-align: center; max-width: 380px; box-shadow: 0 20px 50px rgba(0,0,0,0.45); }\n.badge { display: inline-block; padding: 4px 10px; border-radius: 99px; background: rgba(139,92,246,0.22); color: #c4b5fd; font-size: 12px; font-weight: 600; margin-bottom: 10px; }\nh1 { margin: 0 0 10px; font-size: 22px; }\np { color: #cbd5e1; line-height: 1.6; }\nbutton { margin-top: 12px; background: linear-gradient(135deg, #8b5cf6, #38bdf8); color: #fff; border: 0; padding: 10px 20px; border-radius: 10px; font-weight: 700; cursor: pointer; }`,
+          'text/css'
+        ),
+        'app.js': makeFile(
+          'app.js',
+          `let clicks = 0;\nconst btn = document.getElementById('btn-count');\nif (btn) {\n  btn.addEventListener('click', () => {\n    clicks++;\n    btn.textContent = 'Đã bấm: ' + clicks + ' lần!';\n  });\n}\n`,
+          'application/javascript'
+        )
+      }),
       'hello.py': makeFile(
         'hello.py',
-        `# Bấm "Chạy mã" trong Code Studio hoặc gõ "python /Projects/hello.py" ở Terminal!\n` +
+        `# Bấm "Chạy mã" trong Code Studio Pro hoặc gõ "python /Projects/hello.py" ở Terminal!\n` +
         `import math, sys\n\n` +
-        `print("Xin chào từ Python thật trên macOS Nova!")\n` +
+        `print("Xin chào từ Python 3.12 WebAssembly trên macOS Nova!")\n` +
         `print("Phiên bản:", sys.version.split()[0])\n` +
         `nums = [x**2 for x in range(1, 8)]\n` +
         `print("Bình phương 1..7:", nums)\n` +
@@ -158,7 +196,7 @@ export function createDefaultTree() {
       'hello.js': makeFile(
         'hello.js',
         `// Bấm nút "Chạy mã" ở thanh công cụ phía trên để thực thi trong Sandbox!\n` +
-        `const ten = "macOS Nova";\n` +
+        `const ten = "macOS Nova 5.0";\n` +
         `const ngay = new Date().toLocaleDateString("vi-VN");\n` +
         `console.log("Xin chào từ " + ten + " ngày " + ngay);\n\n` +
         `const so = [2, 4, 6, 8, 10];\n` +
@@ -173,6 +211,7 @@ export function createDefaultTree() {
         'text/html'
       )
     }),
+    Applications: makeDir('Applications', {}),
     Trash: makeDir('Trash', {})
   });
 }
@@ -181,10 +220,36 @@ function deepClone(obj) {
   return JSON.parse(JSON.stringify(obj));
 }
 
+function ensureRequiredRoots(tree) {
+  const defaults = createDefaultTree();
+  for (const key of Object.keys(defaults.children)) {
+    if (!tree.children[key]) tree.children[key] = defaults.children[key];
+  }
+  const docs = tree.children.Documents?.children;
+  const defDocs = defaults.children.Documents.children;
+  if (docs) {
+    for (const fname of ['Bao_cao_mau.ndoc', 'Chi_tieu_thang.csv', 'events.json']) {
+      if (!docs[fname]) docs[fname] = defDocs[fname];
+    }
+  }
+  const projs = tree.children.Projects?.children;
+  const defProjs = defaults.children.Projects.children;
+  if (projs) {
+    if (!projs['hello.py']) projs['hello.py'] = defProjs['hello.py'];
+    if (!projs['web_demo']) projs['web_demo'] = defProjs['web_demo'];
+  }
+  return tree;
+}
+
 export class VirtualFS {
   constructor(storage = null) {
     this.storage = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
     this.listeners = new Set();
+    this.idb = null;
+    this.idbReady = false;
+    this.lastSavedAt = Date.now();
+    this._saveTimer = null;
+    this._pendingWrite = Promise.resolve();
     this.root = this._load();
   }
 
@@ -195,21 +260,7 @@ export class VirtualFS {
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && parsed.type === 'dir' && parsed.children) {
-            const defaults = createDefaultTree();
-            for (const key of Object.keys(defaults.children)) {
-              if (!parsed.children[key]) parsed.children[key] = defaults.children[key];
-            }
-            const docs = parsed.children.Documents?.children;
-            const defDocs = defaults.children.Documents.children;
-            if (docs) {
-              for (const fname of ['Bao_cao_mau.ndoc', 'Chi_tieu_thang.csv', 'events.json']) {
-                if (!docs[fname]) docs[fname] = defDocs[fname];
-              }
-            }
-            const projs = parsed.children.Projects?.children;
-            const defProjs = defaults.children.Projects.children;
-            if (projs && !projs['hello.py']) projs['hello.py'] = defProjs['hello.py'];
-            return parsed;
+            return ensureRequiredRoots(parsed);
           }
         }
       } catch {
@@ -219,12 +270,75 @@ export class VirtualFS {
     return createDefaultTree();
   }
 
+  // Hydrate persistent IndexedDB tree on browser startup (supports up to 256MB of files & binary blobs)
+  async hydrateFromIDB() {
+    if (this.storage && typeof localStorage !== 'undefined' && this.storage !== localStorage) {
+      return false; // Custom memory storage (unit tests)
+    }
+    this.idb = await openVfsIdb();
+    if (!this.idb) return false;
+    this.idbReady = true;
+    const saved = await new Promise((resolve) => {
+      try {
+        const tx = this.idb.transaction(VFS_IDB_STORE, 'readonly');
+        const req = tx.objectStore(VFS_IDB_STORE).get(VFS_IDB_KEY);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      } catch { resolve(null); }
+    });
+    if (saved && saved.type === 'dir' && saved.children) {
+      this.root = ensureRequiredRoots(saved);
+      this.lastSavedAt = Date.now();
+      this._emit();
+      return true;
+    }
+    await this._writeIdbNow();
+    return false;
+  }
+
+  async _writeIdbNow() {
+    if (!this.idb) return;
+    const snapshot = this.root;
+    this._pendingWrite = this._pendingWrite.then(() => new Promise((resolve) => {
+      try {
+        const tx = this.idb.transaction(VFS_IDB_STORE, 'readwrite');
+        tx.objectStore(VFS_IDB_STORE).put(snapshot, VFS_IDB_KEY);
+        tx.oncomplete = () => { this.lastSavedAt = Date.now(); resolve(); };
+        tx.onerror = () => resolve();
+      } catch { resolve(); }
+    }));
+    return this._pendingWrite;
+  }
+
+  async saveNow() {
+    if (this._saveTimer) { clearTimeout(this._saveTimer); this._saveTimer = null; }
+    await this._writeIdbNow();
+    this.lastSavedAt = Date.now();
+    this._emit();
+    return this.lastSavedAt;
+  }
+
+  getStorageBackend() {
+    return this.idbReady ? 'IndexedDB (256 MB bền vững)' : 'localStorage (4.5 MB)';
+  }
+
   _persist() {
+    this.lastSavedAt = Date.now();
+    if (this.idb) {
+      if (this._saveTimer) clearTimeout(this._saveTimer);
+      this._saveTimer = setTimeout(() => { this._saveTimer = null; this._writeIdbNow(); }, 180);
+    }
     if (this.storage) {
       try {
-        this.storage.setItem(VFS_STORAGE_KEY, JSON.stringify(this.root));
-      } catch (err) {
-        throw new Error('Bộ nhớ trình duyệt đã đầy — hãy xóa bớt ảnh hoặc dọn Thùng rác.');
+        const json = JSON.stringify(this.root);
+        // Only mirror to localStorage when safely under ~3.4MB (larger binary blobs live in IndexedDB)
+        if (!this.idb || json.length < 3_400_000) {
+          this.storage.setItem(VFS_STORAGE_KEY, json);
+        }
+      } catch {
+        if (!this.idb) {
+          throw new Error('Bộ nhớ trình duyệt đã đầy — hãy xóa bớt tệp lớn hoặc dọn Thùng rác.');
+        }
       }
     }
     this._emit();
@@ -548,12 +662,20 @@ export class VirtualFS {
       }
     };
     walk(this.root);
-    const serializedBytes = JSON.stringify(this.root).length;
-    return { files, dirs, contentBytes: bytes, totalBytes: serializedBytes, quotaBytes: 4.5 * 1024 * 1024 };
+    const quotaBytes = this.idbReady ? 256 * 1024 * 1024 : 4.5 * 1024 * 1024;
+    return {
+      files,
+      dirs,
+      contentBytes: bytes,
+      totalBytes: bytes + dirs * 96,
+      quotaBytes,
+      backend: this.getStorageBackend(),
+      lastSavedAt: this.lastSavedAt
+    };
   }
 
   exportJSON() {
-    return JSON.stringify({ version: 1, exportedAt: Date.now(), root: this.root }, null, 2);
+    return JSON.stringify({ version: 2, exportedAt: Date.now(), root: this.root }, null, 2);
   }
 
   importJSON(rawJson) {
@@ -562,11 +684,7 @@ export class VirtualFS {
     if (!tree || tree.type !== 'dir' || !tree.children) {
       throw new Error('Tệp sao lưu NovaOS không hợp lệ');
     }
-    const defaults = createDefaultTree();
-    for (const key of Object.keys(defaults.children)) {
-      if (!tree.children[key]) tree.children[key] = defaults.children[key];
-    }
-    this.root = tree;
+    this.root = ensureRequiredRoots(tree);
     this._persist();
   }
 

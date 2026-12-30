@@ -1199,15 +1199,23 @@ export function openSettings(os, opts = {}) {
     } else if (activeTab === 'storage') {
       const st = os.vfs.getUsageStats();
       const pct = Math.min(100, Math.round((st.totalBytes / st.quotaBytes) * 100));
+      const restoreCb = h('input', {
+        type: 'checkbox', checked: cfg.restoreSession !== false,
+        onChange: () => os.updateSettings({ restoreSession: restoreCb.checked })
+      });
+      const diCb = h('input', {
+        type: 'checkbox', checked: cfg.showDynamicIsland !== false,
+        onChange: () => os.updateSettings({ showDynamicIsland: diCb.checked })
+      });
       const importInput = h('input', {
-        type: 'file', accept: '.json,application/json', class: 'hidden',
+        type: 'file', accept: '.json,.novabak,application/json', class: 'hidden',
         onChange: async () => {
           const f = importInput.files?.[0];
           if (!f) return;
           try {
             const text = await f.text();
-            os.vfs.importJSON(text);
-            os.toast('Đã khôi phục toàn bộ dữ liệu từ bản sao lưu!');
+            await os.importFullBackup(text);
+            os.toast('Đã khôi phục toàn bộ máy tính ảo (tệp + cài đặt + ứng dụng + phiên)!');
             renderBody();
           } catch (err) { os.toast(err.message, 'error'); }
           importInput.value = '';
@@ -1215,7 +1223,7 @@ export function openSettings(os, opts = {}) {
       });
 
       contentEl.append(
-        h('h3', { class: 'settings-heading' }, 'Dung lượng lưu trữ cục bộ'),
+        h('h3', { class: 'settings-heading' }, `Ổ đĩa bền vững — ${st.backend || 'IndexedDB'}`),
         h('div', { class: 'storage-card' },
           h('div', { class: 'storage-top' },
             h('strong', null, `${formatBytes(st.totalBytes)} / ${formatBytes(st.quotaBytes)} (${pct}%)`),
@@ -1223,21 +1231,27 @@ export function openSettings(os, opts = {}) {
           ),
           h('div', { class: 'progress-track' }, h('div', { class: 'progress-fill', style: { width: `${pct}%` } }))
         ),
-        h('h3', { class: 'settings-heading' }, 'Sao lưu & Khôi phục máy tính ảo'),
-        h('div', { class: 'settings-row' },
+        h('h3', { class: 'settings-heading' }, 'Lưu phiên & Khôi phục cho lần sau'),
+        h('label', { class: 'settings-toggle' }, restoreCb, h('span', null, 'Tự động lưu & mở lại nguyên trạng cửa sổ, tệp, tab Code Studio cho lần dùng sau')),
+        h('label', { class: 'settings-toggle' }, diCb, h('span', null, 'Hiển thị Dynamic Island kiểu iPhone Pro × PixelPerch ở đỉnh màn hình')),
+        h('div', { class: 'settings-row', style: { marginTop: '8px' } },
           h('button', {
             type: 'button', class: 'btn btn-primary',
+            onClick: async () => { await os.saveWorkspaceNow(true); renderBody(); }
+          }, iconEl('save', 15), 'Lưu phiên ngay'),
+          h('button', {
+            type: 'button', class: 'btn btn-ghost',
             onClick: () => {
-              const blob = new Blob([os.vfs.exportJSON()], { type: 'application/json' });
+              const blob = new Blob([os.exportFullBackup()], { type: 'application/json' });
               const a = document.createElement('a');
               a.href = URL.createObjectURL(blob);
-              a.download = `novaos-backup-${new Date().toISOString().slice(0, 10)}.json`;
+              a.download = `macos-nova-backup-${new Date().toISOString().slice(0, 10)}.novabak.json`;
               a.click();
               setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-              os.toast('Đã xuất tệp sao lưu NovaOS (.json)');
+              os.toast('Đã xuất bản sao lưu toàn bộ máy tính ảo (.novabak.json)');
             }
-          }, iconEl('download', 15), 'Xuất bản sao lưu'),
-          h('button', { type: 'button', class: 'btn btn-ghost', onClick: () => importInput.click() }, iconEl('upload', 15), 'Nhập bản sao lưu'),
+          }, iconEl('download', 15), 'Xuất sao lưu toàn máy'),
+          h('button', { type: 'button', class: 'btn btn-ghost', onClick: () => importInput.click() }, iconEl('upload', 15), 'Nhập sao lưu'),
           importInput
         ),
         h('h3', { class: 'settings-heading' }, 'Khôi phục gốc'),
