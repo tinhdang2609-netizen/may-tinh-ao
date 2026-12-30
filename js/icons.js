@@ -11,6 +11,41 @@ function svgUrl(svg) {
 
 export const WALLPAPERS = [
   {
+    id: 'win11bloom',
+    label: 'Windows 11 Bloom (Xanh Fluent)',
+    bg: svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <radialGradient id="w11Bg" cx="50%" cy="52%" r="70%">
+          <stop offset="0%" stop-color="#0d2b6b"/>
+          <stop offset="52%" stop-color="#071636"/>
+          <stop offset="100%" stop-color="#030816"/>
+        </radialGradient>
+        <linearGradient id="w11P1" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#60a5fa"/>
+          <stop offset="45%" stop-color="#2563eb"/>
+          <stop offset="100%" stop-color="#1e3a8a" stop-opacity="0.75"/>
+        </linearGradient>
+        <linearGradient id="w11P2" x1="100%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.96"/>
+          <stop offset="50%" stop-color="#0284c7" stop-opacity="0.88"/>
+          <stop offset="100%" stop-color="#172554" stop-opacity="0.6"/>
+        </linearGradient>
+        <linearGradient id="w11P3" x1="0%" y1="100%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#1d4ed8" stop-opacity="0.92"/>
+          <stop offset="55%" stop-color="#38bdf8" stop-opacity="0.82"/>
+          <stop offset="100%" stop-color="#bae6fd" stop-opacity="0.92"/>
+        </linearGradient>
+        <filter id="w11Soft" x="-15%" y="-15%" width="130%" height="130%"><feGaussianBlur stdDeviation="16"/></filter>
+      </defs>
+      <rect width="1920" height="1080" fill="url(#w11Bg)"/>
+      <ellipse cx="960" cy="540" rx="540" ry="340" fill="#1d4ed8" opacity="0.28" filter="url(#w11Soft)"/>
+      <path d="M510 660 C520 340 820 190 1120 270 C1380 340 1470 590 1260 760 C1040 930 500 880 510 660 Z" fill="url(#w11P1)" opacity="0.88"/>
+      <path d="M620 710 C670 390 1040 250 1350 400 C1520 485 1510 730 1230 830 C920 940 580 870 620 710 Z" fill="url(#w11P2)" opacity="0.92"/>
+      <path d="M740 620 C840 390 1160 350 1390 500 C1230 470 980 520 820 720 C755 685 725 655 740 620 Z" fill="url(#w11P3)" opacity="0.86"/>
+      <path d="M580 540 C740 430 960 440 1140 590 C970 560 780 610 650 720 C595 660 555 585 580 540 Z" fill="#93c5fd" opacity="0.34"/>
+    </svg>`)
+  },
+  {
     id: 'sequoia',
     label: 'macOS Sequoia (Hoàng hôn)',
     bg: svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
@@ -175,12 +210,12 @@ const APP_ICON_SVGS = {
   </svg>`,
 
   browser: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <rect x="4" y="4" width="40" height="40" rx="11" fill="#f8fafc"/>
-    <circle cx="24" cy="24" r="16.5" fill="#0ea5e9"/>
-    <circle cx="24" cy="24" r="14" stroke="#e0f2fe" stroke-width="1.2" stroke-dasharray="1.8 3.2"/>
-    <path d="M33.5 14.5 26.8 26.8 14.5 33.5 21.2 21.2 33.5 14.5Z" fill="#ffffff"/>
-    <path d="M33.5 14.5 26.8 26.8 21.2 21.2 33.5 14.5Z" fill="#ef4444"/>
-    <circle cx="24" cy="24" r="2.2" fill="#f8fafc"/>
+    <circle cx="24" cy="24" r="20" fill="#ffffff"/>
+    <path d="M24 4A20 20 0 0 1 41.32 14H24a10 10 0 0 0-8.66 5L8.68 7.5A19.95 19.95 0 0 1 24 4Z" fill="#ea4335"/>
+    <path d="M41.32 14A20 20 0 0 1 24 44l8.66-15a10 10 0 0 0-8.66-15h17.32Z" fill="#fbbc05"/>
+    <path d="M24 44A20 20 0 0 1 8.68 7.5L15.34 19A10 10 0 0 0 24 34c3.57 0 6.7-1.88 8.46-4.7L24 44Z" fill="#34a853"/>
+    <circle cx="24" cy="24" r="9.5" fill="#ffffff"/>
+    <circle cx="24" cy="24" r="7.4" fill="#1a73e8"/>
   </svg>`,
 
   terminal: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -503,6 +538,7 @@ const STROKE_PATHS = {
   package: '<path d="m16.5 9.4-9-5.19M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12"/>',
   archive: '<rect x="2" y="4" width="20" height="5" rx="1"/><path d="M4 9v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9M10 13h4"/>',
   eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  winMark: '<rect x="3" y="3" width="8.2" height="8.2" rx="1.2" fill="#38bdf8" stroke="none"/><rect x="12.8" y="3" width="8.2" height="8.2" rx="1.2" fill="#60a5fa" stroke="none"/><rect x="3" y="12.8" width="8.2" height="8.2" rx="1.2" fill="#2563eb" stroke="none"/><rect x="12.8" y="12.8" width="8.2" height="8.2" rx="1.2" fill="#0ea5e9" stroke="none"/>',
   replace: '<path d="M14 4c0-1.1.9-2 2-2h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V4Z"/><path d="M2 14c0-1.1.9-2 2-2h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4Z"/><path d="M10 6H6a2 2 0 0 0-2 2v2M14 18h4a2 2 0 0 0 2-2v-2"/>'
 };
 

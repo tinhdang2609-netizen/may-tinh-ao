@@ -1,7 +1,7 @@
 // Core OS Applications & 28-App Catalog: Finder (+ Spacebar Quick Look), Terminal, Code Studio Pro IDE, Safari
 
 import {
-  h, iconEl, formatBytes, formatDateTime,
+  h, iconEl, appIconEl, formatBytes, formatDateTime,
   getExt, isImageFile, renderMarkdownSafe, runSandboxedJS
 } from './utils.js';
 import { normalizePath, splitPath } from './vfs.js';
@@ -9,16 +9,16 @@ import { ShellSession } from './shell.js';
 import { runPythonWasm } from './apps-pro.js';
 import { isBinaryFileName, guessMime, createZip, highlightCodeHtml } from './file-codecs.js';
 import { openQuickLook } from './apps-essential.js';
-import { searchLiveWeb, fetchWikiArticle } from './web-search.js';
+import { searchLiveWeb, fetchWikiArticle } from './web-search.js?v=6.0';
 
 export const APP_CATALOG = [
-  { id: 'antigravity', name: 'Antigravity', icon: 'sparkles', category: 'Lập trình', pinned: true, desktop: true },
-  { id: 'explorer', name: 'Finder', icon: 'folder', category: 'Hệ thống', pinned: true, desktop: true },
+  { id: 'antigravity', name: 'Antigravity AI', icon: 'sparkles', category: 'Lập trình', pinned: true, desktop: true },
+  { id: 'browser', name: 'Chrome', icon: 'globe', category: 'Internet', pinned: true, desktop: true },
+  { id: 'explorer', name: 'File Explorer', icon: 'folder', category: 'Hệ thống', pinned: true, desktop: true },
   { id: 'filereader', name: 'Đọc Tệp Pro', icon: 'bookOpen', category: 'Văn phòng', pinned: true, desktop: true },
-  { id: 'browser', name: 'Safari', icon: 'globe', category: 'Internet', pinned: true, desktop: true },
-  { id: 'word', name: 'Pages (Word)', icon: 'doc', category: 'Văn phòng', pinned: true, desktop: false },
-  { id: 'sheet', name: 'Numbers (Excel)', icon: 'table', category: 'Văn phòng', pinned: true, desktop: false },
-  { id: 'keynote', name: 'Keynote (PPTX)', icon: 'slide', category: 'Văn phòng', pinned: true, desktop: true },
+  { id: 'word', name: 'Word (Pages)', icon: 'doc', category: 'Văn phòng', pinned: true, desktop: false },
+  { id: 'sheet', name: 'Excel (Numbers)', icon: 'table', category: 'Văn phòng', pinned: true, desktop: false },
+  { id: 'keynote', name: 'PowerPoint', icon: 'slide', category: 'Văn phòng', pinned: true, desktop: true },
   { id: 'editor', name: 'Code Studio Pro', icon: 'fileCode', category: 'Lập trình', pinned: true, desktop: true },
   { id: 'exerunner', name: 'Cài đặt EXE', icon: 'package', category: 'Hệ thống', pinned: true, desktop: true },
   { id: 'terminal', name: 'Terminal', icon: 'terminal', category: 'Lập trình', pinned: true, desktop: true },
@@ -1001,12 +1001,12 @@ export function openEditor(os, opts = {}) {
 }
 
 // ============================================================================
-// 4. NOVA BROWSER (MULTI-TAB + LIVE MULTI-ENGINE SEARCH + WIKI READER)
+// 4. GOOGLE CHROME (MULTI-TAB + LIVE WEB SEARCH + WIKI READER + AI HANDOFF)
 // ============================================================================
 export function openBrowser(os, opts = {}) {
   const bookmarks = [
-    { label: 'Trang chủ', url: 'nova://home' },
-    { label: 'Bing Web', url: 'https://www.bing.com/?setlang=vi' },
+    { label: 'Tab mới', url: 'nova://home' },
+    { label: 'Bing Tìm kiếm', url: 'https://www.bing.com/?setlang=vi' },
     { label: 'Wikipedia VI', url: 'nova://wiki/vi/Vi%E1%BB%87t%20Nam' },
     { label: 'Web nội bộ', url: 'file:///Projects/trang_mau.html' },
     { label: 'Sổ Tay TOPIK', url: 'https://tinhdang2609-netizen.github.io/so-tay-topik/' },
@@ -1020,29 +1020,29 @@ export function openBrowser(os, opts = {}) {
 
   const tabs = [];
   let activeTabId = null, tabSeq = 1, renderReqSeq = 0;
-  const tabsBar = h('div', { class: 'browser-tabs' });
+  const tabsBar = h('div', { class: 'browser-tabs chrome-tabs' });
   const urlInput = h('input', {
     type: 'text',
-    class: 'input browser-url',
-    placeholder: 'Tìm kiếm bất kỳ chủ đề nào hoặc nhập URL (https://...)...',
-    'aria-label': 'Thanh tìm kiếm và địa chỉ'
+    class: 'input browser-url chrome-omnibox',
+    placeholder: 'Tìm kiếm trên Google Chrome hoặc nhập địa chỉ web (URL)...',
+    'aria-label': 'Thanh tìm kiếm Chrome'
   });
   const noticeBar = h('div', { class: 'browser-notice hidden' });
   const viewport = h('div', { class: 'browser-viewport' });
 
   function normalizeUrl(raw) {
     const s = String(raw || '').trim();
-    if (!s || s === 'nova://home') return 'nova://home';
+    if (!s || s === 'nova://home' || s === 'chrome://newtab') return 'nova://home';
     if (s.startsWith('nova://') || s.startsWith('file://') || /^https?:\/\//i.test(s)) return s;
     if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/.*)?$/i.test(s)) return `https://${s}`;
-    return `nova://search?q=${encodeURIComponent(s)}`;
+    return `nova://search?q=${encodeURIComponent(s)}&tab=bing`;
   }
 
   function parseNovaUrl(url) {
     if (url.startsWith('nova://search')) {
       const idx = url.indexOf('?');
       const params = new URLSearchParams(idx >= 0 ? url.slice(idx + 1) : '');
-      return { kind: 'search', q: params.get('q') || '', tab: params.get('tab') || 'all' };
+      return { kind: 'search', q: params.get('q') || '', tab: params.get('tab') || 'bing' };
     }
     if (url.startsWith('nova://wiki/')) {
       const rest = url.slice('nova://wiki/'.length);
@@ -1056,7 +1056,7 @@ export function openBrowser(os, opts = {}) {
 
   const activeTab = () => tabs.find((t) => t.id === activeTabId) || tabs[0];
   function createTab(initialUrl = 'nova://home') {
-    const tab = { id: tabSeq++, title: 'Trang chủ', history: [normalizeUrl(initialUrl)], idx: 0 };
+    const tab = { id: tabSeq++, title: 'Tab mới', history: [normalizeUrl(initialUrl)], idx: 0 };
     tabs.push(tab); activeTabId = tab.id; renderAll();
   }
   function navigateTab(url, push = true) {
@@ -1068,35 +1068,42 @@ export function openBrowser(os, opts = {}) {
 
   function renderHomePage() {
     const htmlFiles = os.vfs.search('.html', '/').filter((f) => f.type === 'file');
-    const searchBox = h('input', { type: 'search', class: 'input', placeholder: 'Nhập từ khóa tìm kiếm (vd: Việt Nam, Python, React, tin công nghệ) hoặc URL...' });
-    const goSearch = (mode = 'all') => {
+    const searchBox = h('input', { type: 'search', class: 'input chrome-home-input', placeholder: 'Tìm bất cứ gì trên Web (vd: giá vàng hôm nay, Việt Nam, Python, tin tức)...' });
+    const goSearch = (mode = 'bing') => {
       const q = searchBox.value.trim();
       if (!q) return;
       if (mode === 'ai') { os.openApp('antigravity', { prompt: q }); return; }
-      if (mode === 'bing') { navigateTab(`nova://search?q=${encodeURIComponent(q)}&tab=bing`); return; }
+      if (mode === 'all') { navigateTab(`nova://search?q=${encodeURIComponent(q)}&tab=all`); return; }
       navigateTab(q);
     };
     const searchForm = h('form', {
       class: 'browser-home-search',
-      onSubmit: (e) => { e.preventDefault(); goSearch('all'); }
+      onSubmit: (e) => { e.preventDefault(); goSearch('bing'); }
     },
       searchBox,
-      h('button', { type: 'submit', class: 'btn btn-primary' }, iconEl('search', 14), 'Tìm kiếm')
+      h('button', { type: 'submit', class: 'btn btn-primary' }, iconEl('search', 14), 'Tìm Web')
     );
 
     const quickModes = h('div', { class: 'browser-quick-chips' },
-      h('button', { type: 'button', class: 'term-chip', onClick: () => goSearch('bing') }, 'Tìm Bing trực tiếp'),
-      h('button', { type: 'button', class: 'term-chip', onClick: () => goSearch('ai') }, 'Hỏi Antigravity AI'),
-      ...['Việt Nam', 'Python programming', 'TOPIK tiếng Hàn', 'JavaScript'].map((sample) =>
-        h('button', { type: 'button', class: 'term-chip', onClick: () => navigateTab(`nova://search?q=${encodeURIComponent(sample)}`) }, `Thử: ${sample}`)
+      h('button', { type: 'button', class: 'term-chip', onClick: () => goSearch('all') }, 'Tìm Wikipedia & Code'),
+      h('button', { type: 'button', class: 'term-chip', onClick: () => goSearch('ai') }, 'Hỏi AI (GPT/DeepSeek/Claude)'),
+      ...['Giá vàng hôm nay', 'Việt Nam', 'Học Python', 'Tin công nghệ'].map((sample) =>
+        h('button', { type: 'button', class: 'term-chip', onClick: () => navigateTab(`nova://search?q=${encodeURIComponent(sample)}&tab=bing`) }, sample)
       )
     );
 
     return h('div', { class: 'browser-home' },
       h('div', { class: 'browser-home-hero' },
-        h('div', { class: 'browser-home-logo' }, iconEl('globe', 32)),
-        h('h2', null, 'Nova Browser'),
-        h('p', null, 'Tìm kiếm trực tiếp (Tổng hợp Wikipedia VI/EN, Bing Web, GitHub, StackOverflow) & duyệt web nội bộ.')
+        h('div', { class: 'chrome-hero-badge' }, appIconEl('browser', 52)),
+        h('h2', { class: 'chrome-wordmark' },
+          h('span', { style: { color: '#4285f4' } }, 'C'),
+          h('span', { style: { color: '#ea4335' } }, 'h'),
+          h('span', { style: { color: '#fbbc05' } }, 'r'),
+          h('span', { style: { color: '#4285f4' } }, 'o'),
+          h('span', { style: { color: '#34a853' } }, 'm'),
+          h('span', { style: { color: '#ea4335' } }, 'e')
+        ),
+        h('p', null, 'Tìm kiếm trực tiếp toàn Web (Bing Web + Wikipedia + GitHub + StackOverflow) & kết nối Antigravity AI.')
       ),
       searchForm,
       quickModes,
@@ -1119,11 +1126,11 @@ export function openBrowser(os, opts = {}) {
     );
   }
 
-  function renderSearchPage(query, initialTab = 'all') {
+  function renderSearchPage(query, initialTab = 'bing') {
     const reqId = ++renderReqSeq;
     let subTab = initialTab;
-    const inlineIn = h('input', { type: 'search', class: 'input', value: query, placeholder: 'Tìm kiếm...' });
-    const resultsArea = h('div', { class: 'ns-results' }, h('div', { class: 'fr-loading' }, `Đang tìm kiếm trực tiếp "${query}" từ Wikipedia, GitHub, StackOverflow & Hacker News...`));
+    const inlineIn = h('input', { type: 'search', class: 'input', value: query, placeholder: 'Tìm kiếm trên Web...' });
+    const resultsArea = h('div', { class: 'ns-results' });
     const tabBtns = {};
 
     const wrap = h('div', { class: 'ns-page' },
@@ -1143,8 +1150,8 @@ export function openBrowser(os, opts = {}) {
       ),
       h('div', { class: 'ns-tabs' },
         ...[
-          ['all', 'Tổng hợp (Nhanh)'],
-          ['bing', 'Bing Web trực tiếp'],
+          ['bing', 'Toàn Web (Bing trực tiếp)'],
+          ['all', 'Wikipedia & Tri thức'],
           ['code', 'GitHub & StackOverflow']
         ].map(([id, label]) => {
           const b = h('button', {
@@ -1161,7 +1168,7 @@ export function openBrowser(os, opts = {}) {
         }),
         h('a', { class: 'term-chip', href: `https://www.google.com/search?q=${encodeURIComponent(query)}`, target: '_blank', rel: 'noopener noreferrer' }, 'Google ↗'),
         h('a', { class: 'term-chip', href: `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`, target: '_blank', rel: 'noopener noreferrer' }, 'YouTube ↗'),
-        h('a', { class: 'term-chip', href: `https://duckduckgo.com/?q=${encodeURIComponent(query)}`, target: '_blank', rel: 'noopener noreferrer' }, 'DuckDuckGo ↗')
+        h('a', { class: 'term-chip', href: `https://www.tiktok.com/search?q=${encodeURIComponent(query)}`, target: '_blank', rel: 'noopener noreferrer' }, 'TikTok ↗')
       ),
       resultsArea
     );
@@ -1375,7 +1382,7 @@ export function openBrowser(os, opts = {}) {
       noticeBar.classList.remove('hidden');
       noticeBar.append(
         h('span', null, 'Nếu trang ngoài chặn nhúng (như Google/YouTube), bấm:'),
-        h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => navigateTab(`nova://search?q=${encodeURIComponent(curUrl.replace(/^https?:\/\//, ''))}`) }, iconEl('search', 13), 'Tìm bằng Nova'),
+        h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => navigateTab(`nova://search?q=${encodeURIComponent(curUrl.replace(/^https?:\/\//, ''))}&tab=bing`) }, iconEl('search', 13), 'Tìm bằng Chrome'),
         h('a', { class: 'btn btn-primary btn-sm', href: curUrl, target: '_blank', rel: 'noopener noreferrer' }, iconEl('external', 13), 'Mở tab ngoài')
       );
       viewport.appendChild(h('iframe', {
@@ -1392,7 +1399,7 @@ export function openBrowser(os, opts = {}) {
     h('button', { type: 'button', class: 'icon-btn', title: 'Lùi lại', onClick: () => { const t = activeTab(); if (t && t.idx > 0) { t.idx--; renderAll(); } } }, iconEl('chevLeft', 16)),
     h('button', { type: 'button', class: 'icon-btn', title: 'Tiến tới', onClick: () => { const t = activeTab(); if (t && t.idx < t.history.length - 1) { t.idx++; renderAll(); } } }, iconEl('chevRight', 16)),
     h('button', { type: 'button', class: 'icon-btn', title: 'Tải lại', onClick: () => renderAll() }, iconEl('refresh', 15)),
-    h('button', { type: 'button', class: 'icon-btn', title: 'Trang chủ', onClick: () => navigateTab('nova://home') }, iconEl('home', 15)),
+    h('button', { type: 'button', class: 'icon-btn', title: 'Tab mới', onClick: () => navigateTab('nova://home') }, iconEl('home', 15)),
     urlInput,
     h('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: () => navigateTab(urlInput.value) }, iconEl('search', 14), 'Tìm')
   );
@@ -1402,7 +1409,7 @@ export function openBrowser(os, opts = {}) {
 
   return os.wm.open({
     appId: 'browser',
-    title: 'Nova Browser',
+    title: 'Google Chrome',
     icon: 'globe',
     width: 940,
     height: 620,

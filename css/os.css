@@ -2404,6 +2404,35 @@ button.sp-island { cursor: pointer; }
 .ns-wiki-hero-img { max-width: 340px; max-height: 220px; border-radius: 12px; object-fit: cover; border: 1px solid var(--border); }
 .ns-wiki-body { font-size: 14px; line-height: 1.72; }
 
+/* Authentic Windows 11 Pro Centered Start Menu, Fluent Acrylic Taskbar, Chrome & AI Hub */
+:root[data-layout="win11"] .taskbar {
+  background: rgba(18, 24, 38, 0.78);
+  backdrop-filter: blur(28px) saturate(185%);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+:root[data-theme="light"][data-layout="win11"] .taskbar {
+  background: rgba(243, 246, 252, 0.84);
+  border-top: 1px solid rgba(15, 23, 42, 0.12);
+}
+:root[data-layout="win11"] .start-menu {
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100% - 24px));
+  border-radius: 16px;
+}
+.chrome-hero-badge { display: inline-flex; margin-bottom: 6px; }
+.chrome-wordmark { margin: 0 0 6px; font-size: 32px; font-weight: 800; letter-spacing: -0.8px; }
+.chrome-omnibox { border-radius: 999px !important; padding-left: 14px !important; }
+.chrome-home-input { border-radius: 999px !important; padding-left: 16px !important; }
+.agy-model-sel { max-width: 260px; font-size: 12px; }
+.agy-ai-chips {
+  display: flex; gap: 6px; padding: 7px 12px; overflow-x: auto;
+  border-bottom: 1px solid var(--border); background: var(--surface-2); flex-shrink: 0;
+}
+.agy-ai-chips .term-chip.active {
+  background: var(--accent); color: #060b16; border-color: var(--accent); font-weight: 700;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

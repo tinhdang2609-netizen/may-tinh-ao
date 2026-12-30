@@ -358,7 +358,14 @@ assert.ok(smoothUiJs.includes('this._patchTelemetryInBar()'), 'SmoothUI must pat
 assert.ok(wmJs.includes('if (this.activePid === pid && !win.minimized) return;'), 'WM.focus must skip redundant emit');
 assert.ok(osCss.includes('.di-expanded-card.di-animate-in'), 'Dynamic Island CSS must animate only on explicit open class');
 assert.ok(osCss.includes('.win-controls { position: relative; z-index: 35;'), 'Window controls must sit above resize handles');
-assert.ok(coreJs.includes('nova://search?q='), 'Nova Browser must route searches to live nova://search');
+assert.ok(coreJs.includes('nova://search?q='), 'Chrome must route searches to live nova://search');
+assert.ok(coreJs.includes("title: 'Google Chrome'"), 'Browser must be Google Chrome');
+assert.ok(mainJs.includes("layout: 'win11'"), 'Default OS layout must be Windows 11');
+const { AI_MODEL_GROUPS } = await import('../js/apps-antigravity.js');
+const allAiIds = AI_MODEL_GROUPS.flatMap((g) => g.models.map((m) => m.model));
+for (const reqModel of ['gpt-4o-mini', 'deepseek-chat', 'deepseek-reasoner', 'claude-sonnet-4', 'gemini-2.5-flash', 'x-ai/grok-3-mini', 'meta-llama/llama-3.3-70b-instruct', 'qwen/qwen-2.5-72b-instruct', 'mistralai/mistral-large']) {
+  assert.ok(allAiIds.includes(reqModel), `Missing AI model in Antigravity AI Hub: ${reqModel}`);
+}
 
-console.log(`ALL VERIFICATION CHECKS PASSED: 29 apps, 40 skills, 19 agents, 6 live web apps, Dynamic Island (zero-flicker) + Live Browser Search + Antigravity Keyless Cloud AI & Fallback + File Codecs + IndexedDB, ${refs.length} DOM refs, ${usedStroke.length} icon calls.`);
+console.log(`ALL VERIFICATION CHECKS PASSED: Windows 11 Pro default + Google Chrome + ${allAiIds.length} AI models (ChatGPT/DeepSeek/Claude/Gemini/Grok/Llama/Qwen/Mistral) + 29 apps + 40 skills + Dynamic Island + IndexedDB, ${refs.length} DOM refs, ${usedStroke.length} icon calls.`);
 

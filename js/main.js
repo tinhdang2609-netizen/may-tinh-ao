@@ -1,34 +1,34 @@
-// macOS Nova 5.0 Smooth Pro × PixelPerch Dynamic Island Kernel — IndexedDB 256MB Persistence,
-// Workspace Session Auto-Restore, Universal File Reader, Code Studio Pro, Antigravity Studio,
-// EXE/DOSBox x86 Installer, 29 Apps & 40 Skills
+// Windows 11 Pro × All-in-One AI Hub × Dynamic Island Virtual PC Kernel
+// IndexedDB 256MB Persistence, Session Auto-Restore, Google Chrome Live Search,
+// Universal File Reader, Code Studio Pro, Antigravity All-in-One AI, EXE/DOSBox x86, 29 Apps & 40 Skills
 
-import { VirtualFS, normalizePath } from './vfs.js';
-import { WindowManager } from './wm.js';
-import { StageScaler, VirtualTrackpad } from './trackpad.js';
+import { VirtualFS, normalizePath } from './vfs.js?v=6.0';
+import { WindowManager } from './wm.js?v=6.0';
+import { StageScaler, VirtualTrackpad } from './trackpad.js?v=6.0';
 import {
   h, iconEl, appIconEl, getExt, isImageFile, isAudioFile, playTone, sha256Hex,
   formatTime, formatBytes, evalMath, WALLPAPERS
-} from './utils.js';
-import { APP_CATALOG, openExplorer, openTerminal, openEditor, openBrowser } from './apps-core.js';
-import { openWord, openSheet, openCalendarApp, openToolbox } from './apps-office.js';
-import { openMusic, openCamera, openWeather, openArcade, fetchLiveWeather, weatherCodeText } from './apps-media.js';
-import { openCalculator, openPaint, openNotes, openTaskManager, openViewer, openSettings } from './apps-tools.js';
-import { openLinuxVM, openKeynote, openAppStore, openPomodoro, openKanban, openTyping, openDiff } from './apps-pro.js';
-import { openFileReader, openExeRunner, loadCustomApps, saveCustomApps, launchCustomApp, CUSTOM_APPS_KEY } from './apps-essential.js';
-import { openAntigravity, AGY_CHAT_KEY, AGY_CFG_KEY } from './apps-antigravity.js';
-import { DynamicIslandController, ISLAND_SHELF_KEY } from './dynamic-island.js';
-import { isBinaryFileName, guessMime } from './file-codecs.js';
+} from './utils.js?v=6.0';
+import { APP_CATALOG, openExplorer, openTerminal, openEditor, openBrowser } from './apps-core.js?v=6.0';
+import { openWord, openSheet, openCalendarApp, openToolbox } from './apps-office.js?v=6.0';
+import { openMusic, openCamera, openWeather, openArcade, fetchLiveWeather, weatherCodeText } from './apps-media.js?v=6.0';
+import { openCalculator, openPaint, openNotes, openTaskManager, openViewer, openSettings } from './apps-tools.js?v=6.0';
+import { openLinuxVM, openKeynote, openAppStore, openPomodoro, openKanban, openTyping, openDiff } from './apps-pro.js?v=6.0';
+import { openFileReader, openExeRunner, loadCustomApps, saveCustomApps, launchCustomApp, CUSTOM_APPS_KEY } from './apps-essential.js?v=6.0';
+import { openAntigravity, AGY_CHAT_KEY, AGY_CFG_KEY } from './apps-antigravity.js?v=6.0';
+import { DynamicIslandController, ISLAND_SHELF_KEY } from './dynamic-island.js?v=6.0';
+import { isBinaryFileName, guessMime } from './file-codecs.js?v=6.0';
 import {
   openSkillHub, openLiveWebApp, routeSkillQuery,
   SKILLS_AGENTS_CATALOG, LIVE_WEB_APPS, PINNED_SKILLS_KEY,
   getPinnedSkills, togglePinnedSkill, activateSkill
-} from './skills-hub.js';
-import { SmoothProController } from './smooth-ui.js';
+} from './skills-hub.js?v=6.0';
+import { SmoothProController } from './smooth-ui.js?v=6.0';
 import {
   DEFAULT_ISLANDS, WALLPAPER_ACCENT_MAP, START_FOLDERS_KEY,
   CLIPBOARD_KEY, AI_QUOTA_KEY, BT_DEVICES_KEY, HOME_TODOS_KEY,
   parseTimerDuration
-} from './smooth-core.js';
+} from './smooth-core.js?v=6.0';
 
 const SETTINGS_KEY = 'novaos_settings_v3';
 const STICKY_KEY = 'novaos_sticky_v1';
@@ -38,18 +38,19 @@ const SESSION_KEY = 'novaos_session_v2';
 
 const DEFAULT_SETTINGS = {
   theme: 'dark',
-  accent: 'violet',
+  accent: 'sky',
   autoAccent: false,
-  layout: 'smoothpro', // 'smoothpro' | 'macos' | 'win11'
+  layout: 'win11', // 'win11' | 'smoothpro' | 'macos'
   v4SmoothProMigrated: true,
-  pcMode: 'pc', // 'pc' (true 1280x800 MacBook display) | 'native'
-  wallpaper: 'monterey',
+  v6Win11Migrated: true,
+  pcMode: 'pc', // 'pc' (true 1280x800 PC display) | 'native'
+  wallpaper: 'win11bloom',
   customWallpaper: '',
   showWidgets: true,
   showDynamicIsland: true,
   restoreSession: true,
   username: 'Người dùng',
-  hostname: 'macbook-nova',
+  hostname: 'windows11-pro',
   brightness: 100,
   volume: 65,
   soundEnabled: true,
@@ -94,10 +95,13 @@ class NovaOS {
     this._restoringSession = false;
     const savedCfg = loadJSON(SETTINGS_KEY, {});
     this.settings = { ...DEFAULT_SETTINGS, ...savedCfg };
-    // Upgrade returning v3 users once into Smooth Pro layout while keeping personal data
-    if (!savedCfg.v4SmoothProMigrated) {
-      this.settings.layout = 'smoothpro';
-      this.settings.v4SmoothProMigrated = true;
+    // Upgrade returning users once into Windows 11 Pro while keeping all files & features
+    if (!savedCfg.v6Win11Migrated) {
+      this.settings.layout = 'win11';
+      this.settings.wallpaper = 'win11bloom';
+      this.settings.accent = 'sky';
+      this.settings.hostname = 'windows11-pro';
+      this.settings.v6Win11Migrated = true;
       try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings)); } catch { /* ignore */ }
     }
     this.iconPositions = loadJSON(ICON_POS_KEY, {});
@@ -478,9 +482,10 @@ class NovaOS {
       const el = document.getElementById(id);
       if (el) { el.innerHTML = ''; el.appendChild(iconEl(name, size)); }
     };
-    put('boot-emblem', 'macMark', 64);
-    put('power-logo', 'macMark', 48);
-    put('about-mac-emblem', 'macMark', 44);
+    const isWin11 = this.settings.layout === 'win11';
+    put('boot-emblem', isWin11 ? 'winMark' : 'macMark', 64);
+    put('power-logo', isWin11 ? 'winMark' : 'macMark', 48);
+    put('about-mac-emblem', isWin11 ? 'winMark' : 'macMark', 44);
     put('mb-apple', 'macMark', 16);
     put('mb-clip-btn', 'clipboard', 14);
     put('mb-skills-icon', 'sparkles', 13);
@@ -492,7 +497,7 @@ class NovaOS {
     put('pc-ico-clip', 'clipboard', 13);
     put('pc-ico-skills', 'sparkles', 13);
     put('pc-ico-cursor', 'cursor', 14);
-    put('btn-start', 'grid', 20);
+    put('btn-start', 'winMark', 21);
     put('btn-search-tb', 'search', 18);
     put('btn-task-view', 'layers', 18);
     put('start-search-icon', 'search', 16);
@@ -537,7 +542,7 @@ class NovaOS {
   _syncActiveAppMenu() {
     const win = this.wm.getByPid(this.wm.activePid);
     const app = win ? APP_CATALOG.find((a) => a.id === win.appId) : null;
-    document.getElementById('mb-active-app').textContent = app ? app.name : 'Finder';
+    document.getElementById('mb-active-app').textContent = app ? app.name : 'File Explorer';
   }
 
   openLaunchpad() {
@@ -581,11 +586,11 @@ class NovaOS {
     const specs = document.getElementById('about-mac-specs');
     specs.innerHTML = '';
     const rows = [
-      ['Phiên bản', 'macOS Nova 5.0 • Smooth Pro × Dynamic Island'],
-      ['Chip', 'Nova Silicon M4 + v86 x86 + DOSBox WASM'],
-      ['Bộ nhớ', '16 GB Unified RAM'],
-      ['Màn hình', `${sz.w} × ${sz.h} Retina`],
-      ['Runtime', 'Antigravity + Python 3.12 + DOS x86 + Linux x86'],
+      ['Hệ điều hành', 'Windows 11 Pro 24H2 × Dynamic Island (Đổi được sang macOS / Smooth Pro)'],
+      ['AI Tích hợp', 'ChatGPT • DeepSeek • Claude • Gemini • Grok • Llama • Qwen • Mistral'],
+      ['Trình duyệt', 'Google Chrome (Tìm kiếm Toàn Web + Wikipedia + GitHub + StackOverflow)'],
+      ['Màn hình', `${sz.w} × ${sz.h} Full PC Display`],
+      ['Runtime', 'Python 3.12 + DOSBox x86 (.EXE) + Linux x86 (v86) + 40 Skills'],
       ['Ổ đĩa bền vững', `${formatBytes(st.totalBytes)} / ${formatBytes(st.quotaBytes)} (${st.backend})`]
     ];
     for (const [k, v] of rows) specs.appendChild(h('div', { class: 'about-row' }, h('span', null, k), h('strong', null, v)));
@@ -1296,6 +1301,11 @@ class NovaOS {
         const b = makeAppBtn(id);
         if (b) strip.appendChild(b);
       }
+      strip.appendChild(h('button', {
+        type: 'button', class: 'tb-app-btn', title: 'Recycle Bin (Thùng rác)',
+        dataset: { tooltip: 'Recycle Bin' }, 'aria-label': 'Mở Thùng rác',
+        onClick: () => this.openApp('explorer', { path: '/Trash' })
+      }, appIconEl('trash', 26)));
     }
   }
 

@@ -71,10 +71,20 @@ export async function callPuterAI(model, history, userText, sysPrompt) {
     })),
     { role: 'user', content: String(userText || '') }
   ];
-  const resp = await puter.ai.chat(messages, { model: model || 'gemini-2.5-flash' });
+  const resp = await puter.ai.chat(messages, { model: model || 'gpt-4o-mini' });
   const text = extractPuterText(resp).trim();
   if (!text) throw new Error('Puter AI không trả về nội dung');
   return text;
+}
+
+export async function listPuterModels() {
+  const puter = await loadPuterAI();
+  if (typeof puter.ai.listModels !== 'function') return [];
+  const raw = await puter.ai.listModels();
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((m) => (typeof m === 'string' ? { id: m, name: m } : { id: m?.id || m?.puterId || '', name: m?.name || m?.id || '' }))
+    .filter((m) => m.id);
 }
 
 async function fetchJsonSafe(url, timeoutMs = 7500) {
