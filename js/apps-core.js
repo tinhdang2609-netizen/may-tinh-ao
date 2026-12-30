@@ -9,20 +9,30 @@ import { ShellSession } from './shell.js';
 import { runPythonWasm } from './apps-pro.js';
 import { isBinaryFileName, guessMime, createZip, highlightCodeHtml } from './file-codecs.js';
 import { openQuickLook } from './apps-essential.js';
-import { searchLiveWeb, fetchWikiArticle } from './web-search.js?v=6.0';
+import { searchLiveWeb, fetchWikiArticle } from './web-search.js?v=6.2';
 
 export const APP_CATALOG = [
-  { id: 'antigravity', name: 'Antigravity AI', icon: 'sparkles', category: 'Lập trình', pinned: true, desktop: true },
-  { id: 'browser', name: 'Chrome', icon: 'globe', category: 'Internet', pinned: true, desktop: true },
+  { id: 'antigravity', name: 'Antigravity', icon: 'sparkles', category: 'Trí tuệ AI', pinned: true, desktop: true },
+  { id: 'chatgpt', name: 'ChatGPT', icon: 'bot', category: 'Trí tuệ AI', pinned: true, desktop: true },
+  { id: 'deepseek', name: 'DeepSeek', icon: 'bot', category: 'Trí tuệ AI', pinned: true, desktop: true },
+  { id: 'claude', name: 'Claude AI', icon: 'sparkles', category: 'Trí tuệ AI', pinned: false, desktop: true },
+  { id: 'gemini', name: 'Gemini AI', icon: 'sparkles', category: 'Trí tuệ AI', pinned: false, desktop: true },
+  { id: 'grok', name: 'Grok AI', icon: 'zap', category: 'Trí tuệ AI', pinned: false, desktop: true },
+  { id: 'browser', name: 'Chrome', icon: 'globe', category: 'Google', pinned: true, desktop: true },
+  { id: 'youtube', name: 'YouTube', icon: 'play', category: 'Google', pinned: true, desktop: true },
+  { id: 'gdrive', name: 'Google Drive', icon: 'cloud', category: 'Google', pinned: true, desktop: true },
+  { id: 'gtranslate', name: 'Google Dịch', icon: 'globe', category: 'Google', pinned: false, desktop: true },
+  { id: 'gmaps', name: 'Google Maps', icon: 'globe', category: 'Google', pinned: false, desktop: true },
+  { id: 'gmail', name: 'Gmail', icon: 'globe', category: 'Google', pinned: false, desktop: true },
   { id: 'explorer', name: 'File Explorer', icon: 'folder', category: 'Hệ thống', pinned: true, desktop: true },
   { id: 'filereader', name: 'Đọc Tệp Pro', icon: 'bookOpen', category: 'Văn phòng', pinned: true, desktop: true },
-  { id: 'word', name: 'Word (Pages)', icon: 'doc', category: 'Văn phòng', pinned: true, desktop: false },
-  { id: 'sheet', name: 'Excel (Numbers)', icon: 'table', category: 'Văn phòng', pinned: true, desktop: false },
+  { id: 'word', name: 'Word (Pages)', icon: 'doc', category: 'Văn phòng', pinned: false, desktop: false },
+  { id: 'sheet', name: 'Excel (Numbers)', icon: 'table', category: 'Văn phòng', pinned: false, desktop: false },
   { id: 'keynote', name: 'PowerPoint', icon: 'slide', category: 'Văn phòng', pinned: true, desktop: true },
   { id: 'editor', name: 'Code Studio Pro', icon: 'fileCode', category: 'Lập trình', pinned: true, desktop: true },
   { id: 'exerunner', name: 'Cài đặt EXE', icon: 'package', category: 'Hệ thống', pinned: true, desktop: true },
-  { id: 'terminal', name: 'Terminal', icon: 'terminal', category: 'Lập trình', pinned: true, desktop: true },
-  { id: 'linuxvm', name: 'Linux VM (x86)', icon: 'cpu', category: 'Hệ thống', pinned: true, desktop: false },
+  { id: 'terminal', name: 'Terminal', icon: 'terminal', category: 'Lập trình', pinned: false, desktop: true },
+  { id: 'linuxvm', name: 'Linux VM (x86)', icon: 'cpu', category: 'Hệ thống', pinned: false, desktop: false },
   { id: 'skillhub', name: 'Skill & Agent Hub', icon: 'sparkles', category: 'Hệ thống', pinned: true, desktop: true },
   { id: 'appstore', name: 'App Store', icon: 'store', category: 'Hệ thống', pinned: true, desktop: true },
   { id: 'music', name: 'Nhạc', icon: 'music', category: 'Đa phương tiện', pinned: true, desktop: false },

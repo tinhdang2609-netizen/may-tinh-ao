@@ -416,6 +416,77 @@ const APP_ICON_SVGS = {
     <circle cx="24" cy="24" r="3.4" fill="#ffffff"/>
   </svg>`,
 
+  chatgpt: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="#10a37f"/>
+    <path d="M24 12.5a6.5 6.5 0 0 1 6 4 6.5 6.5 0 0 1 5.5 9.8 6.5 6.5 0 0 1-5.5 9.7 6.5 6.5 0 0 1-12 0 6.5 6.5 0 0 1-5.5-9.7 6.5 6.5 0 0 1 5.5-9.8 6.5 6.5 0 0 1 6-4Z" stroke="#ffffff" stroke-width="2.4" stroke-linejoin="round"/>
+    <circle cx="24" cy="24" r="4.2" fill="#ffffff"/>
+  </svg>`,
+
+  deepseek: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="ds_g" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse"><stop stop-color="#2563eb"/><stop offset="1" stop-color="#4f46e5"/></linearGradient></defs>
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="url(#ds_g)"/>
+    <path d="M12 27c0-7.5 6-13 14-13 5.5 0 9.5 3 11 7.5-2.5-1-5.2-.3-6.8 1.5 2.4 1.6 3.8 4 3.8 6.8 0 2.7-1.6 4.7-4.5 4.7H18.5C14.5 34.5 12 31.4 12 27Z" fill="#ffffff"/>
+    <circle cx="21.5" cy="23.5" r="2.1" fill="#2563eb"/>
+    <path d="M11 21c2.2-1.2 4.5-1.2 6.5 0" stroke="#93c5fd" stroke-width="2.2" stroke-linecap="round"/>
+  </svg>`,
+
+  claude: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="#d97757"/>
+    <path d="M24 10v28M10 24h28M14 14l20 20M34 14 14 34" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="24" cy="24" r="4.5" fill="#fef3c7"/>
+  </svg>`,
+
+  gemini: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="gm_bg" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse"><stop stop-color="#1e1b4b"/><stop offset="1" stop-color="#0f172a"/></linearGradient>
+    <linearGradient id="gm_s" x1="10" y1="10" x2="38" y2="38" gradientUnits="userSpaceOnUse"><stop stop-color="#38bdf8"/><stop offset=".5" stop-color="#818cf8"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs>
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="url(#gm_bg)"/>
+    <path d="M24 9c1.5 9.2 5.8 13.5 15 15-9.2 1.5-13.5 5.8-15 15-1.5-9.2-5.8-13.5-15-15 9.2-1.5 13.5-5.8 15-15Z" fill="url(#gm_s)"/>
+  </svg>`,
+
+  grok: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="#090d16" stroke="#475569" stroke-width="1.5"/>
+    <circle cx="24" cy="24" r="11" stroke="#f8fafc" stroke-width="3.2"/>
+    <path d="M13 35 35 13" stroke="#38bdf8" stroke-width="3.4" stroke-linecap="round"/>
+  </svg>`,
+
+  youtube: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="#ffffff"/>
+    <rect x="7" y="13" width="34" height="22" rx="6" fill="#ff0000"/>
+    <polygon points="21,18.5 31,24 21,29.5" fill="#ffffff"/>
+  </svg>`,
+
+  gdrive: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="#f8fafc"/>
+    <path d="M18.5 11h11l10 17.5h-11L18.5 11Z" fill="#fbbc05"/>
+    <path d="M18.5 11 8.5 28.5 14 37.5l10-17.5L18.5 11Z" fill="#34a853"/>
+    <path d="M14 37.5h20l5.5-9h-20l-5.5 9Z" fill="#4285f4"/>
+  </svg>`,
+
+  gtranslate: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="#ffffff"/>
+    <rect x="7" y="8" width="21" height="24" rx="5" fill="#4285f4"/>
+    <path d="M12.5 25l4.8-12h1.6l4.8 12h-2.4l-1.1-3h-4.2l-1.1 3h-2.4Zm4.2-5h2.8L18.1 15.8 16.7 20Z" fill="#ffffff"/>
+    <rect x="20" y="16" width="21" height="24" rx="5" fill="#e2e8f0"/>
+    <path d="M25.5 24h10M30.5 21.5V24M27 24c1.2 4 4.2 7 7.5 8.5M34 24c-1.2 4-4.2 7-7.5 8.5" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
+  </svg>`,
+
+  gmaps: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="#f8fafc"/>
+    <path d="M24 9c-7.2 0-13 5.7-13 12.8C11 30.8 24 41 24 41s13-10.2 13-19.2C37 14.7 31.2 9 24 9Z" fill="#34a853"/>
+    <path d="M24 9c-7.2 0-13 5.7-13 12.8 0 3.2 1.7 6.5 4 9.5L24 21.8V9Z" fill="#ea4335"/>
+    <path d="M24 9v12.8l9 9.5c2.3-3 4-6.3 4-9.5C37 14.7 31.2 9 24 9Z" fill="#4285f4"/>
+    <path d="M15 31.3c3 3.9 6.8 7.5 9 9.7 2.2-2.2 6-5.8 9-9.7L24 21.8l-9 9.5Z" fill="#fbbc05"/>
+    <circle cx="24" cy="21.5" r="5.5" fill="#ffffff"/>
+  </svg>`,
+
+  gmail: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="#ffffff"/>
+    <path d="M10 17v18a2 2 0 0 0 2 2h4V23l-6-6Z" fill="#4285f4"/>
+    <path d="M38 17v18a2 2 0 0 1-2 2h-4V23l6-6Z" fill="#34a853"/>
+    <path d="M10 17l14 10.5L38 17v-2a3 3 0 0 0-4.8-2.4L24 19.5l-9.2-6.9A3 3 0 0 0 10 15v2Z" fill="#ea4335"/>
+    <path d="M32 23l6-4.5V15a3 3 0 0 0-4.8-2.4L32 13.5V23Z" fill="#fbbc05"/>
+  </svg>`,
+
   trash: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
     <path d="M10 14h28l-3 26a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4l-3-26Z" fill="#64748b"/>
     <path d="M8 12h32" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/>

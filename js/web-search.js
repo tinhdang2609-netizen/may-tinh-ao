@@ -61,7 +61,19 @@ export function loadPuterAI() {
   return puterLoadPromise;
 }
 
-export async function callPuterAI(model, history, userText, sysPrompt) {
+export function isPuterSignedIn() {
+  try { return Boolean(window.puter?.auth?.isSignedIn?.()); } catch { return false; }
+}
+
+export async function signInPuter() {
+  const puter = await loadPuterAI();
+  if (typeof puter.auth?.signIn === 'function') {
+    await puter.auth.signIn();
+  }
+  return isPuterSignedIn();
+}
+
+export async function callPuterAI(model, history, userText, sysPrompt, timeoutMs = 22000) {
   const puter = await loadPuterAI();
   const messages = [
     { role: 'system', content: sysPrompt },
@@ -71,10 +83,22 @@ export async function callPuterAI(model, history, userText, sysPrompt) {
     })),
     { role: 'user', content: String(userText || '') }
   ];
-  const resp = await puter.ai.chat(messages, { model: model || 'gpt-4o-mini' });
+  const chatPromise = puter.ai.chat(messages, { model: model || 'gpt-4o-mini' });
+  const timeoutPromise = new Promise((_, rej) =>
+    setTimeout(() => rej(new Error('Quá thời gian chờ Puter (trình duyệt có thể đang chặn cửa sổ đăng nhập Puter)')), timeoutMs)
+  );
+  const resp = await Promise.race([chatPromise, timeoutPromise]);
   const text = extractPuterText(resp).trim();
   if (!text) throw new Error('Puter AI không trả về nội dung');
   return text;
+}
+
+export async function translateLive(text, targetLang = 'vi') {
+  const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(text)}`;
+  const data = await fetchJsonSafe(url, 6500);
+  if (!Array.isArray(data?.[0])) return null;
+  const translated = data[0].map((seg) => seg?.[0] || '').join('').trim();
+  return translated ? { translated, sourceLang: data[2] || 'auto', targetLang } : null;
 }
 
 export async function listPuterModels() {

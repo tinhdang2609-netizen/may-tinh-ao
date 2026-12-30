@@ -273,8 +273,8 @@ const strokeSet = new Set(STROKE_ICON_KEYS);
 const jsFiles = [
   'js/main.js', 'js/wm.js', 'js/trackpad.js', 'js/apps-core.js', 'js/apps-office.js',
   'js/apps-media.js', 'js/apps-tools.js', 'js/apps-pro.js', 'js/apps-essential.js',
-  'js/apps-antigravity.js', 'js/web-search.js', 'js/dynamic-island.js', 'js/file-codecs.js',
-  'js/skills-hub.js', 'js/smooth-core.js', 'js/smooth-ui.js'
+  'js/apps-antigravity.js', 'js/apps-google.js', 'js/web-search.js', 'js/dynamic-island.js',
+  'js/file-codecs.js', 'js/skills-hub.js', 'js/smooth-core.js', 'js/smooth-ui.js'
 ];
 const allJs = jsFiles.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
 const usedStroke = [...allJs.matchAll(/iconEl\(["']([^"']+)["']/g)].map((m) => m[1]);
@@ -282,15 +282,23 @@ const missingStroke = [...new Set(usedStroke.filter((k) => !strokeSet.has(k)))];
 assert.deepEqual(missingStroke, [], `Missing stroke icons: ${missingStroke.join(', ')}`);
 
 const appIds = [...fs.readFileSync('js/apps-core.js', 'utf8').matchAll(/\{\s*id:\s*'([a-z]+)'/g)].map((m) => m[1]);
-assert.equal(appIds.length, 29, 'Expected 29 apps in APP_CATALOG');
+assert.equal(appIds.length, 39, 'Expected 39 apps in APP_CATALOG');
 for (const id of appIds) {
   assert.ok(APP_ICON_KEYS.includes(id), `Missing rich color icon for app: ${id}`);
 }
 assert.ok(smoothUiJs.includes('SmoothProController'));
 
 // 11. Antigravity Built-in Agent Real Action Tests & Interactivity Regression Guards
-const { runBuiltinAgent, tryWorkspaceCommand } = await import('../js/apps-antigravity.js');
+const { runBuiltinAgent, tryWorkspaceCommand, AI_MODEL_GROUPS, AI_BRAND_PROFILES } = await import('../js/apps-antigravity.js');
 const { stripSearchSnippet, extractPuterText, formatLiveWebAnswer } = await import('../js/web-search.js');
+const { extractYoutubeId, buildGoogleMapsEmbedUrl, GOOGLE_SERVICES } = await import('../js/apps-google.js');
+
+assert.equal(extractYoutubeId('https://www.youtube.com/watch?v=jfKfPfyJRdk'), 'jfKfPfyJRdk');
+assert.equal(extractYoutubeId('https://youtu.be/4xDzrJKXOOY?si=abc'), '4xDzrJKXOOY');
+assert.equal(extractYoutubeId('https://youtube.com/shorts/DWcJFNfaw9c'), 'DWcJFNfaw9c');
+assert.ok(buildGoogleMapsEmbedUrl('Hà Nội', 14).includes('google.com/maps/embed?origin=mfe'));
+assert.ok(GOOGLE_SERVICES.length >= 16, 'Expected at least 16 Google services');
+assert.equal(Object.keys(AI_BRAND_PROFILES).length, 5, 'Expected 5 dedicated AI desktop apps');
 
 assert.equal(stripSearchSnippet('<span class="searchmatch">Việt Nam</span> &amp; &quot;AI&quot;'), 'Việt Nam & "AI"');
 assert.equal(extractPuterText({ message: { content: 'Xin chào' } }), 'Xin chào');
@@ -308,7 +316,7 @@ const mockOs = {
   vfs,
   wm: { getAll: () => [], close: () => false },
   bootTime: Date.now(),
-  getSettings: () => ({ username: 'Tester', hostname: 'macbook-nova', layout: 'smoothpro', theme: agyTheme }),
+  getSettings: () => ({ username: 'Tester', hostname: 'windows11-pro', layout: 'win11', theme: agyTheme }),
   updateSettings: (p) => { if (p.theme) agyTheme = p.theme; },
   openApp: (id, opts) => agyOpened.push({ id, opts }),
   openPath: () => {},
@@ -322,7 +330,6 @@ const mockOs = {
   dynamicIsland: { patchLive: () => {}, notify: () => {} }
 };
 
-// Freeform Q&A must return null from tryWorkspaceCommand so it passes straight to Live Cloud AI / Live Web Search!
 assert.equal(await tryWorkspaceCommand(mockOs, 'Giải thích lỗ đen vũ trụ là gì?'), null);
 
 const resSh = await runBuiltinAgent(mockOs, 'ls /Projects');
@@ -362,11 +369,10 @@ assert.ok(coreJs.includes("https://www.google.com/webhp?igu=1&hl=vi"), 'Chrome h
 assert.ok(coreJs.includes("https://www.google.com/search?igu=1&hl=vi&q="), 'Chrome search must connect directly to Google Search');
 assert.ok(coreJs.includes("title: 'Google Chrome'"), 'Browser must be Google Chrome');
 assert.ok(mainJs.includes("layout: 'win11'"), 'Default OS layout must be Windows 11');
-const { AI_MODEL_GROUPS } = await import('../js/apps-antigravity.js');
 const allAiIds = AI_MODEL_GROUPS.flatMap((g) => g.models.map((m) => m.model));
 for (const reqModel of ['gpt-4o-mini', 'deepseek-chat', 'deepseek-reasoner', 'claude-sonnet-4', 'gemini-2.5-flash', 'x-ai/grok-3-mini', 'meta-llama/llama-3.3-70b-instruct', 'qwen/qwen-2.5-72b-instruct', 'mistralai/mistral-large']) {
   assert.ok(allAiIds.includes(reqModel), `Missing AI model in Antigravity AI Hub: ${reqModel}`);
 }
 
-console.log(`ALL VERIFICATION CHECKS PASSED: Windows 11 Pro default + Google Chrome + ${allAiIds.length} AI models (ChatGPT/DeepSeek/Claude/Gemini/Grok/Llama/Qwen/Mistral) + 29 apps + 40 skills + Dynamic Island + IndexedDB, ${refs.length} DOM refs, ${usedStroke.length} icon calls.`);
+console.log(`ALL VERIFICATION CHECKS PASSED: Windows 11 Pro + 39 apps (Antigravity IDE + 5 AI Desktop Apps + 16 Google Services + Chrome->Google.com) + ${allAiIds.length} AI models + 40 skills + Dynamic Island + IndexedDB, ${refs.length} DOM refs, ${usedStroke.length} icon calls.`);
 

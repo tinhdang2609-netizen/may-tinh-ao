@@ -2,33 +2,34 @@
 // IndexedDB 256MB Persistence, Session Auto-Restore, Google Chrome Live Search,
 // Universal File Reader, Code Studio Pro, Antigravity All-in-One AI, EXE/DOSBox x86, 29 Apps & 40 Skills
 
-import { VirtualFS, normalizePath } from './vfs.js?v=6.0';
-import { WindowManager } from './wm.js?v=6.0';
-import { StageScaler, VirtualTrackpad } from './trackpad.js?v=6.0';
+import { VirtualFS, normalizePath } from './vfs.js?v=6.2';
+import { WindowManager } from './wm.js?v=6.2';
+import { StageScaler, VirtualTrackpad } from './trackpad.js?v=6.2';
 import {
   h, iconEl, appIconEl, getExt, isImageFile, isAudioFile, playTone, sha256Hex,
   formatTime, formatBytes, evalMath, WALLPAPERS
-} from './utils.js?v=6.0';
-import { APP_CATALOG, openExplorer, openTerminal, openEditor, openBrowser } from './apps-core.js?v=6.1';
-import { openWord, openSheet, openCalendarApp, openToolbox } from './apps-office.js?v=6.0';
-import { openMusic, openCamera, openWeather, openArcade, fetchLiveWeather, weatherCodeText } from './apps-media.js?v=6.0';
-import { openCalculator, openPaint, openNotes, openTaskManager, openViewer, openSettings } from './apps-tools.js?v=6.0';
-import { openLinuxVM, openKeynote, openAppStore, openPomodoro, openKanban, openTyping, openDiff } from './apps-pro.js?v=6.0';
-import { openFileReader, openExeRunner, loadCustomApps, saveCustomApps, launchCustomApp, CUSTOM_APPS_KEY } from './apps-essential.js?v=6.0';
-import { openAntigravity, AGY_CHAT_KEY, AGY_CFG_KEY } from './apps-antigravity.js?v=6.0';
-import { DynamicIslandController, ISLAND_SHELF_KEY } from './dynamic-island.js?v=6.0';
-import { isBinaryFileName, guessMime } from './file-codecs.js?v=6.0';
+} from './utils.js?v=6.2';
+import { APP_CATALOG, openExplorer, openTerminal, openEditor, openBrowser } from './apps-core.js?v=6.2';
+import { openWord, openSheet, openCalendarApp, openToolbox } from './apps-office.js?v=6.2';
+import { openMusic, openCamera, openWeather, openArcade, fetchLiveWeather, weatherCodeText } from './apps-media.js?v=6.2';
+import { openCalculator, openPaint, openNotes, openTaskManager, openViewer, openSettings } from './apps-tools.js?v=6.2';
+import { openLinuxVM, openKeynote, openAppStore, openPomodoro, openKanban, openTyping, openDiff } from './apps-pro.js?v=6.2';
+import { openFileReader, openExeRunner, loadCustomApps, saveCustomApps, launchCustomApp, CUSTOM_APPS_KEY } from './apps-essential.js?v=6.2';
+import { openAntigravity, openAiApp, AGY_CHAT_KEY, AGY_CFG_KEY } from './apps-antigravity.js?v=6.2';
+import { openYouTube, openGoogleTranslate, openGoogleMaps, openGoogleDriveHub } from './apps-google.js?v=6.2';
+import { DynamicIslandController, ISLAND_SHELF_KEY } from './dynamic-island.js?v=6.2';
+import { isBinaryFileName, guessMime } from './file-codecs.js?v=6.2';
 import {
   openSkillHub, openLiveWebApp, routeSkillQuery,
   SKILLS_AGENTS_CATALOG, LIVE_WEB_APPS, PINNED_SKILLS_KEY,
   getPinnedSkills, togglePinnedSkill, activateSkill
-} from './skills-hub.js?v=6.0';
-import { SmoothProController } from './smooth-ui.js?v=6.0';
+} from './skills-hub.js?v=6.2';
+import { SmoothProController } from './smooth-ui.js?v=6.2';
 import {
   DEFAULT_ISLANDS, WALLPAPER_ACCENT_MAP, START_FOLDERS_KEY,
   CLIPBOARD_KEY, AI_QUOTA_KEY, BT_DEVICES_KEY, HOME_TODOS_KEY,
   parseTimerDuration
-} from './smooth-core.js?v=6.0';
+} from './smooth-core.js?v=6.2';
 
 const SETTINGS_KEY = 'novaos_settings_v3';
 const STICKY_KEY = 'novaos_sticky_v1';
@@ -148,6 +149,16 @@ class NovaOS {
 
     this.appOpeners = {
       antigravity: (opts) => openAntigravity(this, opts),
+      chatgpt: (opts) => openAiApp(this, 'chatgpt', opts),
+      deepseek: (opts) => openAiApp(this, 'deepseek', opts),
+      claude: (opts) => openAiApp(this, 'claude', opts),
+      gemini: (opts) => openAiApp(this, 'gemini', opts),
+      grok: (opts) => openAiApp(this, 'grok', opts),
+      youtube: (opts) => openYouTube(this, opts),
+      gdrive: () => openGoogleDriveHub(this, 'drive'),
+      gtranslate: (opts) => openGoogleTranslate(this, opts),
+      gmaps: (opts) => openGoogleMaps(this, opts),
+      gmail: () => openGoogleDriveHub(this, 'gmail'),
       explorer: (opts) => openExplorer(this, opts),
       filereader: (opts) => openFileReader(this, opts),
       exerunner: (opts) => openExeRunner(this, opts),
@@ -844,7 +855,7 @@ class NovaOS {
     const filesList = document.getElementById('start-files-list');
     const heading = document.getElementById('start-apps-heading');
 
-    const cats = ['Tất cả', 'Thư mục', 'Văn phòng', 'Lập trình', 'Đa phương tiện', 'Tiện ích', 'Giải trí', 'Hệ thống'];
+    const cats = ['Tất cả', 'Trí tuệ AI', 'Google', 'Thư mục', 'Văn phòng', 'Lập trình', 'Đa phương tiện', 'Tiện ích', 'Giải trí', 'Hệ thống'];
     catWrap.innerHTML = '';
     for (const c of cats) {
       catWrap.appendChild(h('button', {
