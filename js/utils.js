@@ -1,7 +1,7 @@
 // Core utilities: XSS-safe DOM helpers, safe math parser, spreadsheet formula engine,
 // rich-HTML sanitizer, safe Markdown renderer, sandboxed JS runner, SHA-256, and Web Audio tones
 
-import { strokeIconEl, svgStroke, appIconEl, WALLPAPERS } from './icons.js?v=6.2';
+import { strokeIconEl, svgStroke, appIconEl, WALLPAPERS } from './icons.js?v=6.3';
 export { strokeIconEl as iconEl, svgStroke as svgIcon, appIconEl, WALLPAPERS };
 
 export function escHtml(str) {
@@ -479,9 +479,15 @@ export function renderMarkdownSafe(md) {
   const inlineFormat = (raw) => {
     let s = escHtml(raw);
     s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+    s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, url) => {
+      const trimmed = url.trim();
+      return /^https?:\/\//i.test(trimmed)
+        ? `<img src="${trimmed}" alt="${alt || 'Ảnh'}" loading="lazy" referrerpolicy="no-referrer">`
+        : '';
+    });
     s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
     s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
-    s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, url) => {
+    s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, url) => {
       const trimmed = url.trim();
       return /^https?:\/\//i.test(trimmed)
         ? `<a href="${trimmed}" target="_blank" rel="noopener noreferrer">${label}</a>`

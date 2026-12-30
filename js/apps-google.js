@@ -4,8 +4,8 @@
 // - Google Maps (Real Live Interactive Embedded Google Map + Search + Zoom)
 // - Google Drive, Gmail & Full 16-Service Google Workspace Hub (Honest 1-tap launch + Local Office/VFS pairing)
 
-import { h, iconEl, appIconEl } from './utils.js?v=6.2';
-import { translateLive } from './web-search.js?v=6.2';
+import { h, iconEl, appIconEl } from './utils.js?v=6.3';
+import { translateLive, searchYouTubeLive } from './web-search.js?v=6.3';
 
 export function extractYoutubeId(input) {
   const s = String(input || '').trim();
@@ -29,73 +29,147 @@ export function buildGoogleMapsEmbedUrl(query, zoom = 13) {
 }
 
 // ============================================================================
-// 1. YOUTUBE APP (REAL EMBEDDED PLAYER + LIVE VIDEO SEARCH)
+// 1. YOUTUBE APP (FREE LIVE SEARCH + HD THUMBNAIL FEED + EMBEDDED PLAYER)
 // ============================================================================
 export function openYouTube(os, opts = {}) {
-  const presets = [
-    { id: 'jfKfPfyJRdk', title: 'Lofi Girl — Nhạc học bài & làm việc 24/7', cat: 'Nhạc' },
-    { id: '4xDzrJKXOOY', title: 'Synthwave Radio — Nhạc code & tập trung', cat: 'Nhạc' },
-    { id: 'DWcJFNfaw9c', title: 'Mưa & Piano thư giãn', cat: 'Thư giãn' },
-    { id: 'rfscVS0vtbw', title: 'Learn Python — Khóa học lập trình miễn phí', cat: 'Học tập' }
+  const curated = [
+    { id: 'jfKfPfyJRdk', title: 'Lofi Girl — Nhạc học bài & làm việc 24/7', thumb: 'https://i.ytimg.com/vi/jfKfPfyJRdk/hqdefault.jpg' },
+    { id: '4xDzrJKXOOY', title: 'Synthwave Radio — Nhạc code & tập trung', thumb: 'https://i.ytimg.com/vi/4xDzrJKXOOY/hqdefault.jpg' },
+    { id: 'DWcJFNfaw9c', title: 'Mưa & Piano thư giãn nhẹ nhàng', thumb: 'https://i.ytimg.com/vi/DWcJFNfaw9c/hqdefault.jpg' },
+    { id: 'rfscVS0vtbw', title: 'Learn Python — Khóa học lập trình miễn phí', thumb: 'https://i.ytimg.com/vi/rfscVS0vtbw/hqdefault.jpg' }
   ];
 
-  let mode = opts.query ? 'search' : 'player'; // 'player' | 'search'
-  let curVideoId = extractYoutubeId(opts.videoId || opts.url) || presets[0].id;
+  const categories = [
+    { label: 'Thịnh hành VN', q: 'nhạc việt nam thịnh hành mới nhất' },
+    { label: 'Nhạc trẻ V-Pop', q: 'nhạc trẻ vpop remix hay nhất' },
+    { label: 'Sơn Tùng M-TP', q: 'Sơn Tùng M-TP MV' },
+    { label: 'Lo-Fi Học bài', q: 'lofi chill study beats' },
+    { label: 'Công nghệ & AI', q: 'review công nghệ AI mới nhất tiếng việt' },
+    { label: 'Bóng đá', q: 'highlight bóng đá mới nhất' },
+    { label: 'Học tiếng Hàn', q: 'học tiếng hàn giao tiếp TOPIK' },
+    { label: 'Học tiếng Anh', q: 'học tiếng anh giao tiếp người mới' },
+    { label: 'Hài / Giải trí', q: 'phim ngắn hài việt nam' }
+  ];
+
+  const initialVid = extractYoutubeId(opts.videoId || opts.url);
+  let curVideoId = initialVid || curated[0].id;
+  let curVideoTitle = opts.title || curated.find((c) => c.id === curVideoId)?.title || 'Video YouTube';
   let curQuery = opts.query || '';
+  let showPlayer = Boolean(initialVid || !opts.query);
+  let autoPlay = Boolean(initialVid);
+  let searchSeq = 0;
+  let currentVideos = curated.slice();
 
   const searchIn = h('input', {
-    type: 'text',
+    type: 'search',
     class: 'input chrome-omnibox',
     value: curQuery,
-    placeholder: 'Tìm video YouTube hoặc dán link YouTube (https://youtu.be/...) để phát ngay...'
+    placeholder: 'Tìm tự do bất kỳ video, bài hát, kênh YouTube nào hoặc dán link...'
   });
-  const stage = h('div', { class: 'gapp-stage' });
 
-  function renderStage() {
-    stage.innerHTML = '';
-    if (mode === 'search' && curQuery) {
-      const vidSearchUrl = `https://www.google.com/search?igu=1&hl=vi&tbm=vid&q=${encodeURIComponent(`site:youtube.com ${curQuery}`)}`;
-      stage.append(
-        h('div', { class: 'browser-notice' },
-          h('span', null, `Đang tìm video YouTube cho "${curQuery}" — hoặc dán link video vào thanh trên để phát trực tiếp:`),
-          h('a', {
-            class: 'btn btn-primary btn-sm',
-            href: `https://www.youtube.com/results?search_query=${encodeURIComponent(curQuery)}`,
-            target: '_blank', rel: 'noopener noreferrer'
-          }, iconEl('external', 13), 'Mở trên YouTube ↗')
-        ),
-        h('iframe', {
-          class: 'browser-iframe',
-          src: vidSearchUrl,
-          sandbox: 'allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox',
-          referrerpolicy: 'no-referrer',
-          title: `Tìm YouTube: ${curQuery}`
-        })
-      );
+  const playerSection = h('div', { class: 'yt-player-section' });
+  const statusEl = h('div', { class: 'yt-feed-status' });
+  const gridEl = h('div', { class: 'yt-grid' });
+  const scrollBody = h('div', { class: 'yt-scroll-body' }, playerSection, statusEl, gridEl);
+
+  function renderPlayer() {
+    playerSection.innerHTML = '';
+    if (!showPlayer || !curVideoId) {
+      playerSection.classList.add('hidden');
       return;
     }
-
-    stage.append(
+    playerSection.classList.remove('hidden');
+    playerSection.append(
       h('div', { class: 'yt-player-wrap' },
         h('iframe', {
           class: 'yt-iframe',
-          src: `https://www.youtube.com/embed/${curVideoId}?rel=0`,
-          title: 'YouTube Video Player',
+          src: `https://www.youtube.com/embed/${curVideoId}?rel=0${autoPlay ? '&autoplay=1' : ''}`,
+          title: curVideoTitle || 'YouTube Video Player',
           allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen',
           allowfullscreen: true
         })
       ),
-      h('div', { class: 'yt-presets' },
-        ...presets.map((p) => h('button', {
-          type: 'button',
-          class: `yt-preset-card ${p.id === curVideoId ? 'active' : ''}`,
-          onClick: () => { curVideoId = p.id; mode = 'player'; renderStage(); }
-        },
-          h('span', { class: 'fr-badge' }, p.cat),
-          h('strong', null, p.title)
-        ))
+      h('div', { class: 'yt-now-bar' },
+        h('div', { class: 'yt-now-title' }, iconEl('play', 14), h('span', null, curVideoTitle)),
+        h('div', { class: 'yt-now-acts' },
+          h('a', {
+            class: 'btn btn-ghost btn-sm',
+            href: `https://www.youtube.com/watch?v=${curVideoId}`,
+            target: '_blank', rel: 'noopener noreferrer'
+          }, iconEl('external', 13), 'Mở YouTube ↗'),
+          h('button', {
+            type: 'button', class: 'btn btn-ghost btn-sm',
+            onClick: () => { showPlayer = false; renderPlayer(); }
+          }, 'Thu gọn trình phát')
+        )
       )
     );
+  }
+
+  function playVideo(vid, title = 'Video YouTube') {
+    curVideoId = vid;
+    curVideoTitle = title;
+    showPlayer = true;
+    autoPlay = true;
+    renderPlayer();
+    renderGrid();
+    scrollBody.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function renderGrid() {
+    gridEl.innerHTML = '';
+    if (!currentVideos.length) {
+      gridEl.appendChild(h('div', { class: 'fr-notice' },
+        h('strong', null, 'Chưa tải được danh sách video từ YouTube.'),
+        h('p', null, 'Thử từ khóa khác, bấm các mục gợi ý phía trên hoặc dán trực tiếp link YouTube vào thanh tìm kiếm.'),
+        curQuery ? h('a', {
+          class: 'btn btn-primary btn-sm',
+          href: `https://www.youtube.com/results?search_query=${encodeURIComponent(curQuery)}`,
+          target: '_blank', rel: 'noopener noreferrer'
+        }, iconEl('external', 13), `Mở tìm kiếm "${curQuery}" trên YouTube ↗`) : null
+      ));
+      return;
+    }
+    for (const v of currentVideos) {
+      gridEl.appendChild(h('button', {
+        type: 'button',
+        class: `yt-card ${v.id === curVideoId && showPlayer ? 'active' : ''}`,
+        onClick: () => playVideo(v.id, v.title)
+      },
+        h('div', { class: 'yt-thumb-wrap' },
+          h('img', {
+            class: 'yt-thumb',
+            src: v.thumb || `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`,
+            alt: v.title,
+            loading: 'lazy',
+            referrerpolicy: 'no-referrer'
+          }),
+          h('span', { class: 'yt-play-badge' }, iconEl('play', 14))
+        ),
+        h('div', { class: 'yt-card-title' }, v.title)
+      ));
+    }
+  }
+
+  async function doSearch(query, silentFallback = false) {
+    const q = String(query || '').trim();
+    if (!q) return;
+    curQuery = q;
+    searchIn.value = q;
+    const req = ++searchSeq;
+    statusEl.textContent = `⏳ Đang tìm video YouTube thật cho "${q}"...`;
+    const list = await searchYouTubeLive(q);
+    if (req !== searchSeq) return;
+    if (list.length) {
+      currentVideos = list;
+      statusEl.textContent = `🎬 Tìm thấy ${list.length} video YouTube cho "${q}" — chạm bất kỳ video nào để phát ngay:`;
+      renderGrid();
+    } else if (!silentFallback) {
+      statusEl.textContent = `⚠️ YouTube tạm giới hạn kết quả tự động cho "${q}" — thử bấm lại sau vài giây hoặc dán link video trực tiếp.`;
+      renderGrid();
+    } else {
+      statusEl.textContent = '🎬 Gợi ý video nổi bật — nhập bất kỳ từ khóa nào phía trên để tìm tự do trên YouTube:';
+    }
   }
 
   function handleSearch() {
@@ -103,35 +177,51 @@ export function openYouTube(os, opts = {}) {
     if (!val) return;
     const vid = extractYoutubeId(val);
     if (vid) {
-      curVideoId = vid;
-      mode = 'player';
+      playVideo(vid, `Video YouTube (${vid})`);
       os.toast('Đang phát video YouTube trực tiếp!');
-    } else {
-      curQuery = val;
-      mode = 'search';
+      return;
     }
-    renderStage();
+    doSearch(val, false);
   }
 
   searchIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleSearch(); });
+
+  const catBar = h('div', { class: 'yt-cat-bar' },
+    ...categories.map((c) => h('button', {
+      type: 'button',
+      class: 'term-chip',
+      onClick: () => doSearch(c.q, false)
+    }, c.label))
+  );
 
   const toolbar = h('div', { class: 'app-toolbar' },
     appIconEl('youtube', 24),
     h('strong', null, 'YouTube'),
     searchIn,
     h('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: handleSearch }, iconEl('search', 14), 'Tìm / Phát'),
-    h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => { mode = 'player'; renderStage(); } }, iconEl('play', 14), 'Trình phát'),
+    h('button', {
+      type: 'button', class: 'btn btn-ghost btn-sm',
+      onClick: () => { showPlayer = !showPlayer; renderPlayer(); }
+    }, iconEl('play', 14), 'Trình phát'),
     h('a', { class: 'btn btn-ghost btn-sm', href: 'https://www.youtube.com/', target: '_blank', rel: 'noopener noreferrer' }, iconEl('external', 13), 'YouTube.com ↗')
   );
 
-  renderStage();
+  renderPlayer();
+  renderGrid();
+  if (curQuery) {
+    doSearch(curQuery, false);
+  } else {
+    statusEl.textContent = '🎬 Đang tải video nổi bật Việt Nam... (chạm bất kỳ video nào để xem ngay)';
+    doSearch('nhạc trẻ việt nam mới nhất', true);
+  }
+
   return os.wm.open({
     appId: 'youtube',
-    title: 'YouTube — Xem & Tìm Video',
+    title: 'YouTube — Tìm & Xem Video Tự Do',
     icon: 'play',
-    width: 920,
-    height: 610,
-    content: h('div', { class: 'app-gapp' }, toolbar, stage)
+    width: 940,
+    height: 620,
+    content: h('div', { class: 'app-gapp' }, toolbar, catBar, scrollBody)
   });
 }
 

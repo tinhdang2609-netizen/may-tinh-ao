@@ -4,15 +4,15 @@
 // - Direct BYOK API support (DeepSeek, OpenAI, Google Gemini, OpenRouter, xAI Grok, Groq, Ollama)
 // - Always-responsive Instant Engine (Real Workspace Tools + Live Translate + Live Wikipedia/GitHub/StackOverflow + 40 Skills)
 
-import { h, iconEl, appIconEl, renderMarkdownSafe, formatTime, evalMath } from './utils.js?v=6.2';
-import { splitPath } from './vfs.js?v=6.2';
-import { routeSkillQuery, SKILLS_AGENTS_CATALOG, activateSkill } from './skills-hub.js?v=6.2';
-import { buildPptx, buildDocx, buildXlsx, uint8ToDataUrl, guessMime } from './file-codecs.js?v=6.2';
-import { ShellSession } from './shell.js?v=6.2';
+import { h, iconEl, appIconEl, renderMarkdownSafe, formatTime, evalMath } from './utils.js?v=6.3';
+import { splitPath } from './vfs.js?v=6.3';
+import { routeSkillQuery, SKILLS_AGENTS_CATALOG, activateSkill } from './skills-hub.js?v=6.3';
+import { buildPptx, buildDocx, buildXlsx, uint8ToDataUrl, guessMime } from './file-codecs.js?v=6.3';
+import { ShellSession } from './shell.js?v=6.3';
 import {
   callPuterAI, listPuterModels, isPuterSignedIn, signInPuter, loadPuterAI,
   searchLiveWeb, formatLiveWebAnswer, translateLive
-} from './web-search.js?v=6.2';
+} from './web-search.js?v=6.3';
 
 export const AGY_CHAT_KEY = 'novaos_agy_chat_v4';
 export const AGY_CFG_KEY = 'novaos_agy_cfg_v3';

@@ -2502,6 +2502,67 @@ button.sp-island { cursor: pointer; }
 .gs-card p { margin: 0; font-size: 12px; color: var(--text-muted); flex: 1; }
 .gs-card-acts { display: flex; flex-wrap: wrap; gap: 6px; }
 
+.yt-cat-bar {
+  display: flex; gap: 6px; padding: 7px 12px; overflow-x: auto; flex-shrink: 0;
+  border-bottom: 1px solid var(--border); background: var(--surface-2); scrollbar-width: none;
+}
+.yt-cat-bar::-webkit-scrollbar { display: none; }
+.yt-scroll-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+.yt-player-section { flex-shrink: 0; background: #000000; border-bottom: 1px solid var(--border); }
+.yt-player-section .yt-player-wrap { height: 320px; min-height: 240px; flex: none; }
+.yt-now-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 8px 12px; background: var(--surface-2); font-size: 13px;
+}
+.yt-now-title { display: flex; align-items: center; gap: 7px; font-weight: 600; min-width: 0; flex: 1; }
+.yt-now-title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yt-now-acts { display: flex; gap: 6px; flex-shrink: 0; }
+.yt-feed-status { padding: 10px 14px 4px; font-size: 12.5px; color: var(--text-muted); font-weight: 500; }
+.yt-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px; padding: 10px 14px 18px;
+}
+.yt-card {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 12px; overflow: hidden; padding: 0; text-align: left; cursor: pointer;
+  display: flex; flex-direction: column; transition: border-color 140ms ease, transform 140ms ease;
+}
+.yt-card:hover { border-color: #ef4444; transform: translateY(-2px); }
+.yt-card.active { border-color: #ef4444; box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.35); }
+.yt-thumb-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #0f172a; overflow: hidden; }
+.yt-thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
+.yt-play-badge {
+  position: absolute; right: 7px; bottom: 7px; width: 28px; height: 28px; border-radius: 50%;
+  background: rgba(239, 68, 68, 0.92); color: #ffffff; display: grid; place-items: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+.yt-card-title {
+  padding: 8px 10px 10px; font-size: 12.5px; font-weight: 600; line-height: 1.4;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.yt-strip {
+  display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: thin;
+}
+.yt-strip-card { min-width: 190px; max-width: 210px; flex-shrink: 0; }
+.ns-sec-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+
+/* Chrome Universal Web Reader */
+.chrome-reader { height: 100%; overflow-y: auto; padding: 14px 18px 28px; display: flex; flex-direction: column; gap: 12px; }
+.chrome-reader-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 12px 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border);
+}
+.chrome-reader-meta { min-width: 0; flex: 1; }
+.chrome-reader-meta h1 { margin: 6px 0 4px; font-size: 18px; line-height: 1.35; }
+.chrome-reader-url { font-size: 11.5px; color: var(--text-muted); word-break: break-all; }
+.chrome-reader-body {
+  padding: 16px 18px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border);
+  line-height: 1.72; font-size: 14px; max-width: 100%; overflow-x: auto;
+}
+.chrome-reader-body img { max-width: 100%; height: auto; border-radius: 10px; margin: 10px 0; display: block; }
+.chrome-reader-body a { color: var(--accent); text-decoration: underline; word-break: break-word; }
+.chrome-reader-body h1, .chrome-reader-body h2, .chrome-reader-body h3 { margin-top: 16px; line-height: 1.35; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

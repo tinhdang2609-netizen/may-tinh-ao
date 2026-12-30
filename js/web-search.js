@@ -235,7 +235,121 @@ export function formatLiveWebAnswer(res) {
     parts.push('**Dự án GitHub nổi bật:**\n' + res.github.slice(0, 3).map((g) => `- [${g.title}](${g.url}) ★${g.stars} — ${g.snippet}`).join('\n'));
   }
   if (!parts.length) {
-    return `Chưa tìm thấy kết quả trực tiếp trên Wikipedia/GitHub/StackOverflow cho **"${res.query}"**.\n\nBạn có thể bấm nút bên dưới để mở **Tìm kiếm Bing trực tiếp** trong Nova Browser hoặc bật **AI Cloud (Puter)** / **Gemini API** để hỏi đáp tự do!`;
+    return `Chưa tìm thấy kết quả trực tiếp trên Wikipedia/GitHub/StackOverflow cho **"${res.query}"**.\n\nBạn có thể bấm nút bên dưới để mở **Tìm kiếm trên Chrome** hoặc kích hoạt **AI Cloud (Puter)**!`;
   }
   return parts.join('\n\n');
+}
+
+async function fetchTextSafe(url, timeoutMs = 11000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal });
+    if (!res.ok) return null;
+    return await res.text();
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function decodeBingUrl(href) {
+  try {
+    const u = new URL(href);
+    if (u.hostname.includes('bing.com') && u.pathname.startsWith('/ck/')) {
+      const enc = u.searchParams.get('u') || '';
+      if (enc.startsWith('a1')) {
+        let b64 = enc.slice(2).replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        const decoded = atob(b64);
+        if (/^https?:\/\//i.test(decoded)) return decoded;
+      }
+    }
+  } catch { /* ignore */ }
+  return href;
+}
+
+export function parseYouTubeJinaMarkdown(md) {
+  const out = [];
+  const seen = new Set();
+  const lines = String(md || '').split('\n');
+  for (const line of lines) {
+    // Match heading video entries: ### [Title](https://www.youtube.com/watch?v=VIDEO_ID...)
+    const m = line.match(/^#{2,4}\s+\[([^\]]+)\]\((https?:\/\/(?:www\.)?youtube\.com\/watch\?[^)]+)\)/);
+    if (!m) continue;
+    const rawTitle = m[1].replace(/\s+/g, ' ').trim();
+    const vidMatch = m[2].match(/[?&]v=([A-Za-z0-9_-]{11})/);
+    if (!vidMatch) continue;
+    const id = vidMatch[1];
+    if (seen.has(id) || /^mix\b/i.test(rawTitle) || rawTitle.length < 3) continue;
+    seen.add(id);
+    out.push({
+      id,
+      title: rawTitle,
+      thumb: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+      url: `https://www.youtube.com/watch?v=${id}`
+    });
+    if (out.length >= 18) break;
+  }
+  return out;
+}
+
+export async function searchYouTubeLive(query) {
+  const q = String(query || '').trim();
+  if (!q) return [];
+  const target = `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
+  const md = await fetchTextSafe(`https://r.jina.ai/${target}`, 12000);
+  return md ? parseYouTubeJinaMarkdown(md) : [];
+}
+
+export function parseBingJinaMarkdown(md) {
+  const out = [];
+  const seen = new Set();
+  const lines = String(md || '').split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(/^\s*(?:\d+\.\s*)?##\s+\[([^\]]+)\]\((https?:\/\/[^)]+)\)/);
+    if (!m) continue;
+    const title = m[1].replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
+    const url = decodeBingUrl(m[2]);
+    if (!/^https?:\/\//i.test(url) || url.includes('bing.com/search') || seen.has(url)) continue;
+    seen.add(url);
+    let snippet = '';
+    for (let j = i + 1; j < Math.min(lines.length, i + 6); j++) {
+      const l = lines[j].trim();
+      if (!l || l.startsWith('#') || l.startsWith('![') || /^\d+\.\s+##/.test(l)) continue;
+      if (l.startsWith('[') && l.endsWith(')')) continue;
+      snippet = l.replace(/\*\*/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').slice(0, 220);
+      break;
+    }
+    let host = '';
+    try { host = new URL(url).hostname.replace(/^www\./, ''); } catch { host = url; }
+    out.push({ title, url, host, snippet });
+    if (out.length >= 14) break;
+  }
+  return out;
+}
+
+export async function searchWebResultsLive(query) {
+  const q = String(query || '').trim();
+  if (!q) return [];
+  const target = `https://www.bing.com/search?q=${encodeURIComponent(q)}&setlang=vi`;
+  const md = await fetchTextSafe(`https://r.jina.ai/${target}`, 12000);
+  return md ? parseBingJinaMarkdown(md) : [];
+}
+
+export async function fetchWebPageReader(rawUrl) {
+  const url = String(rawUrl || '').trim();
+  if (!/^https?:\/\//i.test(url)) return null;
+  const text = await fetchTextSafe(`https://r.jina.ai/${url}`, 14000);
+  if (!text) return null;
+  const titleMatch = text.match(/^Title:\s*(.+)$/m);
+  const srcMatch = text.match(/^URL Source:\s*(.+)$/m);
+  const bodyIdx = text.indexOf('Markdown Content:');
+  const markdown = (bodyIdx >= 0 ? text.slice(bodyIdx + 'Markdown Content:'.length) : text).trim();
+  return {
+    title: titleMatch ? titleMatch[1].trim() : url,
+    url: srcMatch ? srcMatch[1].trim() : url,
+    markdown
+  };
 }
