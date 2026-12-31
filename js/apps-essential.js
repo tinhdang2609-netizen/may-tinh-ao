@@ -7,14 +7,14 @@
 import {
   h, iconEl, appIconEl, formatBytes, getExt, isImageFile, isAudioFile,
   renderMarkdownSafe, sanitizeRichHtml, parseCSV
-} from './utils.js?v=6.7';
+} from './utils.js?v=6.7.1';
 import { normalizePath, splitPath } from './vfs.js';
 import {
   isBinaryFileName, guessMime, uint8ToDataUrl, dataUrlToUint8, hexDump,
   readZip, parsePptx, parseDocx, parseXlsx, parsePEHeader,
   buildDemoDosComBytes, buildFat12Floppy, highlightCodeHtml
 } from './file-codecs.js';
-import { fetchWebPageHtml } from './web-search.js?v=6.7';
+import { fetchWebPageHtml } from './web-search.js?v=6.7.1';
 
 export const CUSTOM_APPS_KEY = 'novaos_custom_apps_v1';
 

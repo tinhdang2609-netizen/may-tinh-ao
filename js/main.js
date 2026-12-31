@@ -2,42 +2,42 @@
 // IndexedDB 256MB Persistence, Session Auto-Restore, Google Chrome Live Search,
 // Universal File Reader, Code Studio Pro, Antigravity All-in-One AI, EXE/DOSBox x86, 29 Apps & 40 Skills
 
-import { VirtualFS, normalizePath } from './vfs.js?v=6.7';
-import { WindowManager } from './wm.js?v=6.7';
-import { StageScaler, VirtualTrackpad } from './trackpad.js?v=6.7';
+import { VirtualFS, normalizePath } from './vfs.js?v=6.7.1';
+import { WindowManager } from './wm.js?v=6.7.1';
+import { StageScaler, VirtualTrackpad } from './trackpad.js?v=6.7.1';
 import {
   h, iconEl, appIconEl, getExt, isImageFile, isAudioFile, playTone, sha256Hex,
   formatTime, formatBytes, evalMath, WALLPAPERS
-} from './utils.js?v=6.7';
-import { APP_CATALOG, openExplorer, openTerminal, openEditor, openBrowser } from './apps-core.js?v=6.7';
-import { openWord, openSheet, openCalendarApp, openToolbox } from './apps-office.js?v=6.7';
-import { openMusic, openCamera, openWeather, openArcade, fetchLiveWeather, weatherCodeText } from './apps-media.js?v=6.7';
-import { openCalculator, openPaint, openNotes, openTaskManager, openViewer, openSettings } from './apps-tools.js?v=6.7';
-import { openLinuxVM, openKeynote, openPomodoro, openKanban, openTyping, openDiff } from './apps-pro.js?v=6.7';
-import { openFileReader, openExeRunner, loadCustomApps, saveCustomApps, launchCustomApp, makeCustomAppIcon, CUSTOM_APPS_KEY } from './apps-essential.js?v=6.7';
-import { openAntigravity, openAiApp, AGY_CHAT_KEY, AGY_CFG_KEY } from './apps-antigravity.js?v=6.7';
-import { openYouTube, openGoogleTranslate, openGoogleMaps, openGoogleDriveHub } from './apps-google.js?v=6.7';
+} from './utils.js?v=6.7.1';
+import { APP_CATALOG, openExplorer, openTerminal, openEditor, openBrowser } from './apps-core.js?v=6.7.1';
+import { openWord, openSheet, openCalendarApp, openToolbox } from './apps-office.js?v=6.7.1';
+import { openMusic, openCamera, openWeather, openArcade, fetchLiveWeather, weatherCodeText } from './apps-media.js?v=6.7.1';
+import { openCalculator, openPaint, openNotes, openTaskManager, openViewer, openSettings } from './apps-tools.js?v=6.7.1';
+import { openLinuxVM, openKeynote, openPomodoro, openKanban, openTyping, openDiff } from './apps-pro.js?v=6.7.1';
+import { openFileReader, openExeRunner, loadCustomApps, saveCustomApps, launchCustomApp, makeCustomAppIcon, CUSTOM_APPS_KEY } from './apps-essential.js?v=6.7.1';
+import { openAntigravity, openAiApp, AGY_CHAT_KEY, AGY_CFG_KEY } from './apps-antigravity.js?v=6.7.1';
+import { openYouTube, openGoogleTranslate, openGoogleMaps, openGoogleDriveHub } from './apps-google.js?v=6.7.1';
 import {
   openGoogleDocs, openGoogleSheets, openGoogleSlides, openGooglePhotos,
   openGoogleCalendar, openGoogleKeep, openGoogleMeet, openGoogleForms, openGoogleNotebookLM
-} from './apps-google-more.js?v=6.7';
+} from './apps-google-more.js?v=6.7.1';
 import {
   openChPlay, openAppleAppStore,
   PLAY_ACCOUNT_KEY, APPLE_ACCOUNT_KEY, STORE_REVIEWS_KEY, STORE_WISHLIST_KEY, STORE_HISTORY_KEY
-} from './apps-stores.js?v=6.7';
-import { DynamicIslandController, ISLAND_SHELF_KEY } from './dynamic-island.js?v=6.7';
-import { isBinaryFileName, guessMime } from './file-codecs.js?v=6.7';
+} from './apps-stores.js?v=6.7.1';
+import { DynamicIslandController, ISLAND_SHELF_KEY } from './dynamic-island.js?v=6.7.1';
+import { isBinaryFileName, guessMime } from './file-codecs.js?v=6.7.1';
 import {
   openSkillHub, openLiveWebApp, routeSkillQuery,
   SKILLS_AGENTS_CATALOG, LIVE_WEB_APPS, PINNED_SKILLS_KEY,
   getPinnedSkills, togglePinnedSkill, activateSkill
-} from './skills-hub.js?v=6.7';
-import { SmoothProController } from './smooth-ui.js?v=6.7';
+} from './skills-hub.js?v=6.7.1';
+import { SmoothProController } from './smooth-ui.js?v=6.7.1';
 import {
   DEFAULT_ISLANDS, WALLPAPER_ACCENT_MAP, START_FOLDERS_KEY,
   CLIPBOARD_KEY, AI_QUOTA_KEY, BT_DEVICES_KEY, HOME_TODOS_KEY,
   parseTimerDuration
-} from './smooth-core.js?v=6.7';
+} from './smooth-core.js?v=6.7.1';
 
 const SETTINGS_KEY = 'novaos_settings_v3';
 const STICKY_KEY = 'novaos_sticky_v1';

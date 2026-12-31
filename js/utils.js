@@ -1,7 +1,7 @@
 // Core utilities: XSS-safe DOM helpers, safe math parser, spreadsheet formula engine,
 // rich-HTML sanitizer, safe Markdown renderer, sandboxed JS runner, SHA-256, and Web Audio tones
 
-import { strokeIconEl, svgStroke, appIconEl, WALLPAPERS } from './icons.js?v=6.7';
+import { strokeIconEl, svgStroke, appIconEl, WALLPAPERS } from './icons.js?v=6.7.1';
 export { strokeIconEl as iconEl, svgStroke as svgIcon, appIconEl, WALLPAPERS };
 
 export function escHtml(str) {

@@ -446,5 +446,10 @@ assert.ok(vfs.exists('/Applications/so-tay-topik.napp'), 'Installed CH Play app 
 uninstallCatalogItem(storeMockOs, sampleWebApp);
 assert.equal(isStoreItemInstalled(storeMockOs, sampleWebApp), false);
 
+// Regression: createGoogleWaffle() returns { el, destroy } — appending it directly crashed CH Play (v6.7).
+for (const f of fs.readdirSync('js').filter((n) => n.endsWith('.js'))) {
+  assert.ok(!/append(Child)?\(\s*createGoogleWaffle\(/.test(fs.readFileSync(`js/${f}`, 'utf8')), `${f}: append waffle.el, not the waffle object`);
+}
+
 console.log(`ALL VERIFICATION CHECKS PASSED: Windows 11 Pro v6.7 + CH Play & Apple App Store (${STORE_CATALOG.length} apps/games) + 17 Google PC Services + Full-HTML Chrome + Real 5-AI Brains (${allAiIds.length} models), ${refs.length} DOM refs, ${usedStroke.length} icon calls.`);
 

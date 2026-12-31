@@ -8,10 +8,10 @@
 
 import {
   h, iconEl, appIconEl, formatBytes, formatDateTime, getExt, isImageFile
-} from './utils.js?v=6.7';
-import { normalizePath, splitPath } from './vfs.js?v=6.7';
-import { guessMime, isBinaryFileName } from './file-codecs.js?v=6.7';
-import { translateLive, searchYouTubeLive } from './web-search.js?v=6.7';
+} from './utils.js?v=6.7.1';
+import { normalizePath, splitPath } from './vfs.js?v=6.7.1';
+import { guessMime, isBinaryFileName } from './file-codecs.js?v=6.7.1';
+import { translateLive, searchYouTubeLive } from './web-search.js?v=6.7.1';
 
 const YT_HIST_KEY = 'novaos_yt_history_v1';
 const GDRIVE_STARS_KEY = 'novaos_gdrive_stars_v1';

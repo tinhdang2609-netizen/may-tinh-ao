@@ -3,11 +3,11 @@
 // Real Download/Install/Launch/Uninstall onto Desktop & Start Menu,
 // 32 Curated Apps & Games, Star Reviews, Custom Web App URL Installer & .APK Importer.
 
-import { h, iconEl, appIconEl, formatBytes } from './utils.js?v=6.7';
+import { h, iconEl, appIconEl, formatBytes } from './utils.js?v=6.7.1';
 import {
   loadCustomApps, saveCustomApps, launchCustomApp, makeCustomAppIcon
-} from './apps-essential.js?v=6.7';
-import { createGoogleWaffle } from './apps-google.js?v=6.7';
+} from './apps-essential.js?v=6.7.1';
+import { createGoogleWaffle } from './apps-google.js?v=6.7.1';
 
 export const PLAY_ACCOUNT_KEY = 'novaos_play_account_v1';
 export const APPLE_ACCOUNT_KEY = 'novaos_apple_account_v1';
@@ -1205,6 +1205,7 @@ export function openChPlay(os, opts = {}) {
     value: query
   });
   const accSlot = h('div', { class: 'gp-acc-slot' });
+  const waffle = createGoogleWaffle(os);
   const navSlot = h('div', { class: 'gp-nav-tabs' });
   const mainBody = h('div', { class: 'gp-main-body' });
 
@@ -1305,7 +1306,7 @@ export function openChPlay(os, opts = {}) {
     }
 
     accSlot.innerHTML = '';
-    accSlot.appendChild(createGoogleWaffle(os, 'chplay'));
+    accSlot.appendChild(waffle.el);
     if (account) {
       const initial = (account.name || account.email || 'G').trim().charAt(0).toUpperCase();
       accSlot.appendChild(h('button', {
@@ -1567,7 +1568,8 @@ export function openChPlay(os, opts = {}) {
     icon: 'store',
     width: 1000,
     height: 650,
-    content: root
+    content: root,
+    onClose: () => waffle.destroy()
   });
 }
 
