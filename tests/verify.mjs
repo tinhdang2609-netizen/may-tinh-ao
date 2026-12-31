@@ -273,7 +273,7 @@ const strokeSet = new Set(STROKE_ICON_KEYS);
 const jsFiles = [
   'js/main.js', 'js/wm.js', 'js/trackpad.js', 'js/apps-core.js', 'js/apps-office.js',
   'js/apps-media.js', 'js/apps-tools.js', 'js/apps-pro.js', 'js/apps-essential.js',
-  'js/apps-antigravity.js', 'js/apps-google.js', 'js/apps-google-more.js', 'js/web-search.js', 'js/dynamic-island.js',
+  'js/apps-antigravity.js', 'js/apps-google.js', 'js/apps-google-more.js', 'js/apps-stores.js', 'js/web-search.js', 'js/dynamic-island.js',
   'js/file-codecs.js', 'js/skills-hub.js', 'js/smooth-core.js', 'js/smooth-ui.js'
 ];
 const allJs = jsFiles.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
@@ -283,13 +283,13 @@ assert.deepEqual(missingStroke, [], `Missing stroke icons: ${missingStroke.join(
 
 const coreCatalogSrc = fs.readFileSync('js/apps-core.js', 'utf8');
 const appIds = [...coreCatalogSrc.matchAll(/\{\s*id:\s*'([a-z]+)'/g)].map((m) => m[1]);
-assert.equal(appIds.length, 48, 'Expected 48 apps in APP_CATALOG');
+assert.equal(appIds.length, 49, 'Expected 49 apps in APP_CATALOG');
 for (const id of appIds) {
   assert.ok(APP_ICON_KEYS.includes(id), `Missing rich color icon for app: ${id}`);
 }
-for (const gId of ['browser', 'youtube', 'gdrive', 'gmail', 'gtranslate', 'gmaps', 'gemini', 'gdocs', 'gsheets', 'gslides', 'gphotos', 'gcalendar', 'gkeep', 'gmeet', 'gforms', 'gnotebook']) {
+for (const gId of ['browser', 'youtube', 'chplay', 'appstore', 'gdrive', 'gmail', 'gtranslate', 'gmaps', 'gemini', 'gdocs', 'gsheets', 'gslides', 'gphotos', 'gcalendar', 'gkeep', 'gmeet', 'gforms', 'gnotebook']) {
   const rx = new RegExp(`id:\\s*'${gId}'[^}]+desktop:\\s*true`);
-  assert.ok(rx.test(coreCatalogSrc), `Google service ${gId} must be shown on Desktop home screen (desktop: true)`);
+  assert.ok(rx.test(coreCatalogSrc), `Service ${gId} must be shown on Desktop home screen (desktop: true)`);
 }
 assert.ok(smoothUiJs.includes('SmoothProController'));
 
@@ -301,13 +301,17 @@ const {
   prepareRenderedWebHtml
 } = await import('../js/web-search.js');
 const { extractYoutubeId, buildGoogleMapsEmbedUrl, GOOGLE_SERVICES } = await import('../js/apps-google.js');
+const { STORE_CATALOG, openChPlay, openAppleAppStore } = await import('../js/apps-stores.js');
 
 assert.equal(extractYoutubeId('https://www.youtube.com/watch?v=jfKfPfyJRdk'), 'jfKfPfyJRdk');
 assert.equal(extractYoutubeId('https://youtu.be/4xDzrJKXOOY?si=abc'), '4xDzrJKXOOY');
 assert.equal(extractYoutubeId('https://youtube.com/shorts/DWcJFNfaw9c'), 'DWcJFNfaw9c');
 assert.ok(buildGoogleMapsEmbedUrl('Hà Nội', 14).includes('google.com/maps/embed?origin=mfe'));
-assert.ok(GOOGLE_SERVICES.length >= 16, 'Expected at least 16 Google services');
+assert.ok(GOOGLE_SERVICES.length >= 17, 'Expected at least 17 Google services');
 assert.equal(Object.keys(AI_BRAND_PROFILES).length, 5, 'Expected 5 dedicated AI desktop apps');
+assert.ok(STORE_CATALOG.length >= 30, 'Expected at least 30 apps & games in CH Play / App Store catalog');
+assert.equal(typeof openChPlay, 'function');
+assert.equal(typeof openAppleAppStore, 'function');
 
 // Live YouTube & Web search parsers + Bing redirect decoder + Full-HTML Chrome sanitizer + XSS safety
 const bingEnc = 'a1' + Buffer.from('https://vnexpress.net/tin-tuc-moi').toString('base64url');
@@ -418,5 +422,29 @@ for (const reqModel of ['gpt-4o-mini', 'deepseek-chat', 'deepseek-reasoner', 'cl
   assert.ok(allAiIds.includes(reqModel), `Missing AI model in Antigravity AI Hub: ${reqModel}`);
 }
 
-console.log(`ALL VERIFICATION CHECKS PASSED: Windows 11 Pro v6.5 + Full Desktop PC Google Suite (YouTube/Drive/Gmail/Translate/Maps + 9-Dots Waffle) + Full-HTML Chrome + Real 5-AI Brains (${allAiIds.length} models), ${refs.length} DOM refs, ${usedStroke.length} icon calls.`);
+// CH Play & Apple App Store install/uninstall + security checks
+const storesJs = fs.readFileSync('js/apps-stores.js', 'utf8');
+assert.ok(storesJs.includes("appId: 'chplay'") && storesJs.includes("appId: 'appstore'"), 'Both stores must open with proper appId');
+assert.ok(!storesJs.includes("type: 'password'") && !storesJs.includes('type="password"'), 'Stores must never collect real Google/Apple passwords');
+const { installCatalogItem, uninstallCatalogItem, isStoreItemInstalled } = await import('../js/apps-stores.js');
+const memStore = makeMemoryStorage();
+globalThis.localStorage = memStore;
+const storeMockOs = {
+  vfs,
+  installed: [],
+  getInstalledStoreApps() { return this.installed; },
+  installStoreApp(id) { if (!this.installed.includes(id)) this.installed.push(id); },
+  uninstallStoreApp(id) { this.installed = this.installed.filter((x) => x !== id); },
+  _renderDesktop() {}, _renderLaunchpad() {}, _renderStartMenu() {}, toast() {},
+  dynamicIsland: { notify() {} }
+};
+const sampleWebApp = STORE_CATALOG.find((x) => x.id === 'so-tay-topik');
+assert.equal(isStoreItemInstalled(storeMockOs, sampleWebApp), false);
+installCatalogItem(storeMockOs, sampleWebApp, 'chplay');
+assert.equal(isStoreItemInstalled(storeMockOs, sampleWebApp), true);
+assert.ok(vfs.exists('/Applications/so-tay-topik.napp'), 'Installed CH Play app must write manifest to /Applications');
+uninstallCatalogItem(storeMockOs, sampleWebApp);
+assert.equal(isStoreItemInstalled(storeMockOs, sampleWebApp), false);
+
+console.log(`ALL VERIFICATION CHECKS PASSED: Windows 11 Pro v6.7 + CH Play & Apple App Store (${STORE_CATALOG.length} apps/games) + 17 Google PC Services + Full-HTML Chrome + Real 5-AI Brains (${allAiIds.length} models), ${refs.length} DOM refs, ${usedStroke.length} icon calls.`);
 

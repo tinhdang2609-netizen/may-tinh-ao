@@ -1,8 +1,13 @@
-# macOS Nova 5.0 — Smooth Pro × PixelPerch Dynamic Island Virtual PC
+# Windows 11 Pro Virtual PC v6.7 — CH Play × App Store × 17 Google PC × All-in-One AI × Dynamic Island
 
-Trang web máy tính ảo đa giao diện (**Smooth Pro Đảo Kính Nổi • Dynamic Island iPhone Pro × PixelPerch • macOS Nova • Windows 11 Glass**) chạy mượt trên cả điện thoại lẫn máy tính với **29 ứng dụng**, **Antigravity Studio**, **40 Skill & 19 Custom Agent**, **Đọc Tệp Pro**, **Văn phòng .PPTX/.DOCX/.XLSX thật**, **Code Studio Pro**, **Cài đặt EXE & DOSBox x86**, và **lưu bền vững 256 MB (IndexedDB + tự khôi phục phiên)**.
+Trang web máy tính ảo đa giao diện (**Windows 11 Pro mặc định • Dynamic Island iPhone Pro • macOS Nova • Smooth Pro**) chạy mượt trên cả điện thoại lẫn máy tính với **49 ứng dụng tích hợp**, **CH Play (Google Play Store)** & **Apple App Store**, **17 dịch vụ Google chuẩn PC**, **5 ứng dụng AI độc lập + Antigravity**, **Google Chrome Full-HTML**, **Đọc Tệp Pro**, **Văn phòng .PPTX/.DOCX/.XLSX thật**, **Cài đặt EXE & DOSBox x86**, và **lưu bền vững 256 MB (IndexedDB + tự khôi phục phiên)**.
 
-## Điểm mới ở phiên bản 5.0
+## Điểm mới ở phiên bản 6.7
+- **CH Play (Google Play Store PC) & Apple App Store (`js/apps-stores.js`)**:
+  - Cả hai kho ứng dụng hiển thị ngay trên **Màn hình chính Windows 11**, Start Menu và Thanh tác vụ (`singleton: true`, thu nhỏ không tải lại).
+  - **Đăng nhập tài khoản an toàn (không thu thập mật khẩu thật)**: đăng nhập Tài khoản Google (CH Play) hoặc Apple ID (App Store) kèm ảnh đại diện, email, tùy chọn **Puter Cloud Auth** và mở trang tài khoản gốc (`accounts.google.com` / `account.apple.com`).
+  - **Tải, cài đặt, mở & gỡ 32+ ứng dụng & trò chơi**: thanh tiến độ cài đặt 0–100%, tự tạo biểu tượng riêng ngay trên Desktop, Start Menu, Launchpad và `/Applications/*.napp`; hỗ trợ viết đánh giá sao, lưu yêu thích, **cài Web App từ URL bất kỳ** và **nhập tệp `.APK`** (CH Play).
+- **17 Dịch vụ Google chuẩn PC (`js/apps-google.js`, `js/apps-google-more.js`)**: Chrome, YouTube, CH Play, Drive, Gmail, Dịch, Maps (Đường/Vệ tinh), Gemini, Docs, Sheets, Slides, Photos, Lịch, Keep, Meet, Forms, NotebookLM đều có mặt trên Màn hình chính và liên kết qua lưới 9 chấm Waffle.
 - **Dynamic Island kiểu iPhone 16/17 Pro × PixelPerch (`js/dynamic-island.js`)**:
   - Viên thuốc đen OLED nổi giữa đỉnh màn hình có ống kính TrueDepth, hiệu ứng biến hình đàn hồi lò xo và bong bóng tách đôi (Dual Live Activity) khi chạy song song 2 tác vụ.
   - **5 tab trượt mượt** (`Alt+Space` hoặc chạm mở): **Nhạc** (sóng âm + tua bài + âm lượng), **Khay tệp (File Shelf kéo-thả thẳng lên Đảo!)**, **Phần cứng & Lưu phiên** (CPU/RAM/GPU/SSD IndexedDB + xem trước ảnh chụp màn hình + nút **Lưu phiên ngay**), **Lịch & Hẹn giờ** (Âm lịch + thêm lịch tự nhiên), **Điều khiển nhanh**.

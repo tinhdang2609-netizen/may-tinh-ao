@@ -12,10 +12,10 @@
 import {
   h, iconEl, appIconEl, evaluateSheetCell, cellCoordToKey,
   isImageFile, renderMarkdownSafe, sanitizeRichHtml
-} from './utils.js?v=6.6';
-import { buildDocx, buildXlsx, buildPptx, uint8ToDataUrl, guessMime } from './file-codecs.js?v=6.6';
-import { callPuterAI, isPuterSignedIn, signInPuter, loadPuterAI } from './web-search.js?v=6.6';
-import { createGoogleWaffle } from './apps-google.js?v=6.6';
+} from './utils.js?v=6.7';
+import { buildDocx, buildXlsx, buildPptx, uint8ToDataUrl, guessMime } from './file-codecs.js?v=6.7';
+import { callPuterAI, isPuterSignedIn, signInPuter, loadPuterAI } from './web-search.js?v=6.7';
+import { createGoogleWaffle } from './apps-google.js?v=6.7';
 
 const GDOCS_KEY = 'novaos_gdocs_v1';
 const GSHEETS_KEY = 'novaos_gsheets_v1';

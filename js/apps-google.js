@@ -8,10 +8,10 @@
 
 import {
   h, iconEl, appIconEl, formatBytes, formatDateTime, getExt, isImageFile
-} from './utils.js?v=6.6';
-import { normalizePath, splitPath } from './vfs.js?v=6.6';
-import { guessMime, isBinaryFileName } from './file-codecs.js?v=6.6';
-import { translateLive, searchYouTubeLive } from './web-search.js?v=6.6';
+} from './utils.js?v=6.7';
+import { normalizePath, splitPath } from './vfs.js?v=6.7';
+import { guessMime, isBinaryFileName } from './file-codecs.js?v=6.7';
+import { translateLive, searchYouTubeLive } from './web-search.js?v=6.7';
 
 const YT_HIST_KEY = 'novaos_yt_history_v1';
 const GDRIVE_STARS_KEY = 'novaos_gdrive_stars_v1';
@@ -55,10 +55,11 @@ export function buildGoogleMapsEmbedUrl(query, zoom = 13, layer = 'road') {
   return `https://www.google.com/maps/embed?origin=mfe&pb=!1m3!2m1!1s${q}!6i${z}!3m1!1svi!5m1!1svi`;
 }
 
-// 16 Complete Desktop-PC Google Services + Shared 9-Dots Google Waffle Switcher
+// 17 Complete Desktop-PC Google Services + Shared 9-Dots Google Waffle Switcher
 export const GOOGLE_SERVICES = [
   { id: 'search', name: 'Chrome', desc: 'Google Chrome & Tìm kiếm Web thật', url: 'https://www.google.com/', localApp: 'browser', iconApp: 'browser', color: '#4285f4' },
   { id: 'youtube', name: 'YouTube', desc: 'Xem & tìm video tự do PC', url: 'https://www.youtube.com/', localApp: 'youtube', iconApp: 'youtube', color: '#ff0000' },
+  { id: 'chplay', name: 'CH Play', desc: 'Cửa hàng ứng dụng & trò chơi Google Play', url: 'https://play.google.com/', localApp: 'chplay', iconApp: 'chplay', color: '#01875f' },
   { id: 'drive', name: 'Drive', desc: 'Ổ đĩa lưu trữ 256MB bền vững', url: 'https://drive.google.com/', localApp: 'gdrive', iconApp: 'gdrive', color: '#1a73e8' },
   { id: 'gmail', name: 'Gmail', desc: 'Hộp thư điện tử PC 3 cột', url: 'https://mail.google.com/', localApp: 'gmail', iconApp: 'gmail', color: '#ea4335' },
   { id: 'translate', name: 'Dịch', desc: 'Google Dịch sống + Mic + Đọc', url: 'https://translate.google.com/', localApp: 'gtranslate', iconApp: 'gtranslate', color: '#4285f4' },

@@ -3,16 +3,16 @@
 import {
   h, iconEl, appIconEl, formatBytes, formatDateTime,
   getExt, isImageFile, renderMarkdownSafe, runSandboxedJS
-} from './utils.js?v=6.6';
+} from './utils.js?v=6.7';
 import { normalizePath, splitPath } from './vfs.js';
 import { ShellSession } from './shell.js';
 import { runPythonWasm } from './apps-pro.js';
 import { isBinaryFileName, guessMime, createZip, highlightCodeHtml } from './file-codecs.js';
-import { openQuickLook } from './apps-essential.js';
+import { openQuickLook } from './apps-essential.js?v=6.7';
 import {
   searchWebResultsLive, searchYouTubeLive,
   fetchWebPageHtml, fetchWebPageReader
-} from './web-search.js?v=6.6';
+} from './web-search.js?v=6.7';
 
 export const APP_CATALOG = [
   { id: 'antigravity', name: 'Antigravity', icon: 'sparkles', category: 'Trí tuệ AI', pinned: true, desktop: true },
@@ -23,6 +23,8 @@ export const APP_CATALOG = [
   { id: 'grok', name: 'Grok AI', icon: 'zap', category: 'Trí tuệ AI', pinned: false, desktop: true },
   { id: 'browser', name: 'Chrome', icon: 'globe', category: 'Google', pinned: true, desktop: true },
   { id: 'youtube', name: 'YouTube', icon: 'play', category: 'Google', pinned: true, desktop: true },
+  { id: 'chplay', name: 'CH Play', icon: 'store', category: 'Google', pinned: true, desktop: true },
+  { id: 'appstore', name: 'App Store', icon: 'store', category: 'Hệ thống', pinned: true, desktop: true },
   { id: 'gdrive', name: 'Google Drive', icon: 'cloud', category: 'Google', pinned: true, desktop: true },
   { id: 'gmail', name: 'Gmail', icon: 'doc', category: 'Google', pinned: false, desktop: true },
   { id: 'gtranslate', name: 'Google Dịch', icon: 'globe', category: 'Google', pinned: false, desktop: true },
@@ -46,7 +48,6 @@ export const APP_CATALOG = [
   { id: 'terminal', name: 'Terminal', icon: 'terminal', category: 'Lập trình', pinned: false, desktop: true },
   { id: 'linuxvm', name: 'Linux VM (x86)', icon: 'cpu', category: 'Hệ thống', pinned: false, desktop: false },
   { id: 'skillhub', name: 'Skill & Agent Hub', icon: 'sparkles', category: 'Hệ thống', pinned: true, desktop: true },
-  { id: 'appstore', name: 'App Store', icon: 'store', category: 'Hệ thống', pinned: true, desktop: true },
   { id: 'music', name: 'Nhạc', icon: 'music', category: 'Đa phương tiện', pinned: true, desktop: false },
   { id: 'paint', name: 'Paint Studio', icon: 'palette', category: 'Đa phương tiện', pinned: false, desktop: false },
   { id: 'camera', name: 'Camera & Ghi âm', icon: 'camera', category: 'Đa phương tiện', pinned: false, desktop: false },

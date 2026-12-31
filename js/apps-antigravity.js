@@ -4,14 +4,14 @@
 // - 1-Tap Puter.js v2 Cloud AI (Unlocks REAL ChatGPT GPT-4o, DeepSeek V3/R1, Claude Sonnet 4, Gemini 2.5, Grok 3 in 1 tap!)
 // - Voice Input (Mic) + Read Aloud (TTS) + Real Windows 11 Workspace Tools
 
-import { h, iconEl, appIconEl, renderMarkdownSafe, formatTime, evalMath } from './utils.js?v=6.6';
-import { splitPath } from './vfs.js?v=6.6';
-import { routeSkillQuery, SKILLS_AGENTS_CATALOG, activateSkill } from './skills-hub.js?v=6.6';
-import { buildPptx, buildDocx, buildXlsx, uint8ToDataUrl, guessMime } from './file-codecs.js?v=6.6';
-import { ShellSession } from './shell.js?v=6.6';
+import { h, iconEl, appIconEl, renderMarkdownSafe, formatTime, evalMath } from './utils.js?v=6.7';
+import { splitPath } from './vfs.js?v=6.7';
+import { routeSkillQuery, SKILLS_AGENTS_CATALOG, activateSkill } from './skills-hub.js?v=6.7';
+import { buildPptx, buildDocx, buildXlsx, uint8ToDataUrl, guessMime } from './file-codecs.js?v=6.7';
+import { ShellSession } from './shell.js?v=6.7';
 import {
   callPuterAI, listPuterModels, isPuterSignedIn, signInPuter, loadPuterAI, translateLive
-} from './web-search.js?v=6.6';
+} from './web-search.js?v=6.7';
 
 export const AGY_CHAT_KEY = 'novaos_agy_chat_v4';
 export const AGY_CFG_KEY = 'novaos_agy_cfg_v3';
@@ -174,7 +174,8 @@ const APP_ALIASES = [
   { id: 'calculator', name: 'Máy tính bỏ túi', rx: /(máy tính bỏ túi|calculator|app máy tính)/i },
   { id: 'camera', name: 'Camera', rx: /(camera|máy ảnh)/i },
   { id: 'taskmgr', name: 'Task Manager', rx: /(task manager|giám sát|tiến trình)/i },
-  { id: 'appstore', name: 'App Store', rx: /(app store|microsoft store|kho ứng dụng|cửa hàng)/i },
+  { id: 'chplay', name: 'CH Play (Google Play)', rx: /(ch\s*play|google\s*play|play\s*store)/i },
+  { id: 'appstore', name: 'App Store', rx: /(app\s*store|microsoft\s*store|kho\s*ứng\s*dụng|cửa\s*hàng)/i },
   { id: 'settings', name: 'Cài đặt Windows 11', rx: /(cài đặt|settings|tùy chỉnh)/i },
   { id: 'arcade', name: 'Game Arcade', rx: /(arcade|chơi game|trò chơi)/i },
   { id: 'tools', name: 'Công cụ tiện ích', rx: /(toolbox|tiện ích)/i }

@@ -349,8 +349,17 @@ const APP_ICON_SVGS = {
   </svg>`,
 
   appstore: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <rect x="4" y="4" width="40" height="40" rx="11" fill="#0a84ff"/>
+    <defs><linearGradient id="as_g" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse"><stop stop-color="#38bdf8"/><stop offset=".5" stop-color="#0a84ff"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient></defs>
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="url(#as_g)"/>
     <path d="M24 12 14 33M24 12l10 21M12 27.5h24" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round"/>
+  </svg>`,
+
+  chplay: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="4" y="4" width="40" height="40" rx="11" fill="#ffffff"/>
+    <path d="M13.5 11.8c-.4.4-.7 1.1-.7 1.9v20.6c0 .8.3 1.5.7 1.9l.1.1 11.7-11.7v-.3L13.6 11.7l-.1.1Z" fill="#00d2ff"/>
+    <path d="M29.2 28.4 25.3 24.5v-.3l3.9-3.9.1.1 4.6 2.6c1.3.7 1.3 2 0 2.7l-4.6 2.6-.1.1Z" fill="#ffce00"/>
+    <path d="M29.3 28.3 25.3 24.3 13.5 36.1c.4.5 1.2.5 2 .1l13.8-7.9Z" fill="#f14336"/>
+    <path d="M29.3 20.3 15.5 12.4c-.8-.5-1.6-.4-2 .1l11.8 11.8 4-4Z" fill="#00f076"/>
   </svg>`,
 
   pomodoro: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">

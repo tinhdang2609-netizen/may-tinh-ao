@@ -2,38 +2,42 @@
 // IndexedDB 256MB Persistence, Session Auto-Restore, Google Chrome Live Search,
 // Universal File Reader, Code Studio Pro, Antigravity All-in-One AI, EXE/DOSBox x86, 29 Apps & 40 Skills
 
-import { VirtualFS, normalizePath } from './vfs.js?v=6.6';
-import { WindowManager } from './wm.js?v=6.6';
-import { StageScaler, VirtualTrackpad } from './trackpad.js?v=6.6';
+import { VirtualFS, normalizePath } from './vfs.js?v=6.7';
+import { WindowManager } from './wm.js?v=6.7';
+import { StageScaler, VirtualTrackpad } from './trackpad.js?v=6.7';
 import {
   h, iconEl, appIconEl, getExt, isImageFile, isAudioFile, playTone, sha256Hex,
   formatTime, formatBytes, evalMath, WALLPAPERS
-} from './utils.js?v=6.6';
-import { APP_CATALOG, openExplorer, openTerminal, openEditor, openBrowser } from './apps-core.js?v=6.6';
-import { openWord, openSheet, openCalendarApp, openToolbox } from './apps-office.js?v=6.6';
-import { openMusic, openCamera, openWeather, openArcade, fetchLiveWeather, weatherCodeText } from './apps-media.js?v=6.6';
-import { openCalculator, openPaint, openNotes, openTaskManager, openViewer, openSettings } from './apps-tools.js?v=6.6';
-import { openLinuxVM, openKeynote, openAppStore, openPomodoro, openKanban, openTyping, openDiff } from './apps-pro.js?v=6.6';
-import { openFileReader, openExeRunner, loadCustomApps, saveCustomApps, launchCustomApp, CUSTOM_APPS_KEY } from './apps-essential.js?v=6.6';
-import { openAntigravity, openAiApp, AGY_CHAT_KEY, AGY_CFG_KEY } from './apps-antigravity.js?v=6.6';
-import { openYouTube, openGoogleTranslate, openGoogleMaps, openGoogleDriveHub } from './apps-google.js?v=6.6';
+} from './utils.js?v=6.7';
+import { APP_CATALOG, openExplorer, openTerminal, openEditor, openBrowser } from './apps-core.js?v=6.7';
+import { openWord, openSheet, openCalendarApp, openToolbox } from './apps-office.js?v=6.7';
+import { openMusic, openCamera, openWeather, openArcade, fetchLiveWeather, weatherCodeText } from './apps-media.js?v=6.7';
+import { openCalculator, openPaint, openNotes, openTaskManager, openViewer, openSettings } from './apps-tools.js?v=6.7';
+import { openLinuxVM, openKeynote, openPomodoro, openKanban, openTyping, openDiff } from './apps-pro.js?v=6.7';
+import { openFileReader, openExeRunner, loadCustomApps, saveCustomApps, launchCustomApp, makeCustomAppIcon, CUSTOM_APPS_KEY } from './apps-essential.js?v=6.7';
+import { openAntigravity, openAiApp, AGY_CHAT_KEY, AGY_CFG_KEY } from './apps-antigravity.js?v=6.7';
+import { openYouTube, openGoogleTranslate, openGoogleMaps, openGoogleDriveHub } from './apps-google.js?v=6.7';
 import {
   openGoogleDocs, openGoogleSheets, openGoogleSlides, openGooglePhotos,
   openGoogleCalendar, openGoogleKeep, openGoogleMeet, openGoogleForms, openGoogleNotebookLM
-} from './apps-google-more.js?v=6.6';
-import { DynamicIslandController, ISLAND_SHELF_KEY } from './dynamic-island.js?v=6.6';
-import { isBinaryFileName, guessMime } from './file-codecs.js?v=6.6';
+} from './apps-google-more.js?v=6.7';
+import {
+  openChPlay, openAppleAppStore,
+  PLAY_ACCOUNT_KEY, APPLE_ACCOUNT_KEY, STORE_REVIEWS_KEY, STORE_WISHLIST_KEY, STORE_HISTORY_KEY
+} from './apps-stores.js?v=6.7';
+import { DynamicIslandController, ISLAND_SHELF_KEY } from './dynamic-island.js?v=6.7';
+import { isBinaryFileName, guessMime } from './file-codecs.js?v=6.7';
 import {
   openSkillHub, openLiveWebApp, routeSkillQuery,
   SKILLS_AGENTS_CATALOG, LIVE_WEB_APPS, PINNED_SKILLS_KEY,
   getPinnedSkills, togglePinnedSkill, activateSkill
-} from './skills-hub.js?v=6.6';
-import { SmoothProController } from './smooth-ui.js?v=6.6';
+} from './skills-hub.js?v=6.7';
+import { SmoothProController } from './smooth-ui.js?v=6.7';
 import {
   DEFAULT_ISLANDS, WALLPAPER_ACCENT_MAP, START_FOLDERS_KEY,
   CLIPBOARD_KEY, AI_QUOTA_KEY, BT_DEVICES_KEY, HOME_TODOS_KEY,
   parseTimerDuration
-} from './smooth-core.js?v=6.6';
+} from './smooth-core.js?v=6.7';
 
 const SETTINGS_KEY = 'novaos_settings_v3';
 const STICKY_KEY = 'novaos_sticky_v1';
@@ -159,6 +163,7 @@ class NovaOS {
       gemini: (opts) => openAiApp(this, 'gemini', opts),
       grok: (opts) => openAiApp(this, 'grok', opts),
       youtube: (opts) => openYouTube(this, opts),
+      chplay: (opts) => openChPlay(this, opts),
       gdrive: () => openGoogleDriveHub(this, 'drive'),
       gtranslate: (opts) => openGoogleTranslate(this, opts),
       gmaps: (opts) => openGoogleMaps(this, opts),
@@ -183,7 +188,7 @@ class NovaOS {
       terminal: (opts) => openTerminal(this, opts),
       linuxvm: (opts) => openLinuxVM(this, opts),
       skillhub: (opts) => openSkillHub(this, opts),
-      appstore: (opts) => openAppStore(this, opts),
+      appstore: (opts) => openAppleAppStore(this, opts),
       music: (opts) => openMusic(this, opts),
       paint: (opts) => openPaint(this, opts),
       camera: (opts) => openCamera(this, opts),
@@ -599,7 +604,7 @@ class NovaOS {
       grid.appendChild(h('button', {
         type: 'button', class: 'lp-tile',
         onClick: () => { document.getElementById('launchpad').classList.add('hidden'); launchCustomApp(this, ca); }
-      }, appIconEl(ca.mappedAppId || 'exerunner', 60), h('span', { class: 'lp-name' }, ca.name)));
+      }, makeCustomAppIcon(ca, 60), h('span', { class: 'lp-name' }, ca.name)));
     }
   }
 
@@ -706,7 +711,7 @@ class NovaOS {
       iconNode: appIconEl('explorer', 44),
       open: () => this.openApp('explorer', { path: '/' })
     });
-    for (const app of this.getVisibleCatalog().filter((a) => a.desktop && a.id !== 'explorer')) {
+    for (const app of this.getVisibleCatalog().filter((a) => (a.desktop || a.storeOnly) && a.id !== 'explorer')) {
       entries.push({
         key: `app:${app.id}`,
         label: app.name,
@@ -719,7 +724,7 @@ class NovaOS {
       entries.push({
         key: `custom:${ca.id}`,
         label: ca.name,
-        iconNode: appIconEl(ca.mappedAppId || 'exerunner', 44),
+        iconNode: makeCustomAppIcon(ca, 44),
         open: () => launchCustomApp(this, ca)
       });
     }
@@ -999,6 +1004,16 @@ class NovaOS {
           this.showContextMenu(e.clientX, e.clientY, menu);
         }
       }, appIconEl(app.id, 38), h('span', { class: 'start-app-name' }, app.name)));
+    }
+
+    if (this.startCategory === 'Tất cả' || q) {
+      const customStart = loadCustomApps().filter((ca) => !q || ca.name.toLowerCase().includes(q));
+      for (const ca of customStart) {
+        grid.appendChild(h('button', {
+          type: 'button', class: 'start-app-tile',
+          onClick: () => { this.closeFlyouts(); launchCustomApp(this, ca); }
+        }, makeCustomAppIcon(ca, 38), h('span', { class: 'start-app-name' }, ca.name)));
+      }
     }
 
     if (q) {
@@ -1613,6 +1628,11 @@ class NovaOS {
     localStorage.removeItem(AI_QUOTA_KEY);
     localStorage.removeItem(BT_DEVICES_KEY);
     localStorage.removeItem(HOME_TODOS_KEY);
+    localStorage.removeItem(PLAY_ACCOUNT_KEY);
+    localStorage.removeItem(APPLE_ACCOUNT_KEY);
+    localStorage.removeItem(STORE_REVIEWS_KEY);
+    localStorage.removeItem(STORE_WISHLIST_KEY);
+    localStorage.removeItem(STORE_HISTORY_KEY);
     this.settings = { ...DEFAULT_SETTINGS };
     this.iconPositions = {};
     this.installedStoreApps = [];

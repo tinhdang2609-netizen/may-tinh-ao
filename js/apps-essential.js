@@ -7,13 +7,14 @@
 import {
   h, iconEl, appIconEl, formatBytes, getExt, isImageFile, isAudioFile,
   renderMarkdownSafe, sanitizeRichHtml, parseCSV
-} from './utils.js';
+} from './utils.js?v=6.7';
 import { normalizePath, splitPath } from './vfs.js';
 import {
   isBinaryFileName, guessMime, uint8ToDataUrl, dataUrlToUint8, hexDump,
   readZip, parsePptx, parseDocx, parseXlsx, parsePEHeader,
   buildDemoDosComBytes, buildFat12Floppy, highlightCodeHtml
 } from './file-codecs.js';
+import { fetchWebPageHtml } from './web-search.js?v=6.7';
 
 export const CUSTOM_APPS_KEY = 'novaos_custom_apps_v1';
 
@@ -66,8 +67,146 @@ export function saveCustomApps(list) {
   try { localStorage.setItem(CUSTOM_APPS_KEY, JSON.stringify(list)); } catch { /* ignore */ }
 }
 
+export function makeCustomAppIcon(app, size = 44) {
+  if (!app) return appIconEl('exerunner', size);
+  if (app.mappedAppId && !app.iconColor) return appIconEl(app.mappedAppId, size);
+  const bg = app.iconBg || app.iconColor || 'linear-gradient(135deg,#0ea5e9,#2563eb)';
+  const glyph = app.iconGlyph || String(app.name || 'A').trim().slice(0, 2).toUpperCase();
+  const radius = Math.max(8, Math.round(size * 0.24));
+  const fontSize = Math.max(12, Math.round(size * (glyph.length > 2 ? 0.32 : glyph.length > 1 ? 0.38 : 0.48)));
+  return h('span', {
+    class: 'custom-app-badge',
+    style: {
+      width: `${size}px`,
+      height: `${size}px`,
+      borderRadius: `${radius}px`,
+      background: bg,
+      color: app.iconFg || '#ffffff',
+      fontSize: `${fontSize}px`
+    }
+  }, glyph);
+}
+
 export function launchCustomApp(os, app) {
   if (!app) return;
+  if (app.kind === 'webapp' && app.url && /^https?:\/\//i.test(app.url)) {
+    const root = h('div', { class: 'store-webapp-shell' });
+    const statusText = h('span', { class: 'store-webapp-url' }, app.url.replace(/^https?:\/\//i, ''));
+    const body = h('div', { class: 'store-webapp-body' });
+    let curUrl = app.url;
+
+    const loadLive = async (targetUrl = curUrl, forceDirect = false) => {
+      curUrl = targetUrl;
+      statusText.textContent = targetUrl.replace(/^https?:\/\//i, '');
+      body.innerHTML = '';
+      if (app.embeddable || forceDirect) {
+        const frame = h('iframe', {
+          class: 'store-webapp-frame',
+          src: targetUrl,
+          title: app.name,
+          sandbox: 'allow-scripts allow-same-origin allow-forms allow-popups allow-downloads allow-modals',
+          allow: 'microphone; camera; clipboard-read; clipboard-write; fullscreen; autoplay'
+        });
+        body.appendChild(frame);
+        return;
+      }
+
+      // Full-HTML live viewer for sites that block third-party iframe embedding
+      body.appendChild(h('div', { class: 'store-webapp-loading' },
+        makeCustomAppIcon(app, 54),
+        h('strong', null, `Đang mở ${app.name}...`),
+        h('span', null, 'Đang tải giao diện trang web thật vào cửa sổ ứng dụng PC.')
+      ));
+      const rendered = await fetchWebPageHtml(targetUrl);
+      body.innerHTML = '';
+      if (rendered?.srcdoc) {
+        const frame = h('iframe', {
+          class: 'store-webapp-frame',
+          sandbox: 'allow-scripts allow-forms allow-popups',
+          title: rendered.title || app.name
+        });
+        frame.srcdoc = rendered.srcdoc;
+        body.appendChild(frame);
+      } else {
+        body.appendChild(h('div', { class: 'store-webapp-fallback' },
+          makeCustomAppIcon(app, 64),
+          h('h3', null, app.name),
+          h('p', null, `${app.developer || 'Ứng dụng web'} yêu cầu mở trực tiếp trên trình duyệt gốc (do bảo mật tài khoản / phiên đăng nhập của nền tảng).`),
+          h('div', { class: 'store-webapp-fallback-acts' },
+            h('button', {
+              type: 'button', class: 'btn btn-primary',
+              onClick: () => window.open(targetUrl, '_blank', 'noopener')
+            }, iconEl('external', 15), ' Mở ứng dụng gốc ngay ↗'),
+            h('button', {
+              type: 'button', class: 'btn btn-ghost',
+              onClick: () => os.openApp('browser', { url: targetUrl })
+            }, iconEl('globe', 15), ' Mở trên Chrome PC'),
+            app.storeUrl ? h('button', {
+              type: 'button', class: 'btn btn-ghost',
+              onClick: () => window.open(app.storeUrl, '_blank', 'noopener')
+            }, iconEl('download', 15), ' Tải bản gốc trên máy ↗') : null
+          )
+        ));
+      }
+    };
+
+    const topBar = h('div', { class: 'store-webapp-bar' },
+      h('div', { class: 'store-webapp-brand' },
+        makeCustomAppIcon(app, 22),
+        h('strong', null, app.name),
+        statusText
+      ),
+      h('div', { class: 'store-webapp-acts' },
+        h('button', { type: 'button', class: 'btn btn-ghost btn-xs', title: 'Tải lại', onClick: () => loadLive(curUrl, Boolean(app.embeddable)) }, iconEl('refresh', 13)),
+        !app.embeddable ? h('button', { type: 'button', class: 'btn btn-ghost btn-xs', title: 'Thử nhúng trực tiếp', onClick: () => loadLive(curUrl, true) }, iconEl('play', 13), ' Trực tiếp') : null,
+        h('button', { type: 'button', class: 'btn btn-ghost btn-xs', onClick: () => os.openApp('browser', { url: curUrl }) }, iconEl('globe', 13), ' Chrome'),
+        app.storeUrl ? h('button', { type: 'button', class: 'btn btn-ghost btn-xs', onClick: () => window.open(app.storeUrl, '_blank', 'noopener') }, iconEl('store', 13), ' Cửa hàng gốc ↗') : null,
+        h('button', { type: 'button', class: 'btn btn-primary btn-xs', onClick: () => window.open(curUrl, '_blank', 'noopener') }, iconEl('external', 13), ' Mở thật ↗')
+      )
+    );
+
+    const onMsg = (ev) => {
+      if (ev.data?.type === 'win11-chrome-nav' && typeof ev.data.url === 'string' && root.isConnected) {
+        if (body.contains(ev.source?.frameElement)) loadLive(ev.data.url, false);
+      }
+    };
+    window.addEventListener('message', onMsg);
+
+    root.append(topBar, body);
+    loadLive(app.url, Boolean(app.embeddable));
+    os.wm.open({
+      appId: app.sourceStore === 'appstore' ? 'appstore' : 'chplay',
+      title: app.name,
+      icon: 'package',
+      width: 980,
+      height: 640,
+      content: root,
+      onClose: () => window.removeEventListener('message', onMsg)
+    });
+    return;
+  }
+
+  if (app.kind === 'apk') {
+    const infoRoot = h('div', { class: 'store-webapp-fallback', style: { height: '100%' } },
+      makeCustomAppIcon(app, 68),
+      h('h3', null, app.name),
+      h('p', null, `Gói Android APK đã lưu trên ổ đĩa ảo (${app.entryPath || '/Downloads'}). Trình duyệt web không thể chạy trực tiếp mã máy Android nhị phân (.apk), bạn có thể tải file xuống điện thoại Android để cài đặt thật hoặc mở trong File Explorer.`),
+      h('div', { class: 'store-webapp-fallback-acts' },
+        h('button', { type: 'button', class: 'btn btn-primary', onClick: () => os.openApp('explorer', { path: '/Downloads' }) }, iconEl('folder', 15), ' Mở thư mục /Downloads'),
+        app.storeUrl ? h('button', { type: 'button', class: 'btn btn-ghost', onClick: () => window.open(app.storeUrl, '_blank', 'noopener') }, iconEl('external', 15), ' Mở trên CH Play ↗') : null
+      )
+    );
+    os.wm.open({
+      appId: 'chplay',
+      title: `${app.name} (Gói APK)`,
+      icon: 'package',
+      width: 620,
+      height: 400,
+      content: infoRoot
+    });
+    return;
+  }
+
   if (app.kind === 'html' && app.entryPath && os.vfs.exists(app.entryPath)) {
     const html = os.vfs.readFile(app.entryPath);
     const frame = h('iframe', { class: 'editor-iframe', sandbox: 'allow-scripts allow-forms allow-modals', title: app.name });
@@ -83,8 +222,8 @@ export function launchCustomApp(os, app) {
     return;
   }
   if (app.kind === 'mapped' && app.mappedAppId) {
-    os.openApp(app.mappedAppId);
-    os.toast(`Đã mở ${app.name} qua lớp tương thích Nova`);
+    os.openApp(app.mappedAppId, app.mappedOpts || {});
+    os.toast(`Đã mở ${app.name}`);
     return;
   }
   if (app.entryPath && os.vfs.exists(app.entryPath)) {
